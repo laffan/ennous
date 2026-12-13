@@ -32,7 +32,6 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
-tauri-plugin-shell = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-clipboard-manager = "2"
@@ -80,6 +79,11 @@ block2 = "0.5"
 # scene and sets UIWindowScene.title itself. Same 0.6 line Tauri uses.
 [target.'cfg(target_os = "ios")'.dependencies]
 raw-window-handle = "0.6"
+
+# The keychain, for the Zotero API key (secrets.rs). Already in the tree
+# through native-tls; named here to use its password API.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+security-framework = "3"
 
 [dev-dependencies]
 tempfile = "3"

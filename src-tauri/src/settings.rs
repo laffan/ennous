@@ -1109,6 +1109,10 @@ impl AppSettings {
             let mut settings: AppSettings = serde_json::from_str(&content)?;
             settings.data_dir = data_dir.clone();
             crate::activity_log::set_enabled(settings.activity_log_enabled);
+            // Apple platforms: the Zotero key lives in the keychain (secrets.rs).
+            if crate::secrets::adopt(&mut settings) {
+                settings.save()?;
+            }
             Ok(settings)
         } else {
             let mut settings = AppSettings::default();
@@ -1120,7 +1124,7 @@ impl AppSettings {
     pub fn save(&self) -> Result<(), Box<dyn std::error::Error>> {
         crate::activity_log::set_enabled(self.activity_log_enabled);
         let path = self.data_dir.join("settings.json");
-        let content = serde_json::to_string_pretty(self)?;
+        let content = serde_json::to_string_pretty(&*crate::secrets::for_disk(self))?;
         write_atomic_str(&path, &content)?;
         Ok(())
     }
