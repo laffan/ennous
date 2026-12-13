@@ -72,7 +72,7 @@ import { getCanvasInstance } from "./notebook/notebook-bridge.js";
 import { buildDeskCommands } from "./command-palette-desk-commands.js";
 import { buildSessionCommands } from "./command-palette-session-commands.js";
 import { buildSystemTextCheckCommands } from "./editor/system-text-checks.js";
-import { buildGoogleCommands } from "./command-palette-google-commands.js";
+import { buildCommentCommands } from "./command-palette-comment-commands.js";
 import { buildStickyCommands } from "./sticky/sticky-commands.js";
 
 /** True when the notebook in front is a proofread PDF. */
@@ -569,7 +569,7 @@ function buildCommands(state) {
     { id: "spellcheck", section: "Writing", label: "Spellcheck", icon: icons.proofread, shortcutKey: null, ctx: "shared",
       hiddenIf: (s) => !hasActiveDocSurface(s),
       action: (s) => s.toggleSpellcheck() },
-    { id: "copy-as-google-doc", section: "Google", label: "Copy as Google Doc", icon: icons.export, shortcutKey: null, ctx: "doc",
+    { id: "copy-as-google-doc", section: "Document", label: "Copy as Google Doc", icon: icons.export, shortcutKey: null, ctx: "doc",
       action: (s) => import("./editor/google-docs/copy-command.js").then((m) => s.editor?.view && m.copyAsGoogleDoc(s.editor.view)) },
     { id: "copy-as-html", section: "Document", label: "Copy as HTML", icon: icons.export, shortcutKey: null, ctx: "doc",
       action: (s) => import("./editor/google-docs/copy-command.js").then((m) => s.editor?.view && m.copyAsHtml(s.editor.view)) },
@@ -586,7 +586,7 @@ function buildCommands(state) {
     { id: "close-gutter", section: "Panes", label: "Close Gutter", icon: icons.notebook, shortcutKey: null, ctx: "doc",
       hiddenIf: (s) => gutterCloseHidden(s),
       action: (s) => closeGutter(s) },
-    ...buildGoogleCommands({ icons }),
+    ...buildCommentCommands({ icons }),
 
     // === ACTIVE PANE ONLY (doc or notebook) ===
     { id: "fit-pane-gap", section: "Panes", label: "Fit pane to gap", icon: icons.pane, shortcutKey: null, ctx: "pane",

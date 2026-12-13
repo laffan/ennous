@@ -246,9 +246,6 @@ pub fn desk_open_folder_as_desk(
     if let Err(e) = state.file_manager.lock().unwrap().reconcile_desk(&desk_id) {
         eprintln!("post-adopt reconcile failed for {}: {}", desk_id, e);
     }
-    // The adopted desk may carry Google Doc links — fold them into the
-    // app-wide cache so the link bar sees them immediately.
-    crate::commands::google_docs::refresh_gdoc_link_cache(&state);
     if watch {
         if let Err(e) =
             state
@@ -330,9 +327,7 @@ pub fn desk_update_root_path(
 }
 
 /// Disk-wins reconcile: make the desk's tree follow its folder. Returns
-/// counts so the frontend can skip refreshes on no-ops. Also refreshes
-/// the app-wide Google-Doc-link cache — the desk's link sidecar may
-/// have changed with the rest of the folder.
+/// counts so the frontend can skip refreshes on no-ops.
 #[tauri::command]
 pub fn desk_reconcile(state: State<AppState>, desk_id: String) -> Result<ScanReport, String> {
     // Through the FileManager mutex, NOT a free-standing store: the
@@ -340,14 +335,12 @@ pub fn desk_reconcile(state: State<AppState>, desk_id: String) -> Result<ScanRep
     // save_file_tree (which rewrites every desk's) could re-apply a
     // pre-save snapshot — the seam that recorded one node under two
     // desks at once.
-    let report = state
+    state
         .file_manager
         .lock()
         .unwrap()
         .reconcile_desk(&desk_id)
-        .map_err(|e| e.to_string())?;
-    crate::commands::google_docs::refresh_gdoc_link_cache(&state);
-    Ok(report)
+        .map_err(|e| e.to_string())
 }
 
 /// The desk's portable `meta` object from `.hushdesk` — style choice,

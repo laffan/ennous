@@ -16,7 +16,7 @@
 import { ViewPlugin, Decoration, WidgetType } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
 import { parseTabMarkerPath, pathToLabel } from "../tabs.js";
-import { GOOGLE_DOCS_ICON_SVG } from "../../google-docs/icon.js";
+import { TAB_ICON_SVG } from "../tab-icon.js";
 
 class TabPillWidget extends WidgetType {
   constructor(path) {
@@ -31,7 +31,7 @@ class TabPillWidget extends WidgetType {
     if (this.path.length > 1) span.classList.add("cm-tab-marker-nested");
     const icon = document.createElement("span");
     icon.className = "cm-tab-marker-icon";
-    icon.innerHTML = GOOGLE_DOCS_ICON_SVG;
+    icon.innerHTML = TAB_ICON_SVG;
     span.appendChild(icon);
     const label = document.createElement("span");
     label.className = "cm-tab-marker-label";

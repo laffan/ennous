@@ -5,7 +5,7 @@
  * needs as an argument.
  *
  *   - PDF: `renderPdfBytes` (Typst via the Rust backend), `paintPdfPreview`
- *   - Delivery sinks: `deliver` (PDF), `deliverText` (RTF), `exportToGoogleDoc`
+ *   - Delivery sinks: `deliver` (PDF), `deliverText` (RTF)
  *   - Style / citation-style lists from the backend
  *   - Naming + escaping helpers shared with the modal markup
  */
@@ -179,34 +179,6 @@ export async function deliverText(fileName, text, ext, mime) {
   if (!filePath) return; // user cancelled
   const { writeTextFile } = await import("@tauri-apps/plugin-fs");
   await writeTextFile(filePath, text);
-}
-
-/** Create a brand-new Google Doc from the processed markdown and open it
- *  in the browser. Reuses the same markdown → HTML converter the Google
- *  Docs push path uses, plus the Drive create endpoint. Unlike the
- *  command-palette "Create Google Doc from current", this is a one-shot
- *  export — it does not link the Hush file to the new doc. */
-export async function exportToGoogleDoc(state, markdown, baseName) {
-  const { markdownToHtml } = await import("../editor/google-docs/markdown-to-html.js");
-  const { createDocumentFromHtml } = await import("../google-docs/api.js");
-  const html = markdownToHtml(markdown);
-  const created = await createDocumentFromHtml(baseName || "Untitled", html);
-  const url = created?.webViewLink
-    || (created?.id ? `https://docs.google.com/document/d/${created.id}/edit` : null);
-  if (url) {
-    try {
-      const { openUrl } = await import("@tauri-apps/plugin-opener");
-      await openUrl(url);
-    } catch (_) {
-      try { window.open(url, "_blank"); } catch (_) { /* best effort */ }
-    }
-  }
-  // Surface the new doc in the Google sync log so the user has a record.
-  try {
-    const { appendLog } = await import("../google-docs/link-store.js");
-    appendLog(state, `Exported "${created?.name || baseName}" to a new Google Doc`);
-  } catch (_) { /* logging is best-effort */ }
-  return created;
 }
 
 /** Drop the document's leading title line when it matches the export

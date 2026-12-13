@@ -382,21 +382,3 @@ export function applyActiveStyle(state) {
   // notebook sync) read fully-written CSS vars.
   state.emit("theme-changed");
 }
-
-/** Handle a Google OAuth authorization code from the loopback callback. */
-export async function handleOAuthCode(state, invoke, code) {
-  try {
-    const verifier = sessionStorage.getItem("hush_oauth_verifier");
-    if (!verifier) return;
-    const mod = await import("./google-docs/auth.js");
-    const redirectUri = sessionStorage.getItem("hush_oauth_redirect") || mod.getRedirectUri();
-    await mod.completeOAuthFlow(code, verifier, redirectUri);
-    sessionStorage.removeItem("hush_oauth_verifier");
-    sessionStorage.removeItem("hush_oauth_redirect");
-    sessionStorage.removeItem("hush_oauth_provider");
-    state.settings = await invoke("get_settings");
-    state.emit("settings-changed");
-  } catch (e) {
-    console.error(`OAuth callback failed (${provider}):`, e);
-  }
-}

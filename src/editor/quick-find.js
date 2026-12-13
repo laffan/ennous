@@ -317,8 +317,8 @@ function position() {
   }
   barEl.style.width = "";
   // Center horizontally over the editor and drop the bar to the same
-  // vertical slot as the Google Docs link pill (sync bar) — both clear
-  // the iOS status bar / Dynamic Island via env(safe-area-inset-top)
+  // vertical slot as the other top-edge chrome — clearing the iOS
+  // status bar / Dynamic Island via env(safe-area-inset-top)
   // and land just below it. The previous top-right anchor collided
   // with the iPadOS Control Center pull-down area.
   const r = activeView.dom.getBoundingClientRect();
@@ -327,7 +327,7 @@ function position() {
   barEl.style.left = `${Math.max(8, centerX)}px`;
   // Clear `right` in case an old positioning attempt left it set.
   barEl.style.right = "";
-  // Vertical slot mirrors `.gdoc-link-bar`: --top-chrome-inset + 6 px.
+  // Vertical slot: --top-chrome-inset + 6 px.
   barEl.style.top = `calc(var(--top-chrome-inset, env(safe-area-inset-top, 0px)) + 6px)`;
 }
 

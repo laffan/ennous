@@ -7,7 +7,7 @@ use crate::atomic::write_atomic_str;
 mod defaults;
 mod types;
 use defaults::*;
-pub use types::{Style, ShaderLayer, CustomFlag, SyncFolder, GoogleDocLink};
+pub use types::{Style, ShaderLayer, CustomFlag, SyncFolder};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -88,26 +88,10 @@ pub struct AppSettings {
     #[serde(default)]
     pub sync_log: Vec<String>,
 
-    // Google Docs (OAuth PKCE) — per-document link, no auto-sync. Tokens
-    // and per-doc links (`google_doc_links`) live here, as do the client
-    // credentials (entered in Settings > Sync > Google Sync) so each user
-    // supplies their own OAuth client rather than embedding one at build.
-    #[serde(default)]
-    pub google_client_id: Option<String>,
-    #[serde(default)]
-    pub google_client_secret: Option<String>,
-    #[serde(default)]
-    pub google_access_token: Option<String>,
-    #[serde(default)]
-    pub google_refresh_token: Option<String>,
-    #[serde(default)]
-    pub google_token_expires_at: Option<i64>, // unix seconds
-    #[serde(default)]
-    pub google_account_email: Option<String>,
-    #[serde(default)]
-    pub google_doc_links: std::collections::HashMap<String, GoogleDocLink>,
-    #[serde(default)]
-    pub google_sync_log: Vec<String>,
+    // The Google Docs integration (OAuth tokens, client credentials,
+    // per-document links and its log) was removed. Its keys in an older
+    // settings.json are dropped on the next save, which is what clears
+    // the stored tokens off disk.
 
     // Legacy fields — kept for serde backward-compat (ignored)
     #[serde(default)]
@@ -868,14 +852,6 @@ impl Default for AppSettings {
             focus_mode_opacity: default_focus_mode_opacity(),
             padding: default_padding(),
             sync_log: Vec::new(),
-            google_client_id: None,
-            google_client_secret: None,
-            google_access_token: None,
-            google_refresh_token: None,
-            google_token_expires_at: None,
-            google_account_email: None,
-            google_doc_links: std::collections::HashMap::new(),
-            google_sync_log: Vec::new(),
             sync_folders: Vec::new(),
             local_sync_folders: Vec::new(),
             collapsed_folder_ids: None,

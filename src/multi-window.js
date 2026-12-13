@@ -160,7 +160,7 @@ export async function openInNewWindow(fileId, fileType, deskId = null) {
   // iPad multi-window is native since Tauri 2.11: `new WebviewWindow` spawns
   // a real UIScene with full IPC, seeded by the same URL hash the desktop
   // path uses. iOS scenes are sized/decorated by the system, so the desktop
-  // chrome options (size, decorations, overlay title bar, transparency)
+  // chrome options (size, decorations, overlay title bar)
   // don't apply there — pass only the URL.
   const opts = isIOSTauri()
     ? { url }
@@ -171,7 +171,9 @@ export async function openInNewWindow(fileId, fileType, deskId = null) {
         height: 720,
         resizable: true,
         decorations: true,
-        transparent: true,
+        // Opaque: a transparent macOS window needs Tauri's private-API
+        // switch, which the Mac App Store refuses.
+        transparent: false,
         titleBarStyle: "Overlay",
         hiddenTitle: true,
         dragDropEnabled: false,

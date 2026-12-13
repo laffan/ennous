@@ -78,6 +78,21 @@ pub struct AppState {
     pub window_registry: WindowRegistry,
 }
 
+/// Show the main window the first time this is called; later calls do
+/// nothing, so a reload or the setup fallback can't re-show a window the
+/// user has since hidden from the menu bar.
+#[cfg(desktop)]
+fn show_main_window_once<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static SHOWN: AtomicBool = AtomicBool::new(false);
+    if SHOWN.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+    }
+}
+
 pub fn get_data_dir() -> PathBuf {
     dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -281,12 +296,6 @@ pub fn run() {
                         );
                     }
                 });
-                // Merge per-desk Google-Doc-link sidecars into the
-                // settings cache (and migrate settings-only entries down
-                // into their desks) so links ride desk handoffs.
-                startup_trace::record("google-doc link cache", || {
-                    commands::google_docs::refresh_gdoc_link_cache(&app_state);
-                });
                 // Rolling recovery snapshots for local desks: a
                 // background thread zips any local desk with pending
                 // edits every 30 minutes (see desk_recovery.rs).
@@ -376,11 +385,29 @@ pub fn run() {
                         let _ = window.set_position(tauri::LogicalPosition::new(x, y));
                     }
                     drop(settings);
-                    let _ = window.show();
+                    // Shown once the page has loaded (`on_page_load`
+                    // below), not here: the window is opaque now, and a
+                    // web view shown before its first paint is white.
+                    // The fallback covers a load event that never comes.
+                    let handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(2500));
+                        show_main_window_once(&handle);
+                    });
                 }
             }
 
             Ok(())
+        })
+        .on_page_load(|_webview, _payload| {
+            // First load of the main window: its document paints the
+            // splash on its first frame, so this is the moment to show it.
+            #[cfg(desktop)]
+            if _webview.label() == "main"
+                && matches!(_payload.event(), tauri::webview::PageLoadEvent::Finished)
+            {
+                show_main_window_once(_webview.app_handle());
+            }
         })
         .on_window_event(|window, event| {
             let label = window.label().to_string();
@@ -470,17 +497,6 @@ pub fn run() {
             commands::snapshots::get_snapshot,
             commands::snapshots::set_snapshot_major,
             commands::snapshots::delete_document_snapshots,
-            commands::google_docs::start_google_oauth_listener,
-            commands::google_docs::exchange_google_token,
-            commands::google_docs::refresh_google_token,
-            commands::google_docs::revoke_google_tokens,
-            commands::google_docs::set_google_account_email,
-            commands::google_docs::set_google_doc_link,
-            commands::google_docs::get_google_doc_link,
-            commands::google_docs::clear_google_doc_link,
-            commands::google_docs::list_google_doc_links,
-            commands::google_docs::append_google_sync_log,
-            commands::google_docs::clear_google_sync_log,
             commands::pdfs::save_pdf,
             commands::clipboard_pdf::read_clipboard_pdf,
             commands::clipboard_graph::read_woods_whisper_graph,

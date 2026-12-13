@@ -35,7 +35,6 @@ export const SECTION_ORDER = [
   "Project Overview",
   "Sticky Notes",
   "Research",
-  "Google",
   "Styles",
   "Desks",
   "App",

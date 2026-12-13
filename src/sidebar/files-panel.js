@@ -9,7 +9,7 @@ import { createPane } from "../pane/pane-manager.js";
 import { paneIndicatorsFor, attachPaneIndicatorTooltip } from "./files-panel-pane-indicators.js";
 import { inboxPreviewFor } from "./inbox-preview.js";
 import { canExpandView, inExpandedView, expandViewButton, toggleExpandedView } from "./expanded-view.js";
-import { escHtml, showPromptModal, googleLinkBadgeHtml, computeNumberLabels, DRAG_HANDLE_SVG, isUntitledName } from "./files-panel-shared.js";
+import { escHtml, showPromptModal, computeNumberLabels, DRAG_HANDLE_SVG, isUntitledName } from "./files-panel-shared.js";
 import {
   isInboxId, isImagesId, isPdfsId, isTrashId, isAnySpecialId,
   isInboxItem, isArchiveItem, inboxNameHtml, sortInboxByEdited,
@@ -243,7 +243,7 @@ export function createFilesPanel(container, state, hidePanel) {
           const nameHtml = (isInboxItem(state.fileTree, item) && inboxNameHtml(state, item, label))
             || (isArchiveItem(state.fileTree, item) && inboxNameHtml(state, item, label, false))
             || `<span class="tree-item-name">${label}</span>`;
-          row.innerHTML = `${icon}${googleLinkBadgeHtml(item, state)}${nameHtml}${trailing}`;
+          row.innerHTML = `${icon}${nameHtml}${trailing}`;
           fillSubtitle(state, row, item); // a Doc's subtitle (files-panel-subtitle.js)
           // A folder, project or Inbox: the expanded-view button, left of
           // its menu (expanded-view.js), shown on hover like the menu.

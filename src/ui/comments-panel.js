@@ -87,21 +87,13 @@ export function setupCommentsPanel(state) {
   }
 
   // Act on a comment from the panel — same behavior as the editor hover
-  // tooltip. "resolve" strips the syntax (prose stays) and resolves in
-  // Google when the comment id is known; "accept" / "reject" apply a
-  // suggested edit's verdict to the prose (no Google call — the API
-  // can't accept or reject suggestions).
+  // tooltip. "resolve" strips the syntax (prose stays); "accept" /
+  // "reject" apply a suggested edit's verdict to the prose.
   function actOnComment(c, verdict) {
     const view = state.editor?.view;
     if (!view) return;
     if (verdict === "resolve") {
-      const info = removeCommentFromDoc(view, c.id);
-      const gid = info?.gid || c.gid;
-      if (gid) {
-        import("../google-docs/comments-sync.js")
-          .then((m) => m.resolveCommentInGoogle(state, gid))
-          .catch((err) => console.warn("[google-docs] resolve from panel failed:", err));
-      }
+      removeCommentFromDoc(view, c.id);
     } else {
       applySuggestion(view, c.id, c.quoted, c, verdict);
     }

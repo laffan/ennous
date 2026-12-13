@@ -1,6 +1,7 @@
 /**
- * Comment anchors — CodeMirror support for Google-Docs comments imported
- * into Hush.
+ * Comment anchors — CodeMirror support for the comments a document
+ * brought in from Google Docs (the Google link itself was removed; the
+ * comments stay readable and resolvable here).
  *
  * Source shape (see `editor/comment-syntax.js`):
  *
@@ -11,9 +12,7 @@
  * `<id}`) and the whole `[>id]:` definition block are hidden. Hovering the
  * range pops a tooltip with the note and a Resolve button. Resolving
  * removes the comment syntax from the document entirely (the commented
- * prose stays) and — when the doc is linked and the Google comment id is
- * known — resolves the comment in Google right away (best-effort; see
- * `google-docs/comments-sync.js#resolveCommentInGoogle`). Raw syntax is
+ * prose stays). Raw syntax is
  * revealed whenever the selection touches a comment, so everything stays
  * directly editable.
  */
@@ -239,14 +238,7 @@ function tooltipDom(view, found, state) {
     button("Reject", "comment-resolve-btn comment-reject-btn", () =>
       applySuggestion(view, found.id, inner, info, "reject"));
   } else {
-    button("Resolve", "comment-resolve-btn", () => {
-      const info = removeCommentFromDoc(view, found.id);
-      if (info?.gid && state) {
-        import("../../google-docs/comments-sync.js")
-          .then((m) => m.resolveCommentInGoogle(state, info.gid))
-          .catch((err) => console.warn("[google-docs] resolve on Resolve click failed:", err));
-      }
-    });
+    button("Resolve", "comment-resolve-btn", () => removeCommentFromDoc(view, found.id));
   }
   return dom;
 }

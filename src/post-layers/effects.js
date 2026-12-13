@@ -172,55 +172,10 @@ function mountGlow(slot, layer, ctx) {
   };
 }
 
-/**
- * Window opacity. Fullscreen, this fades `<html>` itself — the Tauri
- * window is created transparent and neither `html` nor `body` paints a
- * background, so the whole UI (chrome, editor, and the rest of the post
- * stack alike) turns translucent against the desktop behind it. That is
- * the point: it is the *window's* opacity, not another overlay. Where the
- * scene itself is opaque (iOS), the same fade reveals the scene's own
- * background instead of the desktop.
- *
- * A scoped preview has no window to fade, so it dims the preview pane's
- * own content instead — every child of the pane except the layer hosts,
- * which must keep painting at full strength or the preview would darken
- * itself twice.
- */
-function mountOpacity(slot, layer, ctx) {
-  const scoped = !!ctx.container;
-  const targets = [];
-
-  const collect = () => {
-    if (!scoped) return [document.documentElement];
-    return [...ctx.container.children].filter(el =>
-      !el.classList.contains("post-layer-slot") && el.id !== "background-layers-host");
-  };
-
-  const apply = (l) => {
-    const v = String(Math.max(0, Math.min(1, num(l.amount, 0.9))));
-    for (const el of collect()) {
-      if (!targets.includes(el)) targets.push(el);
-      el.style.opacity = v;
-    }
-  };
-  apply(layer);
-
-  return {
-    update: apply,
-    dispose() {
-      for (const el of targets) {
-        try { el.style.removeProperty("opacity"); } catch (_) {}
-      }
-      targets.length = 0;
-    },
-  };
-}
-
 const MOUNTS = {
   vignette: mountVignette,
   glow: mountGlow,
   scanlines: mountScanlines,
-  opacity: mountOpacity,
   tint: mountTint,
   grayscale: mountGrayscale,
   sepia: mountSepia,
@@ -239,5 +194,4 @@ export function scrubPostArtifacts() {
     el.style.removeProperty(VAR_GLOW);
     el.style.removeProperty(VAR_HALO);
   });
-  document.documentElement.style.removeProperty("opacity");
 }

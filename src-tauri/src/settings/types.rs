@@ -157,15 +157,3 @@ pub struct SyncFolder {
     pub sync_type: String, // legacy synced-folder kind
     pub name: String,
 }
-
-// Per-Hush-document link to a Google Doc. Keyed by Hush fileId in the
-// `google_doc_links` map on `AppSettings`. There's intentionally no
-// `last_synced_*` here — push/pull are user-driven whole-doc replaces,
-// so no automatic conflict-detection state is needed.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GoogleDocLink {
-    pub doc_id: String,        // Google Drive file id
-    pub title: String,         // last-known GDoc title (for the link bar chip)
-    pub linked_at: i64,        // unix seconds — for the log
-}

@@ -11,7 +11,7 @@ Under the minimal surface is a full writing system: a Markdown editor, canvas-ba
 A style also carries two stacks of layers, both built the same way — add, reorder by dragging, hide, delete:
 
 - **Background** sits behind the text: images, animatable multi-node gradients, WebGL effects, and caret effects that follow your cursor as you type (sparks, a fading underline glow, a phosphor flicker bar). Every caret effect has its own colour, blend mode and opacity for light and for dark — or set it to match your caret — plus an anti-alias toggle and its own shape controls (spark height, underline thickness, trail length, vertical offset).
-- **Post Processing** sits over the whole window: vignette, text glow, scan lines, tint, grayscale, sepia, and a window-opacity slider that makes Hush itself translucent so whatever is behind it shows through. Mix as many as you like, in any order.
+- **Post Processing** sits over the whole window: vignette, text glow, scan lines, tint, grayscale and sepia. Mix as many as you like, in any order.
 
 **Midnight mode** is a fourth appearance beside Light, Dark and System, for writing in the dark — chosen the same way (the appearance rows in the command palette, or the appearance toggle under the style editor's list) and, like them, app-wide: every desk and every window. It is the dark appearance with every surface painted pure black and the text grey — 70% of the way from black to white — whatever the style. Choosing Light, Dark or System ends it, so it never sits under a light appearance. Headings, links and the caret take the same grey, highlights go monochrome, and background and post-processing layers stand down; fonts and sizes stay the style's. It is temporary: it switches itself off at 8am, or when you quit Hush, and the appearance you had before comes back; nothing about your styles is changed by it. While it is on, **Deactivate Midnight mode** is the first entry in the command palette, and the style editor's list says it is on, with a Turn off beside it.
 
@@ -174,7 +174,7 @@ Click a mark to set an alarm at that five-minute point. The mark grows to twice 
 
 ## Google Docs
 
-Pasting from Google Docs converts rich formatting to Markdown automatically, and **Copy as Google Doc** round-trips the other way. Beyond that, individual documents can be **linked** to a Google Doc for explicit push/pull sync — non-destructive pushes preserve comments and suggestions on untouched text, Google Docs *tabs* map to `---Tab---` markers, and pulled **comments and suggested edits** appear inline with hover cards and Resolve/Accept/Reject actions.
+Pasting from Google Docs converts rich formatting to Markdown automatically, and **Copy as Google Doc** round-trips the other way. (Linking a document to a Google Doc for push/pull sync was removed. Comments and suggested edits that an earlier pull brought into a document still appear inline, with Resolve/Accept/Reject acting on the text in Hush, and **Remove all Comments** strips them.)
 
 ## Sync
 

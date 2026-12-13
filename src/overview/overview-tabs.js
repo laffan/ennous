@@ -13,7 +13,7 @@
  * where the nested-tab wrapper inserted into the parent body
  * appeared before the parent's own paragraph fragments).
  */
-import { GOOGLE_DOCS_ICON_SVG } from "../google-docs/icon.js";
+import { TAB_ICON_SVG } from "../editor/tab-icon.js";
 
 /**
  * Build flat tab containers and append them to `content`.
@@ -41,7 +41,7 @@ export function buildTabContainers(content, tabs, onJumpTo) {
     header.dataset.offset = String(t.startOffset);
     const icon = document.createElement("span");
     icon.className = "overview-tab-icon";
-    icon.innerHTML = GOOGLE_DOCS_ICON_SVG;
+    icon.innerHTML = TAB_ICON_SVG;
     header.appendChild(icon);
     const label = document.createElement("span");
     label.className = "overview-tab-label";
