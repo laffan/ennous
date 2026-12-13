@@ -167,10 +167,16 @@ impl DeskStore {
     }
 
     /// The folder to offer a desk that has none: the last one chosen,
-    /// else `Documents/Hush Backups`.
+    /// else `Documents/Hush Backups`. Sandboxed (Mac App Store) there is
+    /// no default but the last choice: `Documents` there is the app's
+    /// own container, where backups would be out of the user's sight, so
+    /// the field asks for a folder instead (an empty string).
     pub fn default_backup_folder(&self) -> String {
         if let Some(last) = self.load_backup_config().last_folder {
             return last;
+        }
+        if crate::scoped_access::is_sandboxed() {
+            return String::new();
         }
         dirs::document_dir()
             .or_else(|| dirs::home_dir().map(|h| h.join("Documents")))
@@ -209,6 +215,9 @@ impl DeskStore {
                 if crate::desk_roots::load_roots(&self.desks_dir).values().any(|root| inside(PathBuf::from(root))) {
                     return Err("backups can't be kept inside a desk's folder".into());
                 }
+                // Sandboxed macOS: the hourly backup runs in later launches
+                // too, so keep access to the folder past this one.
+                crate::scoped_access::remember(&folder);
                 config.last_folder = Some(target.path.clone());
                 config.desks.insert(desk_id.to_string(), target);
             }

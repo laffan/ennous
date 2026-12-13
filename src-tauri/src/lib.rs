@@ -45,6 +45,7 @@ mod multi_window;
 mod pdfs;
 mod progress;
 mod progress_diff;
+mod scoped_access;
 mod settings;
 mod snapshots;
 mod startup_trace;
@@ -145,6 +146,13 @@ pub fn run() {
     fs::create_dir_all(&data_dir).ok();
     fs::create_dir_all(data_dir.join("files")).ok();
     fs::create_dir_all(data_dir.join("files").join("images")).ok();
+    // Mac App Store build: re-open the folders the user picked in earlier
+    // launches (local desks, Local Folders, backup folders) before the
+    // desk store, a watcher or the backup scheduler touches them. A no-op
+    // outside the App Sandbox (scoped_access.rs).
+    startup_trace::record("re-open picked folders (sandbox)", || {
+        scoped_access::restore_all();
+    });
 
     let mut settings = startup_trace::record("load settings", || {
         AppSettings::load(&data_dir).unwrap_or_default()
@@ -250,6 +258,19 @@ pub fn run() {
             window_registry: WindowRegistry::new(),
         })
         .setup(move |_app| {
+            // Sandboxed macOS (Mac App Store): the fs plugin's `$HOME`
+            // scope resolves to the app's container, so a file the user
+            // hands over from Finder ("Open With", a drop on the Dock
+            // icon) lives outside it and the plugin refuses to read it.
+            // Admit the user's real home to the plugin scope; the App
+            // Sandbox still allows only what the user has granted.
+            #[cfg(target_os = "macos")]
+            if let Some(home) = scoped_access::user_home().filter(|_| scoped_access::is_sandboxed()) {
+                use tauri_plugin_fs::FsExt;
+                if let Err(e) = _app.fs_scope().allow_directory(&home, true) {
+                    eprintln!("[sandbox] could not admit {} to the fs scope: {e}", home.display());
+                }
+            }
             // Re-arm local-sync watchers for every folder persisted in
             // settings. Each one emits `local-sync-changed` events that
             // the frontend listens to for live refresh.

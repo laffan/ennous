@@ -117,6 +117,12 @@ pub fn load_roots(desks_dir: &Path) -> HashMap<String, String> {
 }
 
 pub(crate) fn save_entries(desks_dir: &Path, map: &HashMap<String, RootEntry>) -> Result<(), BoxError> {
+    // Sandboxed macOS: keep access to each root for the next launch. A
+    // root is saved right after its folder was picked, while access is
+    // held; roots already remembered cost a map lookup.
+    for entry in map.values() {
+        crate::scoped_access::remember(Path::new(entry.path()));
+    }
     let payload = serde_json::json!({ "format": "hush-desk-roots", "version": 2, "roots": map });
     crate::atomic::write_atomic_str(
         &roots_path(desks_dir),

@@ -1,5 +1,6 @@
 /// Small shared helpers for the Objective-C bridges (Vision and
-/// ML Kit handwriting recognition). Apple targets only.
+/// ML Kit handwriting recognition, the macOS sandbox bookmarks in
+/// scoped_access.rs). Apple targets only.
 use objc2::msg_send;
 use objc2::runtime::AnyObject;
 use std::ffi::{c_char, c_void, CStr};
@@ -17,9 +18,8 @@ pub unsafe fn nsstring_to_string(s: *mut AnyObject) -> Option<String> {
 
 /// Build an owned NSString (caller releases). Avoids CString by using
 /// initWithBytes:length:encoding: (NSUTF8StringEncoding = 4).
-/// Only the iOS-only ML Kit bridge needs it, so macOS builds see it
-/// as unused.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+/// Used by the iOS ML Kit bridge and the macOS sandbox bookmarks
+/// (scoped_access.rs).
 pub unsafe fn nsstring_from_str(s: &str) -> Result<*mut AnyObject, String> {
     let cls = objc2::class!(NSString);
     let ns: *mut AnyObject = msg_send![cls, alloc];

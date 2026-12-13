@@ -61,6 +61,7 @@ Hush is a [Tauri v2](https://v2.tauri.app/) app (macOS + iOS/iPadOS) with a vani
 | `files.rs`, `images.rs`, `snapshots.rs` | fileId-keyed file CRUD, image storage, version snapshots |
 | `progress.rs`, `progress_diff.rs` | Words added per day, per file and section, read out of version history (see **Progress**) |
 | `zotero.rs`, `zotero_sync*.rs` (the References / Highlights sync), `hushnote.rs`, `multi_window.rs`, `activity_log.rs`, `startup_trace.rs`, `wikilinks.rs`, `backup` | As named |
+| `scoped_access.rs` | Mac App Store sandbox: security-scoped bookmarks for the folders the user picked (local desks, Local Folders, backup folders), stored in `scoped-access.json` and re-opened at launch; `user_home()` for the real home behind the container. A no-op outside the sandbox |
 | `ios_scene.rs` | iPad scene triage — which `UIScene` the system offers becomes a window, which is refused, and the window-lifecycle lines in the activity log |
 | `typst_export/` | In-process Typst PDF pipeline (preprocess → pulldown-cmark → Typst source → in-memory `World` → compile). No CLI, no network — same path serves desktop and iOS |
 | `tauri-plugin-pencil/`, `tauri-plugin-icloud-folder/`, `tauri-plugin-scene-reuse/`, `tauri-plugin-hush-widgets/` | Custom iOS plugins: Apple Pencil double-tap + full-screen status bar / home indicator hiding, security-scoped folder bookmarks + coordinated I/O, scene reuse for incoming URLs, the widget snapshot hand-off to WidgetKit |
@@ -627,6 +628,7 @@ Ranked by cost. Item 1 is measured — on an iPad it was 2.8 s of a 3 s launch �
 ├── desk-recovery/            (automatic local-desk snapshots)
 ├── desk-backups.json         (per-device desk backup folders — desk_backup.rs; the backups themselves live in those folders)
 ├── activity.log
+├── scoped-access.json        (Mac App Store build only: bookmarks to the folders the user picked — scoped_access.rs)
 ├── files/                    (legacy flat store — inert backup after migration)
 │   └── pdfs/                 (PDF binaries + _registry.json — per-device cache)
 ├── zotero_references.json  zotero_collections.json  zotero_highlights.json  zotero_pdfs/  zotero_annotations/  zotero_notes/
@@ -635,6 +637,20 @@ Ranked by cost. Item 1 is measured — on an iPad it was 2.8 s of a 3 s launch �
 ```
 
 macOS: `~/Library/Application Support/com.hush.app/`; Linux: `$XDG_DATA_HOME/com.hush.app/`.
+
+The Mac App Store build is sandboxed, so there the same folder is `~/Library/Containers/com.hushwriter.app/Data/Library/Application Support/com.hush.app/`. See **Mac App Store build** for how a direct-download user's folder gets there.
+
+## Mac App Store build
+
+The App Store build runs in the App Sandbox; the direct-download build doesn't. The code is the same and checks at run time: `scoped_access::is_sandboxed()` (the system sets `APP_SANDBOX_CONTAINER_ID` for every sandboxed process).
+
+### Sandbox
+
+- **Home is the container.** Sandboxed, `$HOME` and `dirs::home_dir()` are `~/Library/Containers/com.hushwriter.app/Data`, so `get_data_dir()` lands in the container with no code change. Where the real home matters, use `scoped_access::user_home()`: the fs plugin's scope (setup in `lib.rs` admits it, because a file opened from Finder is outside the container) and `ensure_path_in_safe_root` in `commands/images.rs`.
+- **A picked folder is reachable until the app quits, then not.** Every folder the user picks and the app keeps using is bookmarked with `scoped_access::remember` at the moment it's saved: local desk roots (`desk_roots::save_entries`), Local Folders (`local_sync_add`) and backup folders (`DeskStore::set_backup_target` in `desk_backup.rs`). `scoped_access::restore_all()` re-opens all of them first thing in `run()`, before the desk store, a watcher or the backup scheduler touches one. A new place that keeps a picked path across launches needs a `remember` call too, or it works until the first relaunch and then fails with "Operation not permitted".
+- **No default backup folder.** `Documents/Hush Backups` would be inside the container, where the user can't see it, so sandboxed `default_backup_folder` returns an empty string and the field asks for a folder.
+- **Moving in.** `appstore/container-migration.plist` tells macOS to move `~/Library/Application Support/com.hush.app` into the container on the first sandboxed launch, so a direct-download user keeps their desks and settings. Apple's DTS has said this is unreliable in some setups (it fails with iCloud Desktop & Documents turned on, for example).
+- **Known gaps.** Folders saved by the direct-download build have no bookmark, so after the move to the App Store build they stay unreachable until the user picks them again, and there is no prompt for that yet. There is also no fallback if the container migration doesn't run.
 
 ## Platform gotchas (lessons learned)
 

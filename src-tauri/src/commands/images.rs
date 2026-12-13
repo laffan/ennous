@@ -135,6 +135,9 @@ fn ensure_path_in_safe_root(path: &std::path::Path) -> Result<(), String> {
     }
     let mut allowed: Vec<std::path::PathBuf> = Vec::new();
     if let Some(home) = dirs::home_dir() { allowed.push(home); }
+    // Sandboxed, `home_dir` is the app's container; files the user picks
+    // (a save panel's destination) are in their real home.
+    if let Some(home) = crate::scoped_access::user_home() { allowed.push(home); }
     if let Some(data) = dirs::data_dir() { allowed.push(data); }
     if let Some(cache) = dirs::cache_dir() { allowed.push(cache); }
     allowed.push(std::env::temp_dir());
