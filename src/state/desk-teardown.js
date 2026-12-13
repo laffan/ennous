@@ -52,8 +52,9 @@ function collectDeskNodeIds(deskNode) {
  * Returns `{ ownedActiveSurface }`. It doesn't clear the active surface
  * itself: the caller is about to switch desks, and letting the desk
  * switch do the opening keeps one path responsible for what the editor
- * shows next (`openLastFileForDesk`, which falls through to the empty
- * "no file selected" pane when the incoming desk has nothing).
+ * shows next (`openLastFileForDesk`, which opens a new Doc when the
+ * incoming desk has nothing, or the "no file selected" pane when it has
+ * files but none to land on).
  */
 export async function tearDownDeskSurfaces(state, deskNode) {
   if (!deskNode) return { ownedActiveSurface: false };
