@@ -16,7 +16,7 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::Value;
 use std::io::{Cursor, Read, Write};
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 type BoxError = Box<dyn std::error::Error>;
 
@@ -95,14 +95,14 @@ fn zip_envelope(data_json: &[u8], images: &[(String, Vec<u8>)]) -> Result<Vec<u8
         // Fast deflate: this runs on every notebook autosave, and JSON
         // deflates well even at low effort — level 1 is ~3-4× faster
         // than the default for a modest size cost.
-        let opts: FileOptions = FileOptions::default()
+        let opts: SimpleFileOptions = SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated)
             .compression_level(Some(1));
         zip.start_file("data.json", opts)?;
         zip.write_all(data_json)?;
         // Images are already compressed formats — store them raw.
-        let raw: FileOptions =
-            FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        let raw: SimpleFileOptions =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
         for (name, bytes) in images {
             zip.start_file(format!("images/{}", name), raw)?;
             zip.write_all(bytes)?;
@@ -121,7 +121,7 @@ pub fn unpack(bytes: &[u8]) -> Result<String, BoxError> {
         return Ok(String::from_utf8_lossy(bytes).into_owned());
     }
     let mut zip = zip::ZipArchive::new(Cursor::new(bytes))?;
-    let has_images = zip.file_names().any(|n| n.starts_with("images/"));
+    let has_images = zip.file_names().any(|n| n.is_ok_and(|n| n.starts_with("images/")));
 
     let mut data = String::new();
     zip.by_name("data.json")?.read_to_string(&mut data)?;
@@ -139,7 +139,7 @@ pub fn unpack(bytes: &[u8]) -> Result<String, BoxError> {
         std::collections::HashMap::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i)?;
-        let name = entry.name().to_string();
+        let Ok(name) = entry.name().map(|n| n.into_owned()) else { continue };
         if !name.starts_with("images/") || entry.is_dir() {
             continue;
         }
@@ -192,7 +192,7 @@ pub fn replace_data_json(bytes: &[u8], new_data: &str) -> Result<Vec<u8>, BoxErr
     let mut images: Vec<(String, Vec<u8>)> = Vec::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i)?;
-        let name = entry.name().to_string();
+        let Ok(name) = entry.name().map(|n| n.into_owned()) else { continue };
         if name == "data.json" || entry.is_dir() {
             continue;
         }

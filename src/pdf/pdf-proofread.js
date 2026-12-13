@@ -273,7 +273,7 @@ export async function buildProofNotebookContent(bytes, sourceName, sourcePdfFile
       bookmarks: nbBookmarks,
     });
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 
@@ -291,7 +291,7 @@ async function pageCountOf(bytes) {
   const pdfjs = await getPdfjs();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), ...PDFJS_ASSETS }).promise;
   const n = doc.numPages;
-  await doc.destroy();
+  await doc.loadingTask.destroy();
   return n;
 }
 

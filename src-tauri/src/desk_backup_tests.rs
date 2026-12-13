@@ -58,7 +58,7 @@ fn seed(store: &DeskStore, data_dir: &Path, folder: &Path, desk_id: &str) {
 
 fn zip_names(path: &Path) -> Vec<String> {
     let zip = zip::ZipArchive::new(fs::File::open(path).unwrap()).unwrap();
-    zip.file_names().map(|s| s.to_string()).collect()
+    zip.file_names().map(|s| s.unwrap().into_owned()).collect()
 }
 
 #[test]

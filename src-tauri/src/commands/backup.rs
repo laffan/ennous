@@ -20,7 +20,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Emitter};
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
 
 #[derive(serde::Serialize)]
@@ -114,7 +114,7 @@ pub async fn backup_app_data(app: AppHandle, destination: String) -> Result<Back
 
     let f = File::create(&dest_path).map_err(|e| format!("create zip: {e}"))?;
     let mut zip = zip::ZipWriter::new(f);
-    let opts = FileOptions::default().compression_method(CompressionMethod::Deflated);
+    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
 
     let mut bytes_written: u64 = 0;
     for (idx, (abs, rel)) in files.iter().enumerate() {

@@ -24,7 +24,7 @@ use std::fs::{self, File};
 use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use zip::write::FileOptions;
+use zip::write::SimpleFileOptions;
 
 type BoxError = Box<dyn std::error::Error>;
 
@@ -274,7 +274,7 @@ pub(crate) fn build_desk_zip_with(
     let mut buf = Vec::new();
     {
         let mut zip = zip::ZipWriter::new(Cursor::new(&mut buf));
-        let opts = FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         zip.add_directory("desk/", opts)?;
         for (rel, abs) in &entries {
             let mut bytes = Vec::new();
@@ -499,7 +499,7 @@ impl DeskStore {
         let mut buf = Vec::new();
         {
             let mut zip = zip::ZipWriter::new(Cursor::new(&mut buf));
-            let opts = FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+            let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
             zip.add_directory("Archive/", opts)?;
             for (rel, abs) in &entries {
                 let mut bytes = Vec::new();

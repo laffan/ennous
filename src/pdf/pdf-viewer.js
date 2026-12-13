@@ -488,13 +488,13 @@ export function createPdfViewer(container, opts = {}) {
     const pdfjs = await getPdfjs();
     if (destroyed) return;
     reportView = false;
-    if (pdfDoc) { await pdfDoc.destroy(); pdfDoc = null; }
+    if (pdfDoc) { await pdfDoc.loadingTask.destroy(); pdfDoc = null; }
     renderer.reset();
     pages = [];
     scrollArea.innerHTML = "";
 
     const doc = await pdfjs.getDocument({ ...pdfInput(data), ...PDFJS_ASSETS }).promise;
-    if (destroyed) { await doc.destroy(); return; }
+    if (destroyed) { await doc.loadingTask.destroy(); return; }
     pdfDoc = doc;
     applyLayoutClass();
 
@@ -605,7 +605,7 @@ export function createPdfViewer(container, opts = {}) {
       if (folded) { folded = false; foldLayer.disable(); applyLayoutClass(); }
       renderer.clearAll();
       renderer.reset();
-      if (pdfDoc) { try { pdfDoc.destroy(); } catch (_) {} pdfDoc = null; }
+      if (pdfDoc) { try { pdfDoc.loadingTask.destroy(); } catch (_) {} pdfDoc = null; }
       pages = [];
       scrollArea.innerHTML = "";
     },
@@ -658,7 +658,7 @@ export function createPdfViewer(container, opts = {}) {
     pdfDoc = null;
     pages = [];
     root.remove();
-    if (doc) { try { await doc.destroy(); } catch (_) {} }
+    if (doc) { try { await doc.loadingTask.destroy(); } catch (_) {} }
     await releaseTextLayers();
   }
 
