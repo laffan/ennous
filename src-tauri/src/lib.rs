@@ -1,7 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{Emitter, Manager, State};
+#[cfg(desktop)]
+use tauri::AppHandle;
 
 use tauri::WindowEvent;
 #[cfg(desktop)]
