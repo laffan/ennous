@@ -5,7 +5,6 @@ pub mod desk_backups;
 pub mod desks;
 pub mod diagnostics;
 pub mod files;
-pub mod google_docs;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod apple_objc;
 pub mod grammar;

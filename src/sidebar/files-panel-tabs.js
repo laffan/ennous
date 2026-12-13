@@ -27,7 +27,7 @@
  */
 import { parseTabSections } from "../overview/overview-parser.js";
 import { EditorView } from "@codemirror/view";
-import { GOOGLE_DOCS_ICON_SVG } from "../google-docs/icon.js";
+import { TAB_ICON_SVG } from "../editor/tab-icon.js";
 
 /** True for the synthetic rows this module injects. */
 export function isTabMarkerItem(item) {
@@ -152,7 +152,7 @@ export function renderTabMarkerRow(item, onJump) {
   row.className = "tree-item-row tree-tab-marker-row";
   const icon = document.createElement("span");
   icon.className = "tree-tab-marker-icon";
-  icon.innerHTML = GOOGLE_DOCS_ICON_SVG;
+  icon.innerHTML = TAB_ICON_SVG;
   row.appendChild(icon);
   const nameEl = document.createElement("span");
   nameEl.className = "tree-item-name tree-tab-marker-name";

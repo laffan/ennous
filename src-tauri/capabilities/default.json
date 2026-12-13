@@ -28,11 +28,6 @@
     "dialog:default",
     "dialog:allow-open",
     "dialog:allow-save",
-    "shell:default",
-    {
-      "identifier": "shell:allow-open",
-      "allow": [{ "url": ".*" }]
-    },
     {
       "identifier": "opener:allow-open-url",
       "allow": [

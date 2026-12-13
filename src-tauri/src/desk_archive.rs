@@ -310,7 +310,7 @@ pub(crate) fn build_desk_zip_with(
 /// Give a just-unpacked desk folder a fresh identity: new desk id on the
 /// `.hushdesk` and tree root, new `<kind>:<deskId>` special ids, and a
 /// new fileId for every file (index, tree nodes, version-history folders
-/// and the Google-Doc link sidecar all move together). Without the fileId
+/// and the hash sidecar all move together). Without the fileId
 /// remint, restoring an archive twice — or restoring one beside the desk
 /// it was made from — would put the same id in two desks, which is the
 /// exact state `desk_dedupe` exists to prevent.
@@ -366,7 +366,7 @@ fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
     )?;
 
     // Sidecars keyed by fileId ride along too.
-    for sidecar in ["gdoc-links.json", "hashes.json"] {
+    for sidecar in ["hashes.json"] {
         let path = hush.join(sidecar);
         let Ok(raw) = fs::read_to_string(&path) else { continue };
         let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&raw) else { continue };

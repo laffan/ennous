@@ -31,7 +31,6 @@ import { loadReferences } from "../zotero.js";
 import { isIOS } from "../settings/settings-ui.js";
 import { applyCitations } from "./export-citations.js";
 import { markdownToRtf } from "./markdown-to-rtf.js";
-import { hasTokensAsync } from "../google-docs/auth.js";
 import {
   paintPdfPreview,
   fetchStyles,
@@ -39,7 +38,6 @@ import {
   renderPdfBytes,
   deliver,
   deliverText,
-  exportToGoogleDoc,
   isAbort,
   deriveDocName,
   sanitize,
@@ -68,11 +66,6 @@ export async function openDocExportModal(state) {
   // Citation toggles only matter when Zotero is set up *and* the doc
   // actually cites something — same precondition the PDF cite row uses.
   const showCiteControls = hasZotero && hasCitations;
-
-  // The Google Doc format is offered only once Google Sync is connected.
-  // `hasTokensAsync` primes its cache from settings, so this works even
-  // in the main editor window where the module starts unprimed.
-  const googleReady = await hasTokensAsync().catch(() => false);
 
   const styles = await fetchStyles();
   const citationStyles = await fetchCitationStyles();
@@ -150,7 +143,6 @@ export async function openDocExportModal(state) {
             <button data-value="md">Markdown</button>
             <button data-value="pdf" class="active">PDF</button>
             <button data-value="rtf">RTF</button>
-            ${googleReady ? `<button data-value="gdoc">Google Doc</button>` : ""}
           </div>
         </div>
 
@@ -222,7 +214,7 @@ export async function openDocExportModal(state) {
           </div>
         </div>
 
-        <div class="nxm-section" data-visible-in="md rtf gdoc" data-cite-text-row style="${showCiteControls ? "" : "display:none"}">
+        <div class="nxm-section" data-visible-in="md rtf" data-cite-text-row style="${showCiteControls ? "" : "display:none"}">
           <div class="nxm-label">Zotero</div>
           <label class="nxm-checkbox-label">
             <input type="checkbox" data-choice="renderCitations" ${choices.renderCitations ? "checked" : ""} />
@@ -380,7 +372,7 @@ export async function openDocExportModal(state) {
         el.style.display = choices[key] === val ? "" : "none";
       }
     }
-    // `data-visible-in="md rtf gdoc"` — show when the active format is in
+    // `data-visible-in="md rtf"` — show when the active format is in
     // the space-separated list. The text-format cite row layers on the
     // same Zotero precondition as the PDF one.
     for (const el of modal.querySelectorAll("[data-visible-in]")) {
@@ -506,19 +498,6 @@ export async function openDocExportModal(state) {
       } catch (err) {
         if (isAbort(err)) { cleanup(); return; }
         fail("RTF export failed:", err);
-      }
-      return;
-    }
-
-    if (choices.format === "gdoc") {
-      try {
-        confirmBtn.textContent = "Creating…";
-        const processed = await processedTextContent();
-        const baseName = sanitize(choices.filename) || name;
-        await exportToGoogleDoc(state, processed, baseName);
-        cleanup();
-      } catch (err) {
-        fail("Google Doc export failed:", err);
       }
       return;
     }

@@ -249,10 +249,28 @@ export async function setupModeSwitching(state) {
       emptyPaneActive = true;
       showEmpty();
     }
+  } else if (!state.isSecondaryWindow && await activeDeskIsEmpty(state)) {
+    // A desk with nothing in it — a first launch, or a desk whose only
+    // Doc was an empty Untitled swept at boot — opens on a new Doc, the
+    // same rule as switching to an empty desk (`openLastFileForDesk`).
+    // Main window only: a window opened empty on purpose stays empty.
+    await state.newFile();
   } else {
-    // Nothing to restore — show the "no file selected" pane rather than
-    // spawning a throwaway Untitled doc.
+    // Nothing to restore in a desk that has files — show the "no file
+    // selected" pane rather than guessing which one to open.
     emptyPaneActive = true;
     showEmpty();
   }
+}
+
+async function activeDeskIsEmpty(state) {
+  const [{ getActiveDesk }, { deskIsEmpty }] = await Promise.all([
+    import("./state/state-desks.js"), import("./state/state-desks-ops.js"),
+  ]);
+  const desk = getActiveDesk(state);
+  // getActiveDesk falls back to the first desk when the saved one didn't
+  // load (an unreachable local desk folder) — don't make a Doc there.
+  const saved = state.settings?.activeDeskId;
+  if (!desk || (saved && desk.id !== saved)) return false;
+  return deskIsEmpty(state, desk.id);
 }

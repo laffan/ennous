@@ -7,7 +7,7 @@ use crate::atomic::write_atomic_str;
 mod defaults;
 mod types;
 use defaults::*;
-pub use types::{Style, ShaderLayer, CustomFlag, SyncFolder, GoogleDocLink};
+pub use types::{Style, ShaderLayer, CustomFlag, SyncFolder};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -88,26 +88,10 @@ pub struct AppSettings {
     #[serde(default)]
     pub sync_log: Vec<String>,
 
-    // Google Docs (OAuth PKCE) — per-document link, no auto-sync. Tokens
-    // and per-doc links (`google_doc_links`) live here, as do the client
-    // credentials (entered in Settings > Sync > Google Sync) so each user
-    // supplies their own OAuth client rather than embedding one at build.
-    #[serde(default)]
-    pub google_client_id: Option<String>,
-    #[serde(default)]
-    pub google_client_secret: Option<String>,
-    #[serde(default)]
-    pub google_access_token: Option<String>,
-    #[serde(default)]
-    pub google_refresh_token: Option<String>,
-    #[serde(default)]
-    pub google_token_expires_at: Option<i64>, // unix seconds
-    #[serde(default)]
-    pub google_account_email: Option<String>,
-    #[serde(default)]
-    pub google_doc_links: std::collections::HashMap<String, GoogleDocLink>,
-    #[serde(default)]
-    pub google_sync_log: Vec<String>,
+    // The Google Docs integration (OAuth tokens, client credentials,
+    // per-document links and its log) was removed. Its keys in an older
+    // settings.json are dropped on the next save, which is what clears
+    // the stored tokens off disk.
 
     // Legacy fields — kept for serde backward-compat (ignored)
     #[serde(default)]
@@ -556,6 +540,10 @@ pub struct AppSettings {
     /// frame/stall diagnostics overlay (src/notebook/perf-hud.ts).
     #[serde(default)]
     pub debug_perf_hud: bool,
+    /// Settings > Debug is hidden in release builds until five taps on
+    /// the version line in Settings > Credits turn this on.
+    #[serde(default)]
+    pub show_debug_tab: bool,
     /// Settings > Debug > Startup Time — "Track Startup processes". Off by
     /// default; when on, the editor window persists each launch's phase
     /// breakdown into `startup_timings` so the (separate) settings webview
@@ -868,14 +856,6 @@ impl Default for AppSettings {
             focus_mode_opacity: default_focus_mode_opacity(),
             padding: default_padding(),
             sync_log: Vec::new(),
-            google_client_id: None,
-            google_client_secret: None,
-            google_access_token: None,
-            google_refresh_token: None,
-            google_token_expires_at: None,
-            google_account_email: None,
-            google_doc_links: std::collections::HashMap::new(),
-            google_sync_log: Vec::new(),
             sync_folders: Vec::new(),
             local_sync_folders: Vec::new(),
             collapsed_folder_ids: None,
@@ -1078,6 +1058,7 @@ impl Default for AppSettings {
             minimap_visible: false,
             properties_visible: false,
             debug_perf_hud: false,
+            show_debug_tab: false,
             track_startup_timing: false,
             activity_log_enabled: false,
             startup_timings: serde_json::Value::Null,
@@ -1133,6 +1114,10 @@ impl AppSettings {
             let mut settings: AppSettings = serde_json::from_str(&content)?;
             settings.data_dir = data_dir.clone();
             crate::activity_log::set_enabled(settings.activity_log_enabled);
+            // Apple platforms: the Zotero key lives in the keychain (secrets.rs).
+            if crate::secrets::adopt(&mut settings) {
+                settings.save()?;
+            }
             Ok(settings)
         } else {
             let mut settings = AppSettings::default();
@@ -1144,7 +1129,7 @@ impl AppSettings {
     pub fn save(&self) -> Result<(), Box<dyn std::error::Error>> {
         crate::activity_log::set_enabled(self.activity_log_enabled);
         let path = self.data_dir.join("settings.json");
-        let content = serde_json::to_string_pretty(self)?;
+        let content = serde_json::to_string_pretty(&*crate::secrets::for_disk(self))?;
         write_atomic_str(&path, &content)?;
         Ok(())
     }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Container migration manifest for the Mac App Store (sandboxed) build.
+
+  The first time the sandboxed app launches, macOS moves what is listed
+  under Move from the user's home into the app's container
+  (~/Library/Containers/com.hushwriter.app/Data/...), so someone who ran
+  the direct-download build keeps their desks, settings, snapshots and
+  logs. Hush keeps all of that in one folder, Application Support/
+  com.hush.app (get_data_dir in src-tauri/src/lib.rs).
+
+  Bundled into Contents/Resources by tauri.appstore.conf.json.
+  Apple documents the format at "Migrating your app's files to its App
+  Sandbox container". The move happens once and only when the source
+  exists; a fresh install is unaffected.
+
+  Not migrated: the web view's own storage (Library/WebKit), which holds
+  only caches the app rebuilds (Zotero lists, the browser-mode fallback).
+-->
+<plist version="1.0">
+<dict>
+	<key>Move</key>
+	<array>
+		<string>${ApplicationSupport}/com.hush.app</string>
+	</array>
+</dict>
+</plist>

@@ -34,6 +34,11 @@ pub fn local_sync_add(
     if bookmark.is_none() && !path_buf.is_dir() {
         return Err(format!("Not a directory: {}", path));
     }
+    // Sandboxed macOS: keep access to the mount for later launches (it
+    // was just picked, so access is held now).
+    if bookmark.is_none() {
+        crate::scoped_access::remember(&path_buf);
+    }
     let final_name = name.unwrap_or_else(|| {
         path_buf
             .file_name()

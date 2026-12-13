@@ -163,7 +163,11 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: transparent;
+  /* Desktop windows are opaque (no macOS private API), so the page paints
+     its own ground; anything left unpainted would show the web view's
+     default white. iOS repaints the same way below, once main.js has
+     tagged <html>. */
+  background: var(--theme-bg, var(--bg));
   font-family: var(--font-family);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;

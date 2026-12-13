@@ -18,7 +18,7 @@
  */
 
 import { findNode, removeNode, uniqueChildName } from "./tree-helpers.js";
-import { specialNodeId, isSpecialNodeId, parseSpecialNodeId, ensureDeskSpecials, seedNewArchivesCollapsed, setDeskIcon } from "./state-desks.js";
+import { specialNodeId, isSpecialNodeId, parseSpecialNodeId, ensureDeskSpecials, seedNewArchivesCollapsed, setDeskIcon, getActiveDesk } from "./state-desks.js";
 
 function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -349,10 +349,39 @@ export async function openLastFileForDesk(state, deskId) {
     return;
   }
 
-  // 3. Empty desk — drop to the "no file selected" pane rather than
-  //    continuing to show the previous desk's file (or spawning a
-  //    throwaway Untitled doc). Mirrors the boot fallback in init().
+  // 3. A desk with nothing in it at all — a desk just made, most often —
+  //    opens on a new Doc, ready to type into. An empty Untitled left
+  //    unwritten is swept at the next launch (`pruneEmptyUntitled`), so
+  //    hopping on and off an empty desk doesn't pile them up: the second
+  //    visit lands on the first one through its Inbox (step 2).
+  //    Mirrors the boot fallback in main-modes.js.
+  if (deskId === getActiveDesk(state)?.id && deskIsEmpty(state, deskId)) {
+    await state.newFile();
+    return;
+  }
+
+  // 4. A desk with files but none to land on — drop to the "no file
+  //    selected" pane rather than continuing to show the previous desk's
+  //    file.
   await state.clearActiveFile();
+}
+
+/** True when a desk holds nothing to open: no doc, notebook, PDF, stack
+ *  or project anywhere outside its Trash, and no Local Folder mounted on
+ *  it. A brand-new desk — and a fresh install's first desk — is the case
+ *  this is for: it opens on a new Doc instead of the "no file selected"
+ *  pane. A desk that has files but no landing file still gets the pane. */
+export function deskIsEmpty(state, deskId) {
+  const desk = (state.fileTree || []).find((n) => n.type === "desk" && n.id === deskId);
+  if (!desk) return false;
+  if ((state.settings?.localSyncFolders || []).some((f) => f.deskId === deskId)) return false;
+  const trashId = specialNodeId("__trash__", deskId);
+  const kids = (desk.children || []).filter((n) => n.id !== trashId);
+  // Specials are skipped but searched: the Inbox is itself a project node.
+  return !findNodeInSubtree(kids, (n) => !isSpecialNodeId(n.id) && (
+    n.type === "document" || n.type === "notebook" || n.type === "pdf"
+    || n.type === "stack" || n.type === "project"
+  ));
 }
 
 /** The tree file a desk lands on when it is switched to — or opened in

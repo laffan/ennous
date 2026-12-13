@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hush's privacy manifest, one file for both stores.
+    macOS: bundled into Contents/Resources by tauri.appstore.conf.json.
+    iOS:   copied into the generated Xcode project by
+           scripts/ios-apply-settings.mjs (part of `npm run ios:init`).
+
+  No tracking and no data collected: nothing is sent to the developer or
+  to an analytics or ad service. The App Privacy answers in App Store
+  Connect are a separate declaration and have to agree with this.
+
+  Required-reason APIs (Apple: "Describing use of required reason API"):
+  - FileTimestamp. The desk store, Local Folders, recovery snapshots and
+    progress all compare file modification times (std::fs::Metadata::
+    modified in src-tauri/src), and Tauri's iOS file picker reads the
+    picked file's modification date.
+      C617.1  files inside the app's container
+      3B52.1  files and folders the user picked
+  - SystemBootTime. Elapsed-time measurement (std::time::Instant: the
+    startup trace, timers, debouncing). The value never leaves the
+    device.
+      35F9.1  time elapsed between events in the app
+
+  Third-party SDKs on Apple's list need their own manifest, shipped
+  inside the SDK. The one that matters here is Google ML Kit's pods (iOS
+  only): check that Xcode's Privacy Report for an archive lists them.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+				<string>3B52.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

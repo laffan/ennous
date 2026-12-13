@@ -394,18 +394,12 @@ export function createSidebar(state) {
   state.on("desks-changed", () => { if (panelOpen && panelMode === "files") refreshFilesPanel(state); });
 
   let _lastLocalSyncSerialised = JSON.stringify(state.settings.localSyncFolders || []);
-  let _lastGoogleLinksSerialised = JSON.stringify(state.settings.googleDocLinks || {});
   let _lastDeskDisplayMode = state.settings.deskDisplayMode || "single";
   let _lastShowHeadings = !!state.settings.showProjectHeadings;
   state.on("settings-changed", () => {
     const next = JSON.stringify(state.settings.localSyncFolders || []);
     if (next !== _lastLocalSyncSerialised) {
       _lastLocalSyncSerialised = next;
-      if (panelMode === "files") refreshFilesPanel(state);
-    }
-    const nextGdoc = JSON.stringify(state.settings.googleDocLinks || {});
-    if (nextGdoc !== _lastGoogleLinksSerialised) {
-      _lastGoogleLinksSerialised = nextGdoc;
       if (panelMode === "files") refreshFilesPanel(state);
     }
     // Switching between "single desk" and "all desks" reshapes the whole

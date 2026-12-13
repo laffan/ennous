@@ -20,7 +20,7 @@ import { installAppListeners } from "./main-listeners.js";
 import { initPaneManager } from "./pane/pane-manager.js";
 import { initCmdButton } from "./cmd-button.js";
 import { initCmdHeldSliders } from "./cmd-held-sliders.js";
-import { applyActiveStyle, applyFocusModeOpacity, syncWindowStyle, handleOAuthCode } from "./style-application.js";
+import { applyActiveStyle, applyFocusModeOpacity, syncWindowStyle } from "./style-application.js";
 import { installWindowShortcuts, installActivationFocus } from "./window-shortcuts.js";
 import { installInlineTextCommands } from "./editor/textarea-commands.js";
 import { installTripleTapTriggers } from "./triple-tap-triggers.js";
@@ -106,8 +106,6 @@ async function init() {
     "files-changed",
   ]) state.on(ev, syncTrashLock);
   syncTrashLock();
-
-  import("./google-docs/link-bar.js").then((m) => m.initLinkBar(state)).catch((e) => console.warn("[google-docs] link-bar mount failed", e));
 
   // Cmd-drag a selection out of the main editor to drop into a pane or
   // notebook canvas (same behaviour as pane editors).
@@ -560,18 +558,9 @@ async function init() {
     });
 
     // Deep-link routing (file open-with + hushwriter:// companion
-    // requests) lives in links/deep-link-router.js. Google OAuth uses a
-    // loopback HTTP listener instead — see `oauth-callback` below.
+    // requests) lives in links/deep-link-router.js.
     const { setupDeepLinks } = await import("./links/deep-link-router.js");
     await setupDeepLinks(state);
-
-    // OAuth callback event (from the Rust loopback listener).
-    await listen("oauth-callback", async (event) => {
-      const { code, provider } = event.payload || {};
-      if (code && provider === "google") {
-        try { await handleOAuthCode(state, invoke, code); } catch (e) { console.warn("OAuth event completion failed:", e); }
-      }
-    });
   }
 
   // Opening a document applies its locked style, or reverts to the

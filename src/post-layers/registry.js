@@ -53,16 +53,6 @@ export const POST_EFFECTS = [
     ],
   },
   {
-    id: "opacity",
-    name: "Window Opacity",
-    blend: "normal",
-    blendable: false,
-    hint: "Fades the whole window, so whatever is behind Hush shows through.",
-    settings: [
-      { id: "amount", label: "Amount", type: "range", min: 0.1, max: 1, step: 0.01, default: 0.9 },
-    ],
-  },
-  {
     id: "tint",
     name: "Tint",
     blend: "color",
@@ -92,6 +82,11 @@ export const POST_EFFECTS = [
   },
 ];
 
+// "Window Opacity" (type `opacity`) faded the whole window so the desktop
+// showed through. It needed a transparent window, which on macOS means
+// Tauri's private-API switch — and that keeps an app out of the Mac App
+// Store — so it was removed. A style that still lists one simply skips
+// it: `findPostEffect` returns null and every reader drops the layer.
 export function findPostEffect(type) {
   return POST_EFFECTS.find(e => e.id === type) || null;
 }

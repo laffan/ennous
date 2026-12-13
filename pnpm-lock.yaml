@@ -83,9 +83,6 @@ importers:
       '@tauri-apps/plugin-positioner':
         specifier: ^2.3.1
         version: 2.4.0
-      '@tauri-apps/plugin-shell':
-        specifier: ^2.3.5
-        version: 2.6.0
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2
@@ -635,9 +632,6 @@ packages:
 
   '@tauri-apps/plugin-positioner@2.4.0':
     resolution: {integrity: sha512-YWZ6ilSG1i94cR10iNUhIc6yosXfs9+tBcjC7hZH7vj/wAIq2QLzsi2PVeE55sNVXt/aH4Wa+QtkJDe+0NO07Q==}
-
-  '@tauri-apps/plugin-shell@2.6.0':
-    resolution: {integrity: sha512-z9LZGSr8jfD0FWWJ+CdD99i2FQcmJ26ebNJlYJdrlFdMLcggUS29BYrfS4hJlXO1UAI6A6r084vJUAG5734Y6w==}
 
   codemirror@6.0.2:
     resolution: {integrity: sha512-VhydHotNW5w1UGK0Qj96BwSk/Zqbp9WbnyK2W/eVMv4QyF41INRGpjUhFJY7/uDNuudSc33a/PKr4iDqRduvHw==}
@@ -1272,10 +1266,6 @@ snapshots:
       '@tauri-apps/api': 2.13.0
 
   '@tauri-apps/plugin-positioner@2.4.0':
-    dependencies:
-      '@tauri-apps/api': 2.13.0
-
-  '@tauri-apps/plugin-shell@2.6.0':
     dependencies:
       '@tauri-apps/api': 2.13.0
 

@@ -1,7 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{Emitter, Manager, State};
+#[cfg(desktop)]
+use tauri::AppHandle;
 
 use tauri::WindowEvent;
 #[cfg(desktop)]
@@ -45,6 +47,8 @@ mod multi_window;
 mod pdfs;
 mod progress;
 mod progress_diff;
+mod scoped_access;
+mod secrets;
 mod settings;
 mod snapshots;
 mod startup_trace;
@@ -76,6 +80,21 @@ pub struct AppState {
     pub local_sync_manager: LocalSyncManager,
     pub desk_watch_manager: LocalSyncManager,
     pub window_registry: WindowRegistry,
+}
+
+/// Show the main window the first time this is called; later calls do
+/// nothing, so a reload or the setup fallback can't re-show a window the
+/// user has since hidden from the menu bar.
+#[cfg(desktop)]
+fn show_main_window_once<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static SHOWN: AtomicBool = AtomicBool::new(false);
+    if SHOWN.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+    }
 }
 
 pub fn get_data_dir() -> PathBuf {
@@ -130,6 +149,13 @@ pub fn run() {
     fs::create_dir_all(&data_dir).ok();
     fs::create_dir_all(data_dir.join("files")).ok();
     fs::create_dir_all(data_dir.join("files").join("images")).ok();
+    // Mac App Store build: re-open the folders the user picked in earlier
+    // launches (local desks, Local Folders, backup folders) before the
+    // desk store, a watcher or the backup scheduler touches them. A no-op
+    // outside the App Sandbox (scoped_access.rs).
+    startup_trace::record("re-open picked folders (sandbox)", || {
+        scoped_access::restore_all();
+    });
 
     let mut settings = startup_trace::record("load settings", || {
         AppSettings::load(&data_dir).unwrap_or_default()
@@ -203,7 +229,6 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -235,6 +260,19 @@ pub fn run() {
             window_registry: WindowRegistry::new(),
         })
         .setup(move |_app| {
+            // Sandboxed macOS (Mac App Store): the fs plugin's `$HOME`
+            // scope resolves to the app's container, so a file the user
+            // hands over from Finder ("Open With", a drop on the Dock
+            // icon) lives outside it and the plugin refuses to read it.
+            // Admit the user's real home to the plugin scope; the App
+            // Sandbox still allows only what the user has granted.
+            #[cfg(target_os = "macos")]
+            if let Some(home) = scoped_access::user_home().filter(|_| scoped_access::is_sandboxed()) {
+                use tauri_plugin_fs::FsExt;
+                if let Err(e) = _app.fs_scope().allow_directory(&home, true) {
+                    eprintln!("[sandbox] could not admit {} to the fs scope: {e}", home.display());
+                }
+            }
             // Re-arm local-sync watchers for every folder persisted in
             // settings. Each one emits `local-sync-changed` events that
             // the frontend listens to for live refresh.
@@ -280,12 +318,6 @@ pub fn run() {
                             "desk-changed",
                         );
                     }
-                });
-                // Merge per-desk Google-Doc-link sidecars into the
-                // settings cache (and migrate settings-only entries down
-                // into their desks) so links ride desk handoffs.
-                startup_trace::record("google-doc link cache", || {
-                    commands::google_docs::refresh_gdoc_link_cache(&app_state);
                 });
                 // Rolling recovery snapshots for local desks: a
                 // background thread zips any local desk with pending
@@ -376,11 +408,29 @@ pub fn run() {
                         let _ = window.set_position(tauri::LogicalPosition::new(x, y));
                     }
                     drop(settings);
-                    let _ = window.show();
+                    // Shown once the page has loaded (`on_page_load`
+                    // below), not here: the window is opaque now, and a
+                    // web view shown before its first paint is white.
+                    // The fallback covers a load event that never comes.
+                    let handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(2500));
+                        show_main_window_once(&handle);
+                    });
                 }
             }
 
             Ok(())
+        })
+        .on_page_load(|_webview, _payload| {
+            // First load of the main window: its document paints the
+            // splash on its first frame, so this is the moment to show it.
+            #[cfg(desktop)]
+            if _webview.label() == "main"
+                && matches!(_payload.event(), tauri::webview::PageLoadEvent::Finished)
+            {
+                show_main_window_once(_webview.app_handle());
+            }
         })
         .on_window_event(|window, event| {
             let label = window.label().to_string();
@@ -470,17 +520,6 @@ pub fn run() {
             commands::snapshots::get_snapshot,
             commands::snapshots::set_snapshot_major,
             commands::snapshots::delete_document_snapshots,
-            commands::google_docs::start_google_oauth_listener,
-            commands::google_docs::exchange_google_token,
-            commands::google_docs::refresh_google_token,
-            commands::google_docs::revoke_google_tokens,
-            commands::google_docs::set_google_account_email,
-            commands::google_docs::set_google_doc_link,
-            commands::google_docs::get_google_doc_link,
-            commands::google_docs::clear_google_doc_link,
-            commands::google_docs::list_google_doc_links,
-            commands::google_docs::append_google_sync_log,
-            commands::google_docs::clear_google_sync_log,
             commands::pdfs::save_pdf,
             commands::clipboard_pdf::read_clipboard_pdf,
             commands::clipboard_graph::read_woods_whisper_graph,

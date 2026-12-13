@@ -6,6 +6,7 @@
 import { getThemeById } from "../themes/index.js";
 import { resolveCaretPreset } from "../background-layers/effects-registry.js";
 import { glowShadow } from "../editor/cursor-options.js";
+import { findPostEffect } from "../post-layers/registry.js";
 
 export function escAttr(str) {
   return (str || "").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -171,7 +172,9 @@ export function normalizeCaretLayer(l) {
 export function resolvePostLayersList(style) {
   if (!style) return [];
   if (Array.isArray(style.postLayers)) {
-    return style.postProcessingEnabled === false ? [] : style.postLayers;
+    if (style.postProcessingEnabled === false) return [];
+    // A removed effect type (Window Opacity) has no mount; leave it out.
+    return style.postLayers.filter(l => findPostEffect(l?.type));
   }
   const sl = style.shaderLayer;
   if (!sl || !sl.enabled) return [];

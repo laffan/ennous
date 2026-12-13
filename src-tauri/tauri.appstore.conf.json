@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "appstore/container-migration.plist": "container-migration.plist",
+      "appstore/PrivacyInfo.xcprivacy": "PrivacyInfo.xcprivacy"
+    }
+  }
+}

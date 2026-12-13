@@ -29,4 +29,8 @@ export const PDFJS_ASSETS = {
   standardFontDataUrl: assetDir("standard_fonts"),
   cMapUrl: assetDir("cmaps"),
   cMapPacked: true,
+  // The CSP (tauri.conf.json) allows no eval. pdf.js would try
+  // `new Function` to build glyph outlines and fall back after the CSP
+  // refused it; this skips the attempt and the console error.
+  isEvalSupported: false,
 };

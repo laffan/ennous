@@ -68,6 +68,11 @@ let _selectedLayerId = null;
 
 function ensureLayers(draft) {
   if (!Array.isArray(draft.postLayers)) draft.postLayers = [];
+  // A layer of a removed effect (Window Opacity) would show as a blank
+  // "Effect" row with no knobs; saving the style drops it for good.
+  else if (draft.postLayers.some(l => !findPostEffect(l?.type))) {
+    draft.postLayers = draft.postLayers.filter(l => findPostEffect(l?.type));
+  }
   return draft.postLayers;
 }
 

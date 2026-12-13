@@ -11,10 +11,6 @@
  *                             screen widget taps (hushwriter://widget,
  *                             widgets/widget-links.js)
  *
- * Google OAuth does NOT come through here — it uses a loopback HTTP
- * listener (commands/google_docs.rs) surfaced as the `oauth-callback`
- * event handled in main.js.
- *
  * Companion URLs are handled in the main window only, so one request
  * imports once. A secondary window that receives one forwards it there
  * (`FORWARD_EVENT`) — and if iPadOS created that window purely to carry
