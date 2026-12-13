@@ -540,6 +540,10 @@ pub struct AppSettings {
     /// frame/stall diagnostics overlay (src/notebook/perf-hud.ts).
     #[serde(default)]
     pub debug_perf_hud: bool,
+    /// Settings > Debug is hidden in release builds until five taps on
+    /// the version line in Settings > Credits turn this on.
+    #[serde(default)]
+    pub show_debug_tab: bool,
     /// Settings > Debug > Startup Time — "Track Startup processes". Off by
     /// default; when on, the editor window persists each launch's phase
     /// breakdown into `startup_timings` so the (separate) settings webview
@@ -1054,6 +1058,7 @@ impl Default for AppSettings {
             minimap_visible: false,
             properties_visible: false,
             debug_perf_hud: false,
+            show_debug_tab: false,
             track_startup_timing: false,
             activity_log_enabled: false,
             startup_timings: serde_json::Value::Null,

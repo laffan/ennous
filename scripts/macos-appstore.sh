@@ -66,6 +66,9 @@ if [[ "$TARGET" == "universal-apple-darwin" ]]; then
 else
   NEED=("$TARGET")
 fi
+node scripts/gen-credits.mjs --check >/dev/null \
+  || fail "Settings → Credits is out of date with the lockfiles: run npm run credits and commit the result."
+
 INSTALLED="$(rustup target list --installed)"
 for t in "${NEED[@]}"; do
   grep -qx "$t" <<<"$INSTALLED" || fail "Rust target $t isn't installed: rustup target add ${NEED[*]}"

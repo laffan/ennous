@@ -7,6 +7,7 @@
     "dev": "npm run build:info && vite",
     "build": "npm run check:line-limits && npm run build:info && vite build",
     "build:info": "node scripts/gen-build-info.mjs",
+    "credits": "node scripts/gen-credits.mjs",
     "check:line-limits": "bash scripts/check-line-limits.sh",
     "tauri": "tauri",
     "build:macos": "tauri build",
