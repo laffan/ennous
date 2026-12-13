@@ -652,6 +652,17 @@ The App Store build runs in the App Sandbox; the direct-download build doesn't. 
 - **Moving in.** `appstore/container-migration.plist` tells macOS to move `~/Library/Application Support/com.hush.app` into the container on the first sandboxed launch, so a direct-download user keeps their desks and settings. Apple's DTS has said this is unreliable in some setups (it fails with iCloud Desktop & Documents turned on, for example).
 - **Known gaps.** Folders saved by the direct-download build have no bookmark, so after the move to the App Store build they stay unreachable until the user picks them again, and there is no prompt for that yet. There is also no fallback if the container migration doesn't run.
 
+### Packaging (`scripts/macos-appstore.sh`, `npm run build:macos:appstore`)
+
+- **Files.** `src-tauri/appstore/` holds what only the App Store build carries: `Entitlements.plist` (a template: sandbox, `files.user-selected.read-write`, `files.bookmarks.app-scope`, `network.client`, and the application and team identifiers the script fills in), `container-migration.plist` and `PrivacyInfo.xcprivacy`. `src-tauri/tauri.appstore.conf.json` bundles the two manifests into `Contents/Resources`; the script writes a second overlay into `src-tauri/target/appstore/` with what is per team (signing identity, entitlements path, `embedded.provisionprofile`, `bundleVersion`) and passes both with `--config`.
+- **Shared with every build.** `bundle.category` (`Productivity`, which becomes `LSApplicationCategoryType`; the App Store requires one) and `src-tauri/Info.plist` (`ITSAppUsesNonExemptEncryption` = NO), which Tauri merges into the macOS bundle and the iOS app alike. The only encryption is HTTPS through the system's TLS: `reqwest` → `native-tls` → Security framework on both Apple targets. A crate that brings its own cipher changes that answer.
+- **Checks before the package is built:** Xcode and the macOS SDK are 26 or later (App Store Connect requires them since 28 April 2026, and the SDK the binary was linked with is read back from its load commands), the signature verifies, the sandbox entitlement and the provisioning profile are in, both manifests are in `Resources`, and the Info.plist has the category and the encryption key. The `.app` is signed by Tauri with the Apple Distribution identity; `productbuild` signs the `.pkg` with the installer identity. Tauri's notarization variables are unset for the build: App Store builds aren't notarized.
+- **Not in this build:** the macOS widgets (`macos-widgets` feature, `scripts/macos-build-widgets.sh`). They would need the App Group entitlement and the extension embedded and signed for the App Store as well.
+
+### Privacy manifest
+
+One `PrivacyInfo.xcprivacy` serves both platforms. It declares no tracking and no collected data, and two required-reason API categories: **FileTimestamp** (`C617.1` files in the container, `3B52.1` files the user picked; the desk store, Local Folders, recovery and progress compare modification times, and Tauri's iOS file picker reads them) and **SystemBootTime** (`35F9.1`; `std::time::Instant`). Code that starts using another category on Apple's list (disk space, user defaults, active keyboards) needs an entry here, or the upload comes back with ITMS-91053. On iOS, `scripts/ios-apply-settings.mjs` copies it into `gen/apple/<app>_iOS/`, which XcodeGen (2.40.1 or later) puts in Copy Bundle Resources; the script checks that it did.
+
 ## Platform gotchas (lessons learned)
 
 ### WebKit / iOS

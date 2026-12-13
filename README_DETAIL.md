@@ -220,6 +220,18 @@ npm run tauri dev
 npm run tauri build
 ```
 
+### Mac App Store
+
+```sh
+HUSH_TEAM_ID=ABCDE12345 \
+HUSH_APP_SIGN_IDENTITY="Apple Distribution: Your Name (ABCDE12345)" \
+HUSH_INSTALLER_SIGN_IDENTITY="3rd Party Mac Developer Installer: Your Name (ABCDE12345)" \
+HUSH_PROVISION_PROFILE=path/to/Hush_Mac_App_Store.provisionprofile \
+npm run build:macos:appstore
+```
+
+This builds a sandboxed, App Store–signed universal app and wraps it in a signed `.pkg` under `src-tauri/target/appstore/`, ready for Transporter. It needs Xcode 26 or later with the macOS 26 SDK, both Rust Apple targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`), an Apple Distribution and a Mac Installer Distribution certificate in the keychain, and a Mac App Store provisioning profile for `com.hushwriter.app`. Set `HUSH_BUILD_NUMBER` to give each upload its own build number. What the script does and checks: README-TECHNICAL.md, **Mac App Store build**.
+
 ### iOS
 
 ```sh
@@ -227,6 +239,8 @@ npm run ios:init
 # Open xcode project and set up signing
 npm run build:ios
 ```
+
+`ios:init` regenerates the Xcode project and then runs `scripts/ios-apply-settings.mjs`, which puts the privacy manifest into it and links ML Kit (`scripts/ios-add-mlkit-pod.mjs`). Run `npm run ios:apply-settings` on its own to redo that without regenerating. App Store uploads need Xcode 26 or later; the script warns about an older iOS SDK.
 
 The iOS deployment floor lives in one place — `bundle.iOS.minimumSystemVersion` in `src-tauri/tauri.conf.json` (currently 15.5, which is what ML Kit needs). Tauri maps it to `IPHONEOS_DEPLOYMENT_TARGET` when it generates the Xcode project, `ios:init` holds the Podfile to the same number, and the Xcode build phase passes it on to the Swift packages. **`src-tauri/gen/apple` is generated and gitignored, so changing the floor means re-running `npm run ios:init`** — `build:ios` alone won't regenerate it.
 
@@ -236,6 +250,7 @@ Xcode 27 also needs **swift-rs ≥ 1.0.8** (pinned in `src-tauri/Cargo.lock`). T
 
 Files and settings are stored in:
 - **macOS**: `~/Library/Application Support/com.hush.app/`
+- **macOS, Mac App Store version**: `~/Library/Containers/com.hushwriter.app/Data/Library/Application Support/com.hush.app/` (the App Store version is sandboxed; the first time it opens, macOS moves the folder above into it)
 - **Linux**: `$XDG_DATA_HOME/com.hush.app/`
 
 Every desk is a folder of plain files inside that directory (or wherever you pointed a local desk), so your writing is never locked in.
