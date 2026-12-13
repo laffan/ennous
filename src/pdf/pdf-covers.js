@@ -94,7 +94,7 @@ export async function renderCoverFromPdfBytes(bytes, annots = []) {
     if (annots.length) drawAnnotationsOnPage(canvas.getContext("2d"), viewport, scale, annots, 0);
     return dataUrlToBytes(canvas.toDataURL("image/webp", COVER_QUALITY));
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

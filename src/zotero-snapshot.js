@@ -55,7 +55,7 @@ export async function getPdfPageCount(itemKey, userId, apiKey) {
   const pdfjs = await getPdfjs();
   const doc = await pdfjs.getDocument({ data: bytes, ...PDFJS_ASSETS }).promise;
   const n = doc.numPages;
-  await doc.destroy();
+  await doc.loadingTask.destroy();
   return n;
 }
 
@@ -97,6 +97,6 @@ export async function renderPdfPage(itemKey, userId, apiKey, pageNumber, renderH
       pageCount: doc.numPages,
     };
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
