@@ -55,7 +55,7 @@ export function cardDragActive() {
  */
 export function startCardDrag({ appState, body, meta, initialEvent, source }) {
   if (active) return;
-  const cardEl = source.kind === "doc" ? source.wrap.querySelector(".hush-card") : source.element;
+  const cardEl = source.kind === "doc" ? source.wrap.querySelector(".ennous-card") : source.element;
   if (!cardEl) return;
   const rect = cardEl.getBoundingClientRect();
   const scale = source.kind === "nb" ? source.state.camera.zoom || 1 : 1;

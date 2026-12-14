@@ -4,7 +4,7 @@
 //! A local desk is named by its folder (`desk_roots`), which left the
 //! name with no way back once the folder was created: a typo in the
 //! folder name, or a folder saved to the wrong place, could only be
-//! fixed by deleting the desk from Hush, fixing the folder by hand, and
+//! fixed by deleting the desk from Ennous, fixing the folder by hand, and
 //! re-adopting it. Both operations here fix that from inside the app.
 //!
 //! **Nothing is reported as done until the files are accounted for.**
@@ -231,7 +231,7 @@ impl DeskStore {
         }
         let data_dir = self.desks_dir.parent().unwrap_or(&self.desks_dir);
         if target.starts_with(data_dir) {
-            return Err("the destination must live outside Hush's app data".into());
+            return Err("the destination must live outside Ennous's app data".into());
         }
         if same_path(&old, target) {
             return Ok(old);
@@ -302,7 +302,7 @@ mod tests {
     }
 
     fn tmp(name: &str) -> PathBuf {
-        let p = std::env::temp_dir().join(format!("hush-relocate-{}-{}", name, std::process::id()));
+        let p = std::env::temp_dir().join(format!("ennous-relocate-{}-{}", name, std::process::id()));
         let _ = fs::remove_dir_all(&p);
         fs::create_dir_all(&p).unwrap();
         p
@@ -312,14 +312,14 @@ mod tests {
     fn census_pairs_a_placeholder_with_the_file_it_stands_for() {
         let root = tmp("census");
         write(&root, "Inbox/Notes.md", "hello");
-        write(&root, ".hush/index.json", "{}");
-        write(&root, "Inbox/.Big.hushnote.icloud", "");
+        write(&root, ".ennous/index.json", "{}");
+        write(&root, "Inbox/.Big.ennousnote.icloud", "");
         write(&root, ".DS_Store", "junk");
         let c = census(&root).unwrap();
         assert_eq!(c.get("Inbox/Notes.md"), Some(&Some(5)));
-        assert_eq!(c.get(".hush/index.json"), Some(&Some(2)));
+        assert_eq!(c.get(".ennous/index.json"), Some(&Some(2)));
         // The placeholder is reported as the file it stands for, sizeless.
-        assert_eq!(c.get("Inbox/Big.hushnote"), Some(&None));
+        assert_eq!(c.get("Inbox/Big.ennousnote"), Some(&None));
         assert!(!c.contains_key(".DS_Store"));
         let _ = fs::remove_dir_all(&root);
     }

@@ -1,4 +1,4 @@
-// Cross-window registry — tracks every open Hush window and the file
+// Cross-window registry — tracks every open Ennous window and the file
 // each one is currently displaying. Consumed by the sidebar so it can
 // paint a numeral badge next to whichever file each window has open.
 //

@@ -101,9 +101,9 @@ pub fn list() -> &'static [(&'static str, &'static str)] {
 const NUMBERED_GUTTER_CSL: &str = r##"<?xml version="1.0" encoding="utf-8"?>
 <style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" demote-non-dropping-particle="sort-only" default-locale="en-US">
   <info>
-    <title>Hush Numbered (Author-Date, Gutter Bibliography)</title>
-    <id>https://hush.app/styles/numbered</id>
-    <link href="https://hush.app/styles/numbered" rel="self"/>
+    <title>Ennous Numbered (Author-Date, Gutter Bibliography)</title>
+    <id>https://ennous.app/styles/numbered</id>
+    <link href="https://ennous.app/styles/numbered" rel="self"/>
     <updated>2026-05-17T00:00:00+00:00</updated>
     <category citation-format="author-date"/>
     <summary>Author-date inline citations with a numbered, gutter-aligned bibliography.</summary>

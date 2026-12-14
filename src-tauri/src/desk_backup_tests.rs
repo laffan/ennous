@@ -44,7 +44,7 @@ fn seed(store: &DeskStore, data_dir: &Path, folder: &Path, desk_id: &str) {
     cache
         .save_registry(
             &serde_json::json!({
-                "format": "hush-pdfs", "version": 1,
+                "format": "ennous-pdfs", "version": 1,
                 "items": { "f-pdf": { "fileId": "f-pdf", "title": "A Paper", "zoteroAttKey": "ATT1" } }
             })
             .to_string(),
@@ -84,7 +84,7 @@ fn a_backup_leaves_pdfs_out_and_carries_their_registry_entries() {
 
     let info = store.backup_desk("bk-pdf").unwrap();
     let names = zip_names(Path::new(&info.path));
-    assert!(names.iter().any(|n| n == "desk/.hush/tree.json"));
+    assert!(names.iter().any(|n| n == "desk/.ennous/tree.json"));
     assert!(names.iter().any(|n| n == PDFS_ENTRY));
     assert!(!names.iter().any(|n| n.to_ascii_lowercase().ends_with(".pdf")), "{:?}", names);
 

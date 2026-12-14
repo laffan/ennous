@@ -29,7 +29,7 @@
  *
  * Takes over the main view (project-overview.js is the entry point every
  * caller uses): `body.project-overview-active` hides what is underneath,
- * `__hushProjectOverviewId` makes it the pane context (`po:<projectId>`)
+ * `__ennousProjectOverviewId` makes it the pane context (`po:<projectId>`)
  * and the project stickies' project, and `project-overview-opened` /
  * `-closed` tell the return crumb and the stickies. Re-renders the list
  * on file changes, deferred while anything in it has the keyboard so
@@ -120,7 +120,7 @@ export async function openProjectBoard(appState, projectId, opts = {}) {
   if (state.dirty) await state.saveCurrentFile();
   await state.clearActiveFile();
   containerId = projectId;
-  window.__hushProjectOverviewId = projectId;
+  window.__ennousProjectOverviewId = projectId;
   document.body.classList.add("project-overview-active");
   if (!host) {
     host = document.createElement("div");
@@ -208,7 +208,7 @@ export function closeProjectBoard() {
   modules.clear();
   noteFields.clear();
   containerId = null;
-  window.__hushProjectOverviewId = null;
+  window.__ennousProjectOverviewId = null;
   document.body.classList.remove("project-overview-active");
   // The Doc writes what is unsaved on its way out.
   void docColumn?.destroy();

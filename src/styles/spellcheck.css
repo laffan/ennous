@@ -4,7 +4,7 @@
    than the browser's wavy one. The marker also bumps `cursor: pointer`
    so the click affordance is visible — the underline is the click
    target. */
-.hush-spellcheck-error {
+.ennous-spellcheck-error {
   text-decoration: underline solid #dc2626;
   text-decoration-thickness: 1px;
   text-decoration-skip-ink: none;
@@ -12,14 +12,14 @@
   cursor: pointer;
 }
 
-[data-theme="dark"] .hush-spellcheck-error {
+[data-theme="dark"] .ennous-spellcheck-error {
   text-decoration-color: #f87171;
 }
 
 /* Suggestion popover. Mounted on <body> at the click point — see
    `openSpellPopover` in spellcheck.js. Independent of CodeMirror's
    tooltip surface so it can outlive blur and capture its own clicks. */
-.hush-spellcheck-popover {
+.ennous-spellcheck-popover {
   position: fixed;
   min-width: 160px;
   max-width: 260px;
@@ -35,7 +35,7 @@
   user-select: none;
 }
 
-.hush-spellcheck-popover-header {
+.ennous-spellcheck-popover-header {
   padding: 6px 10px 4px;
   font-weight: 600;
   font-style: italic;
@@ -47,12 +47,12 @@
   text-overflow: ellipsis;
 }
 
-.hush-spellcheck-popover-list {
+.ennous-spellcheck-popover-list {
   display: flex;
   flex-direction: column;
 }
 
-.hush-spellcheck-popover-row {
+.ennous-spellcheck-popover-row {
   appearance: none;
   background: transparent;
   color: inherit;
@@ -67,14 +67,14 @@
   text-overflow: ellipsis;
 }
 
-.hush-spellcheck-popover-row:hover,
-.hush-spellcheck-popover-row:focus-visible {
+.ennous-spellcheck-popover-row:hover,
+.ennous-spellcheck-popover-row:focus-visible {
   background: rgba(128, 128, 128, 0.15);
   outline: none;
 }
 
-.hush-spellcheck-popover-loading,
-.hush-spellcheck-popover-empty {
+.ennous-spellcheck-popover-loading,
+.ennous-spellcheck-popover-empty {
   padding: 6px 10px;
   opacity: 0.6;
   font-style: italic;

@@ -36,7 +36,7 @@ import { linkReturn } from "./card-return.js";
 /** Whether a release lands cards as text: ⌘ (or Ctrl, or the touch
  *  bar's ⌘ pill) held. */
 export function dropsAsText(e) {
-  return !!e && (e.metaKey || e.ctrlKey || !!window.__hushCmdHeld);
+  return !!e && (e.metaKey || e.ctrlKey || !!window.__ennousCmdHeld);
 }
 
 /** ⌘⇧ at the release: the card's words land as text and the card itself
@@ -86,7 +86,7 @@ export function resolveCardTarget(appState, x, y) {
     for (const entry of liveNotebookCanvases()) {
       if (entry.canvasEl === el || entry.canvasEl.contains(el)) return { kind: "nb", canvasEl: entry.canvasEl, state: entry.state };
     }
-    if (el.closest(".hush-card")) continue;
+    if (el.closest(".ennous-card")) continue;
     const cm = el.closest(".cm-editor");
     if (cm) {
       const view = EditorView.findFromDOM(cm);

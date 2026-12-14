@@ -17,7 +17,7 @@ import type { Shape, TextShape, ImageShape, DrawShape } from "../types";
 import type { CanvasTheme } from "../themes";
 import { getShapeBounds } from "../utils";
 import { h } from "./dom-helpers";
-import { renderLabelInline, getHushFlagColors } from "./shelf-label";
+import { renderLabelInline, getEnnousFlagColors } from "./shelf-label";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** Strokes whose boxes come within this many canvas px of each other
@@ -105,7 +105,7 @@ function textBlock(s: TextShape, theme: CanvasTheme, q: string, opts: ShelfDocMo
   el.style.color = theme.foreground;
   el.style.overflowWrap = "anywhere";
   if (s.backgroundColor) el.style.boxShadow = `inset 3px 0 0 ${s.backgroundColor}`;
-  const flagColors = getHushFlagColors();
+  const flagColors = getEnnousFlagColors();
   for (const raw of s.text.split("\n")) {
     const line = h("div", { style: { minHeight: "1lh", whiteSpace: "pre-wrap" } });
     let text = raw;

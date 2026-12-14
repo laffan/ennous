@@ -69,12 +69,12 @@ export function initStickyNotes(state) {
     "active-desk-changed", "project-overview-opened", "project-overview-closed",
   ]) state.on(ev, refresh);
   // The sidebar's file rows list a file's stickies (files-panel-pane-indicators.js).
-  window.__hushFileStickies = fileStickiesFor;
+  window.__ennousFileStickies = fileStickiesFor;
   // Renames / deletions: refresh labels and prune notes whose target
   // no longer exists in the tree.
   state.on("files-changed", () => { pruneOrphans(); refreshLabels(); refreshVisibility(); });
 
-  // Desk stickies travel inside `.hushdesk` (sync/desk-meta.js). When a
+  // Desk stickies travel inside `.ennousdesk` (sync/desk-meta.js). When a
   // pull lands newer notes for a desk, rebuild that desk's notes from
   // the freshly-merged settings list.
   state.on("desk-meta-pulled", ({ deskId }) => rebuildDeskNotes(deskId));
@@ -125,7 +125,7 @@ function schedulePersist() {
       });
     }
     appState.updateSettings({ stickyNotes: serialized }).then(() => {
-      // Mirror desk-scoped notes into their desks' .hushdesk so they
+      // Mirror desk-scoped notes into their desks' .ennousdesk so they
       // ride desk handoffs (no-op for desks whose notes didn't change).
       import("../sync/desk-meta.js")
         .then(({ pushAllDeskMeta }) => pushAllDeskMeta(appState))

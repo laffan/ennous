@@ -504,7 +504,7 @@ export async function toggleUseAsNote(state, nodeId) {
  *  identical in the tree (children stay put); only the `type` field
  *  changes. Project → Folder loses ordering and the joined preview but
  *  no files are deleted. The full project list is re-pushed via
- *  `.hush/projects.json` so other devices learn about the conversion. */
+ *  `.ennous/projects.json` so other devices learn about the conversion. */
 export async function convertContainerType(state, nodeId, targetType) {
   if (targetType !== "folder" && targetType !== "project") return;
   const node = findNode(state.fileTree, nodeId);

@@ -8,7 +8,7 @@
  * keeps its own history and isn't editable, so ⌘Z there reached nothing.
  *
  * tauri-plugin-pencil's HistoryKeys.swift takes the two presses ahead of
- * the menu and calls `window.__hushHistoryKey("undo" | "redo")`. This
+ * the menu and calls `window.__ennousHistoryKey("undo" | "redo")`. This
  * dispatches the keydown the press would have produced, at the focused
  * element, so whatever handles ⌘Z on the Mac handles it here — the
  * canvas's window listener, CodeMirror's history keymap, the Shuffle
@@ -59,7 +59,7 @@ async function canvasDetail() {
 }
 
 export function installHistoryKeys() {
-  window.__hushHistoryKey = (direction) => {
+  window.__ennousHistoryKey = (direction) => {
     const redo = direction === "redo";
     const focus = describeActiveElement();
     const active = document.activeElement;

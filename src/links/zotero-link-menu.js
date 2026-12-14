@@ -2,7 +2,7 @@
  * Zotero link menu — the tooltip menu behind Cmd+click on a
  * `[Title](zotero://…)` link in a doc or notebook text shape.
  *
- * Now that PDFs open inside Hush, a Zotero deep link has two sensible
+ * Now that PDFs open inside Ennous, a Zotero deep link has two sensible
  * destinations, so the click no longer jumps straight to the Zotero
  * app. Instead a small menu opens at the click point:
  *
@@ -10,10 +10,10 @@
  *     Zotero → Open Zotero links in set to Zotero Helper, it reads "Open
  *     in Zotero Helper" and opens the link there instead
  *     (zotero/zotero-helper-links.js).
- *   - "Open in Hush"    — when the link's item resolves to a PDF that's
+ *   - "Open in Ennous"    — when the link's item resolves to a PDF that's
  *     already in the desk's collection (the PDF registry), opens it in
  *     the main viewer, honouring the link's `?page=` anchor.
- *   - "Import PDF" — while the PDF isn't in Hush yet, a label over three
+ *   - "Import PDF" — while the PDF isn't in Ennous yet, a label over three
  *     icons, the three ways it can arrive:
  *       · download (a globe) — when the reference has a PDF attachment: registers
  *         a placeholder, downloads in the background (same pipeline as
@@ -26,7 +26,7 @@
  *         Offered beside every download state, since a download that
  *         can't reach Zotero only says so once it has failed.
  *
- * Notebook text shapes route here through `window.__hushOpenZoteroLink`
+ * Notebook text shapes route here through `window.__ennousOpenZoteroLink`
  * (registered by initZoteroLinkMenu) so the canvas module stays free of
  * app imports — the same pattern as wikilinks and PDF bookmarks.
  */
@@ -49,7 +49,7 @@ let _menuCleanup = null;
 /** Whether a cached Zotero attachment looks like a PDF. Prefers the
  *  fetch-time `isPdf` flag but falls back to content type / filename /
  *  title so existing caches (built before PDF detection was broadened)
- *  still surface "Download to Hush" without a re-fetch — "Full Text PDF"
+ *  still surface "Download to Ennous" without a re-fetch — "Full Text PDF"
  *  and `*.pdf` titles being the common shapes. */
 function attachmentIsPdf(a) {
   if (!a) return false;
@@ -88,7 +88,7 @@ export function isZoteroLinkUrl(url) {
 }
 
 /** Parse a Zotero deep link into its item key + optional page anchor.
- *  Handles the two shapes Hush inserts: `zotero://select/library/items/KEY`
+ *  Handles the two shapes Ennous inserts: `zotero://select/library/items/KEY`
  *  and `zotero://open-pdf/library/items/KEY?page=N`. */
 export function parseZoteroUrl(url) {
   const m = /^zotero:\/\/(open-pdf|select)\/library\/items\/([A-Za-z0-9]+)(?:\?page=(\d+))?/.exec(
@@ -100,7 +100,7 @@ export function parseZoteroUrl(url) {
 
 export function initZoteroLinkMenu(state) {
   _state = state;
-  window.__hushOpenZoteroLink = (url, anchor) => { openZoteroLinkMenu(url, anchor); };
+  window.__ennousOpenZoteroLink = (url, anchor) => { openZoteroLinkMenu(url, anchor); };
 }
 
 // ── Popup plumbing ──────────────────────────────────────────────────
@@ -173,10 +173,10 @@ function openInZotero(url) {
   return openZoteroUrl(url);
 }
 
-/** Open a Hush PDF at an optional page — mirrors openPdfAtBookmark:
+/** Open an Ennous PDF at an optional page — mirrors openPdfAtBookmark:
  *  in-place jump when the PDF is already the main surface, otherwise
  *  the jump registers with the bridge and runs inside the mount. */
-async function openPdfInHush(fileId, page) {
+async function openPdfInEnnous(fileId, page) {
   if (!_state) return;
   const { getPdfInstance, requestPdfJump } = await import("../pdf/pdf-bridge.js");
   if (_state.currentPdfFileId === fileId && getPdfInstance()) {
@@ -187,7 +187,7 @@ async function openPdfInHush(fileId, page) {
   await _state.openPdf(fileId);
 }
 
-/** Look up the Hush PDF registry entry for a Zotero item/attachment key
+/** Look up the Ennous PDF registry entry for a Zotero item/attachment key
  *  (either side of the link may have been inserted). */
 function findRegistryEntry(registry, key, ref) {
   for (const [fileId, meta] of Object.entries(registry)) {
@@ -277,13 +277,13 @@ function importAction(page, projectId, source, run) {
     const fileId = await run(source);
     if (!fileId) return;
     await aliasPdfIntoProject(fileId, projectId);
-    void openPdfInHush(fileId, page);
+    void openPdfInEnnous(fileId, page);
   };
 }
 
 /**
  * Open the tooltip menu for a `zotero://` link. Always offers "Open in
- * Zotero" (or "Open in Zotero Helper"); the Hush row fills in
+ * Zotero" (or "Open in Zotero Helper"); the Ennous row fills in
  * asynchronously once the link resolves against the PDF registry /
  * reference cache.
  */
@@ -302,7 +302,7 @@ export async function openZoteroLinkMenu(url, anchor) {
   mountMenu(el, anchor);
   if (!parsed || !_state) return;
 
-  // ── Hush row (async resolve) ──────────────────────────────────────
+  // ── Ennous row (async resolve) ──────────────────────────────────────
   let pdfSync = null;
   let ref = null;
   try {
@@ -324,14 +324,14 @@ export async function openZoteroLinkMenu(url, anchor) {
   el.appendChild(slot);
   positionMenu(el, anchor);
 
-  function renderHushRow() {
+  function renderEnnousRow() {
     slot.innerHTML = "";
     const entry = findRegistryEntry(pdfSync.getPdfRegistry(), parsed.key, ref);
 
     if (entry && pdfSync.isPdfDownloaded(entry.fileId)) {
-      slot.appendChild(makeRow("Open in Hush", () => {
+      slot.appendChild(makeRow("Open in Ennous", () => {
         closeZoteroLinkMenu();
-        void openPdfInHush(entry.fileId, parsed.page);
+        void openPdfInEnnous(entry.fileId, parsed.page);
       }));
       return;
     }
@@ -342,14 +342,14 @@ export async function openZoteroLinkMenu(url, anchor) {
       const fill = (source) => importAction(parsed.page, projectId, source, async (src) =>
         ((await importFileIntoPdf(_state, entry.fileId, { source: src })) ? entry.fileId : null));
       const inFlight = pdfSync.getPdfDownloadProgress(entry.fileId) !== null;
-      if (inFlight) watchDownload(pdfSync, entry.fileId, parsed.page, el, renderHushRow, projectId);
+      if (inFlight) watchDownload(pdfSync, entry.fileId, parsed.page, el, renderEnnousRow, projectId);
       slot.appendChild(makeImportBlock({
         download: inFlight
           ? { title: "Downloading\u2026", busy: true }
           : { title: "Download failed \u2014 retry", run: () => {
               pdfSync.triggerBackgroundDownload(entry.fileId, _state);
-              watchDownload(pdfSync, entry.fileId, parsed.page, el, renderHushRow, projectId);
-              renderHushRow();
+              watchDownload(pdfSync, entry.fileId, parsed.page, el, renderEnnousRow, projectId);
+              renderEnnousRow();
             } },
         clipboard: { title: "Paste PDF from clipboard", run: fill("clipboard") },
         file: { title: "Import PDF file\u2026", run: fill("file") },
@@ -382,12 +382,12 @@ export async function openZoteroLinkMenu(url, anchor) {
           // or an app quit mid-download; watchDownload re-aliases on
           // completion (dedup-safe) for the already-in-flight paths.
           void aliasPdfIntoProject(result.fileId, projectId);
-          watchDownload(pdfSync, result.fileId, parsed.page, el, renderHushRow, projectId);
+          watchDownload(pdfSync, result.fileId, parsed.page, el, renderEnnousRow, projectId);
         }
       } catch (err) {
-        console.error("Download to Hush failed:", err);
+        console.error("Download to Ennous failed:", err);
       }
-      renderHushRow();
+      renderEnnousRow();
     } };
 
     // A new linked entry from the clipboard or a file on disk, described
@@ -405,7 +405,7 @@ export async function openZoteroLinkMenu(url, anchor) {
     }));
   }
 
-  renderHushRow();
+  renderEnnousRow();
   positionMenu(el, anchor);
 }
 
@@ -415,7 +415,7 @@ let _watchUnsub = null;
 
 /** Watch a background download kicked off (or observed) from the menu.
  *  When the binary lands the PDF opens at the link's page — that's the
- *  second half of "Download to Hush" — whether or not the menu is
+ *  second half of "Download to Ennous" — whether or not the menu is
  *  still showing. When the link lived inside a project, the PDF is also
  *  aliased into that project on completion. A failed download stops the
  *  watch (the open menu repaints to the retry row). */
@@ -427,7 +427,7 @@ function watchDownload(pdfSync, fileId, page, menuEl, repaint, projectId) {
       _watchUnsub?.();
       void aliasPdfIntoProject(fileId, projectId);
       if (_menuEl === menuEl) closeZoteroLinkMenu();
-      void openPdfInHush(fileId, page);
+      void openPdfInEnnous(fileId, page);
       return;
     }
     const failed = pdfSync.getPdfDownloadProgress(fileId) === null;

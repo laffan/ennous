@@ -1,11 +1,11 @@
 /**
  * What a tap on a home screen widget does. Every tap target in the
- * widgets is a `hushwriter://widget` link:
+ * widgets is a `ennouswriter://widget` link:
  *
- *   hushwriter://widget?action=open-desk&desk=<deskId>
- *   hushwriter://widget?action=open-file&desk=<deskId>&file=<id>&type=<type>
- *   hushwriter://widget?action=new-doc&desk=<deskId>
- *   hushwriter://widget?action=new-notebook&desk=<deskId>
+ *   ennouswriter://widget?action=open-desk&desk=<deskId>
+ *   ennouswriter://widget?action=open-file&desk=<deskId>&file=<id>&type=<type>
+ *   ennouswriter://widget?action=new-doc&desk=<deskId>
+ *   ennouswriter://widget?action=new-notebook&desk=<deskId>
  *
  * They arrive through the deep-link router, which — unlike a companion
  * app's request, handled in the main window — hands a widget link to the
@@ -30,7 +30,7 @@ const ACTIONS = new Set(["open-desk", "open-file", "new-doc", "new-notebook"]);
 const REPEAT_WINDOW_MS = 4000;
 
 export function isWidgetUrl(url) {
-  return typeof url === "string" && /^hushwriter:\/\/widget(?:[/?]|$)/i.test(url);
+  return typeof url === "string" && /^ennouswriter:\/\/widget(?:[/?]|$)/i.test(url);
 }
 
 function parse(url) {
@@ -52,7 +52,7 @@ async function claim(url, cold) {
     return !!(await invoke("claim_widget_link", { url, cold }));
   } catch (_) {
     try {
-      const key = "hush-widget-link-last";
+      const key = "ennous-widget-link-last";
       const last = JSON.parse(localStorage.getItem(key) || "null");
       if (last && last.url === url && Date.now() - last.at < REPEAT_WINDOW_MS) return false;
       localStorage.setItem(key, JSON.stringify({ url, at: Date.now() }));

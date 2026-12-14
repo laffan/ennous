@@ -1,6 +1,6 @@
 # Preset Styles
 
-Drop any `.json` file shaped like an exported Hush style into this folder
+Drop any `.json` file shaped like an exported Ennous style into this folder
 and it will show up in the **Presets…** picker inside *Edit Styles*.
 
 Each file should be a single style object (the same JSON the *Export

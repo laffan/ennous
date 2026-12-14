@@ -108,7 +108,7 @@ export class AppState {
      *  - `pendingScrollPosition` — set during init() from the persisted
      *    `scrollPosition` setting; consumed once by main.js after the
      *    editor mounts, then nulled.
-     *  - `localSyncWriteFlag`  — short-lived timestamp set when Hush writes
+     *  - `localSyncWriteFlag`  — short-lived timestamp set when Ennous writes
      *    to a Local Sync file; the watcher uses it to suppress its own
      *    echo within ~500ms.
      *  - `syncPulling`         — true while a sync layer (Local Sync
@@ -204,7 +204,7 @@ export class AppState {
     }
 
     // Check for active ratchet timer
-    const ratchetEnd = localStorage.getItem("hush_ratchet_end");
+    const ratchetEnd = localStorage.getItem("ennous_ratchet_end");
     if (ratchetEnd === _modes.RATCHET_UNTIMED) {
       this.ratchetEndTime = null;
       this.ratchetMode = true;
@@ -214,7 +214,7 @@ export class AppState {
         this.ratchetEndTime = endTime;
         this.ratchetMode = true;
       } else {
-        localStorage.removeItem("hush_ratchet_end");
+        localStorage.removeItem("ennous_ratchet_end");
       }
     }
 
@@ -222,18 +222,18 @@ export class AppState {
   }
 
   _initLocal() {
-    const savedFiles = localStorage.getItem("hush_files");
+    const savedFiles = localStorage.getItem("ennous_files");
     if (savedFiles) this.files = JSON.parse(savedFiles);
-    const savedTree = localStorage.getItem("hush_file_tree");
+    const savedTree = localStorage.getItem("ennous_file_tree");
     if (savedTree) this.fileTree = JSON.parse(savedTree);
     else if (this.files.length > 0) {
       this.fileTree = this.files.map(f => ({ id: crypto.randomUUID(), type: "document", name: f.name, fileId: f.id, children: [], flagged: false }));
       this._saveTreeLocal();
     }
-    const savedSettings = localStorage.getItem("hush_settings");
+    const savedSettings = localStorage.getItem("ennous_settings");
     if (savedSettings) Object.assign(this.settings, JSON.parse(savedSettings));
     if (Object.keys({ ...migrateShortcutDefaults(this.settings), ...migratePhoneDefaults(this.settings) }).length) {
-      localStorage.setItem("hush_settings", JSON.stringify(this.settings));
+      localStorage.setItem("ennous_settings", JSON.stringify(this.settings));
     }
     _desks.migrateLegacyTreeIfNeeded(this).catch(() => {});
     this.ensureSpecialNodes();
@@ -263,11 +263,11 @@ export class AppState {
   }
 
   _saveFilesLocal() {
-    localStorage.setItem("hush_files", JSON.stringify(this.files));
+    localStorage.setItem("ennous_files", JSON.stringify(this.files));
   }
 
   _saveTreeLocal() {
-    localStorage.setItem("hush_file_tree", JSON.stringify(this.fileTree));
+    localStorage.setItem("ennous_file_tree", JSON.stringify(this.fileTree));
   }
 
   _startAutosave() {
@@ -303,7 +303,7 @@ export class AppState {
     // the user's in-progress shapes from both sides.
     if (key && key === this.currentNotebookFileId) return true;
     // Local-sync uses a synthetic key since those files don't have a
-    // Hush fileId.
+    // Ennous fileId.
     if (this.currentLocalSync) {
       const localKey = `localsync:${this.currentLocalSync.folderId}:${this.currentLocalSync.relPath}`;
       if (key === localKey) return true;
@@ -371,7 +371,7 @@ export class AppState {
   _activeDeskParent(parentId) { return parentId || _desks.getActiveDesk(this)?.id || null; }
   async createFolder(name, parentId = null) { const m = await import("./state-tree.js"); return m.createTreeNode(this, "create_folder", "folder", name, this._activeDeskParent(parentId)); }
   async createProject(name, parentId = null) { const m = await import("./state-tree.js"); return m.createTreeNode(this, "create_project", "project", name, this._activeDeskParent(parentId)); }
-  /** Import a .hushproject — `data` is the zip bytes (Uint8Array/ArrayBuffer)
+  /** Import a .ennousproject — `data` is the zip bytes (Uint8Array/ArrayBuffer)
    *  or an already-unpacked envelope descriptor. */
   async importProject(data, parentId = null, opts = {}) {
     let envelope = data;
@@ -565,7 +565,7 @@ export class AppState {
     if (IS_TAURI) {
       try { await tauriInvoke("patch_settings", { patch: toWrite }); }
       catch (e) { console.error("Settings save failed:", e); }
-    } else { localStorage.setItem("hush_settings", JSON.stringify(this.settings)); }
+    } else { localStorage.setItem("ennous_settings", JSON.stringify(this.settings)); }
     this._broadcastCrossWindow("settings");
     this.emit("settings-changed");
   }

@@ -38,10 +38,11 @@ mod desk_store;
 mod desk_tree_ops;
 mod desk_write;
 mod files;
-mod hushnote;
+mod ennousnote;
 mod images;
 #[cfg(target_os = "ios")]
 mod ios_scene;
+mod legacy;
 mod local_sync;
 mod multi_window;
 mod pdfs;
@@ -98,9 +99,13 @@ fn show_main_window_once<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 }
 
 pub fn get_data_dir() -> PathBuf {
-    dirs::data_dir()
+    let dir = dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("com.hush.app")
+        .join("io.natelaffan.ennouswriter");
+    // The folder was `com.hush.app` before the rename to Ennous.
+    static MIGRATED: std::sync::Once = std::sync::Once::new();
+    MIGRATED.call_once(|| legacy::migrate_data_dir(&dir));
+    dir
 }
 
 #[cfg(desktop)]
@@ -129,7 +134,7 @@ fn setup_tray_menu(app: &AppHandle, shortcut_label: &str) -> Result<(), Box<dyn 
     let fullscreen_item = MenuItem::with_id(app, "fullscreen", "Fullscreen    ⌘⇧F", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Settings...    ⌘,", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Hush", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Ennous", true, None::<&str>)?;
 
     let menu = Menu::with_items(app, &[&toggle, &fullscreen_item, &settings_item, &sep, &quit])?;
 
@@ -175,7 +180,7 @@ pub fn run() {
         }
     });
     // Same deal for version history: snapshots.db rows become per-desk
-    // .hush/versions/<fileId>/*.snap files. Runs after the desk store
+    // .ennous/versions/<fileId>/*.snap files. Runs after the desk store
     // exists so each document's snapshots land in its desk.
     startup_trace::record("migrate snapshots", || {
         if let Err(e) = snapshots::migrate_snapshots_db(&data_dir) {
@@ -242,12 +247,12 @@ pub fn run() {
         // every non-iOS target, so registering it here is safe.
         .plugin(tauri_plugin_icloud_folder::init())
         // iOS-only: lets an already-open window take incoming URL opens
-        // (e.g. zotero-helper's "Send to Hush") instead of iPadOS
+        // (e.g. zotero-helper's "Send to Ennous") instead of iPadOS
         // spawning a new scene for each one. No-op elsewhere.
         .plugin(tauri_plugin_scene_reuse::init())
         // Home screen widgets: hands their snapshot to WidgetKit on iOS
         // (widgets.rs drives it). No-op elsewhere, like the two above.
-        .plugin(tauri_plugin_hush_widgets::init())
+        .plugin(tauri_plugin_ennous_widgets::init())
         .manage(AppState {
             settings: Mutex::new(settings),
             file_manager: Mutex::new(file_manager),
@@ -634,7 +639,7 @@ pub fn run() {
             commands::pdf_export::list_citation_styles,
         ])
         .build(tauri::generate_context!())
-        .expect("error while running Hush")
+        .expect("error while running Ennous")
         .run(move |_app, _event| {
             // iPad multi-window: the system requests a scene when the user
             // long-presses the app icon and picks "New Window". Build a

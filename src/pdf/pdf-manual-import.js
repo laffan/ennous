@@ -2,7 +2,7 @@
  * Bringing a PDF in by hand, for when Zotero can't hand it over: no
  * network, or a download that failed.
  *
- * "Download to Hush" needs Zotero's servers twice — nothing about the
+ * "Download to Ennous" needs Zotero's servers twice — nothing about the
  * reference itself does. Its title, authors, year, citekey and the keys
  * of the item and its PDF attachment are all in the library cache on
  * this device (`zotero_references.json`), so a linked entry can be made

@@ -86,7 +86,7 @@ export function canvasReturn(nbState, ids) {
         nbState.notify("selectedIds");
         return;
       }
-      const appState = window.__hushState__;
+      const appState = window.__ennousState__;
       if (!fileId || !appState) return;
       void import("./card-transfer.js").then(async ({ deliverCardToFile }) => {
         for (const s of shapes) await deliverCardToFile(appState, fileId, s.text, s.cardMeta || {});

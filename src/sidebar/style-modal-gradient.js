@@ -90,7 +90,7 @@ export function bindGradientOptions(container, layer, { onPreview, onCommit, rer
           colorInput.dataset.alpha = String(alpha);
           // The picker's well only re-reads its opacity on input events,
           // and firing one would write the colour straight back.
-          colorInput.closest(".hush-color-well")?.style.setProperty("--well-alpha", String(alpha));
+          colorInput.closest(".ennous-color-well")?.style.setProperty("--well-alpha", String(alpha));
         }
       }
       // Coordinates clamp to the pad.

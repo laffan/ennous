@@ -1,6 +1,6 @@
 /**
- * Following a `hush-nb://<notebookFileId>/<bookmarkId>` link (or the
- * older `hush-pin://`): open the notebook in the main canvas (in place,
+ * Following a `ennous-nb://<notebookFileId>/<bookmarkId>` link (or the
+ * older `ennous-pin://`): open the notebook in the main canvas (in place,
  * if it's already the one open) and bring the bookmark to the middle of
  * the view. The PDF twin is `pdf/pdf-bookmarks.js#openPdfAtBookmark`;
  * the jump is handed to the mount the same way (`takePending…` →
@@ -15,8 +15,8 @@ let _pending = null;
 export function initNotebookBookmarkLinks(state) {
   _state = state;
   // Canvas text shapes route url clicks through a window hook — the
-  // canvas bundle doesn't import app modules (see __hushOpenPdfBookmark).
-  window.__hushOpenNotebookBookmark = (url) => { void openNotebookBookmarkUrl(url); };
+  // canvas bundle doesn't import app modules (see __ennousOpenPdfBookmark).
+  window.__ennousOpenNotebookBookmark = (url) => { void openNotebookBookmarkUrl(url); };
 }
 
 export async function openNotebookBookmarkUrl(url) {

@@ -94,7 +94,7 @@ fn new_desk_from_populated_folder_keeps_every_file() {
     }
     assert!(folder.join("photo.png").exists(), "image vanished");
     assert!(
-        !folder.join(".hush/orphans").exists(),
+        !folder.join(".ennous/orphans").exists(),
         "no absorbed file may be orphaned by the follow-up save"
     );
 
@@ -133,7 +133,7 @@ fn stale_childless_tree_save_never_wipes_a_local_desk() {
     assert!(folder.join("Today.md").exists(), "root doc must survive a stale save");
     assert!(folder.join("2026/January.md").exists(), "nested doc must survive");
     assert!(
-        !folder.join(".hush/orphans").exists(),
+        !folder.join(".ennous/orphans").exists(),
         "local-desk files must never be orphan-parked"
     );
 

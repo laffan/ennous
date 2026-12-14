@@ -9,7 +9,7 @@
  *     with the folder — and the local desk is then detached from this
  *     device the way archiving detaches one. Nothing in the folder is
  *     written, so another device still using it carries on undisturbed.
- *   - **Move the files into Hush** (`desk_make_internal`, the older Make
+ *   - **Move the files into Ennous** (`desk_make_internal`, the older Make
  *     Desk Internal): the desk keeps its identity and its folder's
  *     contents move into app data. The folder is emptied — and removed if
  *     nothing else was in it — so it is no longer a desk for anyone.
@@ -32,23 +32,23 @@ export async function convertLocalDeskToInternal(state, deskId) {
   const { showChoiceModal } = await import("../sidebar/files-panel-shared.js");
   showChoiceModal({
     title: `Make “${name}” internal`,
-    message: "An internal desk lives inside Hush rather than in a folder on disk.",
+    message: "An internal desk lives inside Ennous rather than in a folder on disk.",
     options: [
       {
         id: "copy",
-        label: "Copy into Hush, leave the folder",
+        label: "Copy into Ennous, leave the folder",
         detail: "A new internal desk with everything in this one. The folder on disk stays exactly as it is, "
           + "for any other device still using it; this device simply stops using it.",
       },
       {
         id: "move",
-        label: "Move the files into Hush",
-        detail: "The desk's files move out of the folder into Hush. The folder is no longer a desk — "
+        label: "Move the files into Ennous",
+        detail: "The desk's files move out of the folder into Ennous. The folder is no longer a desk — "
           + "on this device or any other.",
       },
     ],
     onPick: (choice) => {
-      void (choice === "copy" ? copyIntoHush(state, deskId, name) : moveIntoHush(state, deskId));
+      void (choice === "copy" ? copyIntoEnnous(state, deskId, name) : moveIntoEnnous(state, deskId));
     },
   });
 }
@@ -66,13 +66,13 @@ async function flushOpenSurfaces(state) {
   }
 }
 
-async function copyIntoHush(state, deskId, name) {
+async function copyIntoEnnous(state, deskId, name) {
   await flushOpenSurfaces(state);
   let newId;
   try {
     newId = await invoke("desk_copy_internal", { deskId, newName: name });
   } catch (e) {
-    window.alert(`Couldn't copy the desk into Hush:\n${e?.message || e}`);
+    window.alert(`Couldn't copy the desk into Ennous:\n${e?.message || e}`);
     return;
   }
   // The copy is on disk; bring it into this window's tree and registry,
@@ -102,7 +102,7 @@ async function copyIntoHush(state, deskId, name) {
   showImportToast(`“${name}” is now an internal desk — the folder on disk was left as it was`, "info");
 }
 
-async function moveIntoHush(state, deskId) {
+async function moveIntoEnnous(state, deskId) {
   await flushOpenSurfaces(state);
   const { makeDeskInternal } = await import("./desk-roots.js");
   if (await makeDeskInternal(state, deskId)) {

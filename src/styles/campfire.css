@@ -12,7 +12,7 @@
    while the campfire is lit or put out: campfire/campfire.js steps
    --cf-in 0 → 1 over 300 ms on the way in and back on the way out, so
    the dark comes down and lifts rather than cutting. Only a surface
-   with a caret Hush draws gets it: the light is that caret's. */
+   with a caret Ennous draws gets it: the light is that caret's. */
 body.campfire-on .cursor-mode-surface:is(.block-cursor, .underline-cursor, .thick-cursor) .cm-editor.cf-surface > .cm-scroller > .cm-content,
 body.campfire-on .nb-cf-surface {
   --cf-glow: calc(var(--cf-peak, 1) * var(--cf-vis, 1));

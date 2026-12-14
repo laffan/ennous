@@ -1,7 +1,7 @@
 /**
  * Tiny toast for import feedback.
  *
- * iPad users don't have a console — when a `.hushnote` / `.hushstack`
+ * iPad users don't have a console — when a `.ennousnote` / `.ennousstack`
  * drop or Files.app "Open With" succeeds (or fails) we surface a brief
  * banner so the action isn't silent.
  *

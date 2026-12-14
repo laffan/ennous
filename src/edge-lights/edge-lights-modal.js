@@ -203,7 +203,7 @@ export function openEdgeLightsModal(state) {
   function onKey(e) {
     // The colour picker, while open, takes its own keys, and so do the
     // rail's name fields.
-    if (document.querySelector(".hush-colorpick")) return;
+    if (document.querySelector(".ennous-colorpick")) return;
     if (e.target.closest?.(".el-rail input")) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancel(); }
     else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); begin(); }

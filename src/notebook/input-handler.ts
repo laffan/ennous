@@ -21,7 +21,7 @@ function ownsHistoryKeys(state: DrawingState): boolean {
   return !active || active === state;
 }
 
-/** Shortcut keys read from Hush settings (camelCase field names). */
+/** Shortcut keys read from Ennous settings (camelCase field names). */
 export interface NotebookShortcuts {
   shortcutNbSelect: string;
   shortcutNbText: string;
@@ -472,7 +472,7 @@ export function bindInputEvents(
     }
 
     // Copy / Cut — write the current selection out as a `canvas-clipboard@1`
-    // envelope so the shapes can be pasted back into Hush, into another Hush
+    // envelope so the shapes can be pasted back into Ennous, into another Ennous
     // window, or into Steiner. Cut additionally deletes the source.
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "c" || e.key === "C" || e.key === "x" || e.key === "X")) {
       if (!isClipboardOwner(state)) return;
@@ -482,7 +482,7 @@ export function bindInputEvents(
       void writeCanvasClipboard(payload);
       // Stash on the window so an immediate paste in the same session
       // round-trips even when the OS clipboard write was rejected.
-      (window as any).__hushNotebookClipboard = payload;
+      (window as any).__ennousNotebookClipboard = payload;
       if (e.key === "x" || e.key === "X") state.deleteSelected();
       return;
     }
@@ -542,7 +542,7 @@ export function bindInputEvents(
   }) as unknown as (e: HTMLElementEventMap["paste"]) => void);
 
   // Drag/drop — direct canvas drops only.
-  // External file drops are handled by Hush's file-drop.js which
+  // External file drops are handled by Ennous's file-drop.js which
   // forwards to the canvas via notebook-bridge when appropriate.
   on(canvas, "dragover", ((e: DragEvent) => {
     e.preventDefault();
@@ -559,7 +559,7 @@ export function bindInputEvents(
     // Cmd/Ctrl-drag of plain text formats the dropped text as a
     // markdown blockquote at 14px — for pasting reference quotes
     // from outside the app without follow-up reformatting.
-    const asQuote = e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+    const asQuote = e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
     const formatText = (t: string) => asQuote ? `> ${t}` : t;
     const textOpts = asQuote ? { fontSize: 14 } : undefined;
 

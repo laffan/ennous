@@ -2,12 +2,12 @@
  * PDF registry — the manifest of PDF files in the workspace. PDF binary
  * data stays a per-device cache (re-downloaded from Zotero on demand);
  * only this JSON registry describes the set. Under the Local Desks plan
- * the registry becomes per-desk (`.hush/pdf.json` inside the desk
+ * the registry becomes per-desk (`.ennous/pdf.json` inside the desk
  * folder) so a desk handed to another install re-downloads its PDFs.
  *
  * Schema (pdf.json):
  * {
- *   "format": "hush-pdfs",
+ *   "format": "ennous-pdfs",
  *   "version": 1,
  *   "items": {
  *     "<fileId>": {
@@ -98,7 +98,7 @@ export async function initPdfRegistry(state) {
     } catch { /* first run — file doesn't exist yet */ }
   }
   if (!_registry || !_registry.items) {
-    _registry = { format: "hush-pdfs", version: 1, items: {} };
+    _registry = { format: "ennous-pdfs", version: 1, items: {} };
   }
   for (const fileId of Object.keys(_registry.items)) {
     await checkPdfExists(fileId);
@@ -110,7 +110,7 @@ export async function initPdfRegistry(state) {
 }
 
 export async function addPdfEntry(fileId, meta) {
-  if (!_registry) _registry = { format: "hush-pdfs", version: 1, items: {} };
+  if (!_registry) _registry = { format: "ennous-pdfs", version: 1, items: {} };
   _registry.items[fileId] = {
     fileId,
     title: meta.title || "Untitled",
@@ -132,7 +132,7 @@ export async function addPdfEntry(fileId, meta) {
  *  from Zotero. Returns how many downloads started. */
 export async function restorePdfEntries(pdfs, state) {
   if (!pdfs?.length) return 0;
-  if (!_registry) _registry = { format: "hush-pdfs", version: 1, items: {} };
+  if (!_registry) _registry = { format: "ennous-pdfs", version: 1, items: {} };
   for (const { fileId, entry } of pdfs) {
     _registry.items[fileId] = { title: "Untitled", addedAt: Math.floor(Date.now() / 1000), ...entry, fileId };
   }
@@ -186,7 +186,7 @@ export function getPdfBookmarks(fileId) {
 }
 
 function _bookmarkItem(fileId) {
-  if (!_registry) _registry = { format: "hush-pdfs", version: 1, items: {} };
+  if (!_registry) _registry = { format: "ennous-pdfs", version: 1, items: {} };
   // Registry entries always exist for real PDFs; the skeleton guard just
   // keeps a stray fileId from crashing the bookmark call.
   let item = _registry.items[fileId];

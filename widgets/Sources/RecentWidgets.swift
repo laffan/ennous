@@ -14,17 +14,17 @@ struct SnapshotEntry: TimelineEntry {
 
 struct SnapshotProvider: TimelineProvider {
   func placeholder(in context: Context) -> SnapshotEntry {
-    SnapshotEntry(date: Date(), snapshot: HushSample.snapshot)
+    SnapshotEntry(date: Date(), snapshot: EnnousSample.snapshot)
   }
 
   func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
     // The widget gallery shows sample content until there is real data.
-    let real = HushWidgetStore.load()
-    completion(SnapshotEntry(date: Date(), snapshot: real ?? (context.isPreview ? HushSample.snapshot : nil)))
+    let real = EnnousWidgetStore.load()
+    completion(SnapshotEntry(date: Date(), snapshot: real ?? (context.isPreview ? EnnousSample.snapshot : nil)))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-    let entry = SnapshotEntry(date: Date(), snapshot: HushWidgetStore.load())
+    let entry = SnapshotEntry(date: Date(), snapshot: EnnousWidgetStore.load())
     completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(30 * 60))))
   }
 }
@@ -38,18 +38,18 @@ struct RecentDesksView: View {
   var body: some View {
     let desks = entry.snapshot?.desks ?? []
     VStack(alignment: .leading, spacing: 6) {
-      WidgetTitle(text: "Desks", symbol: HushGlyph.desk)
+      WidgetTitle(text: "Desks", symbol: EnnousGlyph.desk)
       if desks.isEmpty {
-        EmptyNote(text: "Open Hush to see your desks here.")
+        EmptyNote(text: "Open Ennous to see your desks here.")
       } else {
         FittedList(items: desks) { desk in
-          Link(destination: HushLink.openDesk(desk.id)) {
+          Link(destination: EnnousLink.openDesk(desk.id)) {
             if family == .systemSmall {
-              EntryRow(symbol: HushGlyph.desk, title: desk.name, showsDetail: false)
+              EntryRow(symbol: EnnousGlyph.desk, title: desk.name, showsDetail: false)
             } else {
               // Wider sizes say what was last open there.
               EntryRow(
-                symbol: HushGlyph.desk, title: desk.name,
+                symbol: EnnousGlyph.desk, title: desk.name,
                 detail: desk.recent.first?.name,
                 date: desk.openedDate)
             }
@@ -58,13 +58,13 @@ struct RecentDesksView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .widgetURL(desks.first.map { HushLink.openDesk($0.id) })
-    .hushWidgetBackground()
+    .widgetURL(desks.first.map { EnnousLink.openDesk($0.id) })
+    .ennousWidgetBackground()
   }
 }
 
 struct RecentDesksWidget: Widget {
-  let kind = "HushRecentDesks"
+  let kind = "EnnousRecentDesks"
 
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: SnapshotProvider()) { entry in
@@ -87,7 +87,7 @@ struct RecentFilesView: View {
     VStack(alignment: .leading, spacing: 6) {
       WidgetTitle(text: "Recent", symbol: "clock")
       if files.isEmpty {
-        EmptyNote(text: "Files you open in Hush appear here.")
+        EmptyNote(text: "Files you open in Ennous appear here.")
       } else {
         FittedList(items: files) { file in
           // Across desks, the desk is the useful detail; a small widget
@@ -99,13 +99,13 @@ struct RecentFilesView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .widgetURL(files.first.map { HushLink.openFile($0) })
-    .hushWidgetBackground()
+    .widgetURL(files.first.map { EnnousLink.openFile($0) })
+    .ennousWidgetBackground()
   }
 }
 
 struct RecentFilesWidget: Widget {
-  let kind = "HushRecentFiles"
+  let kind = "EnnousRecentFiles"
 
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: SnapshotProvider()) { entry in

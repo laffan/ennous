@@ -1,12 +1,12 @@
 /* ============================================================
- * HUSH FORK DELTA LOG (vs. temp-drawing-demo reference):
+ * ENNOUS FORK DELTA LOG (vs. temp-drawing-demo reference):
  *   4. createSelectionEngine({ pointToLocal }) — optional resolver
  *      used by clientToSvg. Same contract as stroke.js delta #1.
  *   7. Handle shapes are <rect> squares, not <circle>, to match
- *      hush's selection handle style for all shape types.
+ *      ennous's selection handle style for all shape types.
  *      Sized / positioned via HANDLE_SIZE (side length) + x/y rather
  *      than HANDLE_RADIUS + cx/cy.
- *   9. Delete badge (the red X beside the bbox) is hidden. Hush's
+ *   9. Delete badge (the red X beside the bbox) is hidden. Ennous's
  *      shared selection toolbar's trash icon owns delete for every
  *      shape type, so an extra engine-drawn badge was redundant.
  *      The element is still created (kept out of the DOM) so the
@@ -15,7 +15,7 @@
  *  15. setEventActive(bool) — softer counterpart to activate /
  *      deactivate that toggles `state.active` (and clears any
  *      in-flight lasso) WITHOUT clearing the selection set or bbox.
- *      Hush's drawing-layer.setTool uses it for non-select sub-tools
+ *      Ennous's drawing-layer.setTool uses it for non-select sub-tools
  *      so the engine stops capturing events without dropping the
  *      user's retroactive selection.
  *  16. setChromeInteractive(bool) — toggles pointer-events on the
@@ -25,7 +25,7 @@
  *      engine, leaving the user's next stroke un-intercepted.
  *  32. onLassoRegion(poly) — region handoff. When the host supplies it,
  *      a completed lasso / marquee hands its polygon up instead of
- *      running the engine's stroke-only hit test: Hush hit-tests every
+ *      running the engine's stroke-only hit test: Ennous hit-tests every
  *      shape type against the same polygon (src/notebook/
  *      selection-region.ts) and pushes the result back down through
  *      setSelectedIds. The engine keeps its own hit test as the
@@ -74,12 +74,12 @@
  * ============================================================ */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-// Hush delta #7: square handles (rects) instead of the reference's
-// circles, matching the canvas-drawn handle style Hush uses for
+// Ennous delta #7: square handles (rects) instead of the reference's
+// circles, matching the canvas-drawn handle style Ennous uses for
 // text/image/drag-area selection. HANDLE_SIZE is the side length;
 // offset from the corner is HANDLE_SIZE/2 so the rect is centered
 // on the bbox corner.
-const HANDLE_SIZE = 10;   // comfortable touch target; slightly larger than hush's canvas 7px
+const HANDLE_SIZE = 10;   // comfortable touch target; slightly larger than ennous's canvas 7px
 const HANDLE_HALF = HANDLE_SIZE / 2;
 const MIN_SCALE = 0.05;
 // Rotation handle: a small circle floating off the LEFT edge of the
@@ -91,11 +91,11 @@ const MIN_SCALE = 0.05;
 // toolbar hovers there and kept hiding it.
 const ROTATE_HANDLE_R = 8;
 const ROTATE_OFFSET = 48;
-// Hush delta #35: client-px drift (squared) a move must cross before it
+// Ennous delta #35: client-px drift (squared) a move must cross before it
 // previews anything. Without it a finger tap's natural wobble nudges the
 // selection a pixel and stops reading as a tap on release.
 const MOVE_SLOP_2 = 25; // (5 CSS px)^2
-// Hush delta #41: a touch on empty canvas pans once it has travelled
+// Ennous delta #41: a touch on empty canvas pans once it has travelled
 // this far (CLIENT px, squared), and selects once held this long.
 const FINGER_PAN_SLOP_2 = 64; // (8 CSS px)^2
 const FINGER_HOLD_MS = 400;
@@ -142,11 +142,11 @@ export function createSelectionEngine({
   svg,
   layer,           // <g id="selectionLayer">
   getRect,
-  pointToLocal,    // Hush delta #4: optional (clientPt) => localPt; mirror of stroke.js delta #1
+  pointToLocal,    // Ennous delta #4: optional (clientPt) => localPt; mirror of stroke.js delta #1
   strokeEngine,
   isSelectable,    // (stroke) => bool — skip locked/hidden in lasso hit-test
   onExit,          // () => void — user hit Escape to leave select mode
-  onLassoRegion,   // Hush delta #32: (poly: [x,y][], { marquee }) => void — host
+  onLassoRegion,   // Ennous delta #32: (poly: [x,y][], { marquee }) => void — host
                    //   owns the hit test for every shape type; when present the
                    //   engine skips its own stroke-only pass.
   onLassoComplete, // ({ selected: boolean }) — fires at the end of every lasso
@@ -156,13 +156,13 @@ export function createSelectionEngine({
   onDragEnd,       // (cancelled?: boolean) — engine-driven drag finished.
                    //   `true` = aborted by cancelActive (a gesture claimed the
                    //   burst), so the host must roll its half back too.
-  onRegionTap,     // Hush delta #35: () — a touch landed and lifted on a live
+  onRegionTap,     // Ennous delta #35: () — a touch landed and lifted on a live
                    //   selection without dragging it. Host clears the selection.
-  onFingerPan,     // Hush delta #41: ({ phase, pointerId, clientX, clientY }) — a
+  onFingerPan,     // Ennous delta #41: ({ phase, pointerId, clientX, clientY }) — a
                    //   touch on empty canvas dragged before its hold; host pans
-  onFingerHold,    // Hush delta #41: (point) — that touch was held and now
+  onFingerHold,    // Ennous delta #41: (point) — that touch was held and now
                    //   selects; the host shows it took
-  onRegionCancel,  // Hush delta #33: () — an in-flight lasso / marquee was
+  onRegionCancel,  // Ennous delta #33: () — an in-flight lasso / marquee was
                    //   abandoned (promoted into a multi-touch gesture). The host
                    //   uses it to hand back the brush the region gesture borrowed.
 }) {
@@ -186,7 +186,7 @@ export function createSelectionEngine({
   bboxRect.setAttribute('class', 'bbox');
   bboxGroup.appendChild(bboxRect);
 
-  // Hush delta #34: resize / rotate handles live in their own group so
+  // Ennous delta #34: resize / rotate handles live in their own group so
   // they can be hidden as a unit when the selection contains shapes the
   // engine can't transform (text, images, drag-areas). `visibility` —
   // not pointer-events — because it's inherited, so a hidden handle
@@ -219,7 +219,7 @@ export function createSelectionEngine({
   rotateHandle.dataset.handle = 'rotate';
   handlesGroup.appendChild(rotateHandle);
 
-  // Hush delta #9: the red-X delete badge is hidden. Hush surfaces
+  // Ennous delta #9: the red-X delete badge is hidden. Ennous surfaces
   // delete through the shared selection toolbar's trash icon, so an
   // extra delete affordance attached to the engine's bbox is redundant.
   // The node stays in the tree (classifyTarget still recognizes
@@ -234,25 +234,25 @@ export function createSelectionEngine({
   const state = {
     active: false,               // whether the select tool is active
     mode: 'idle',                // 'idle' | 'lasso' | 'marquee' | 'move' | 'resize' | 'rotate'
-                                 //   | 'touchPending' | 'pan' (Hush delta #41)
-    touchHoldTimer: 0,           // Hush delta #41: the waiting touch's hold timer
+                                 //   | 'touchPending' | 'pan' (Ennous delta #41)
+    touchHoldTimer: 0,           // Ennous delta #41: the waiting touch's hold timer
     lassoPts: [],
-    marqueeAnchor: null,         // Hush delta #33: { x, y } corner the box grows from
-    extraBBox: null,             // Hush delta #34: host bounds for non-stroke selection
-    handlesHidden: false,        // Hush delta #34: resize/rotate hidden (mixed selection)
+    marqueeAnchor: null,         // Ennous delta #33: { x, y } corner the box grows from
+    extraBBox: null,             // Ennous delta #34: host bounds for non-stroke selection
+    handlesHidden: false,        // Ennous delta #34: resize/rotate hidden (mixed selection)
     selectedIds: new Set(),
     bbox: null,                  // { x, y, w, h }
     dragPointerId: null,
     dragStart: null,             // { x, y } in SVG space
-    dragStartClient: null,       // Hush delta #35: same point in client px, for slop
-    dragWasTouch: false,         // Hush delta #35: finger gestures get tap-to-deselect
-    moveSlopOk: false,           // Hush delta #35: move has crossed MOVE_SLOP_2
+    dragStartClient: null,       // Ennous delta #35: same point in client px, for slop
+    dragWasTouch: false,         // Ennous delta #35: finger gestures get tap-to-deselect
+    moveSlopOk: false,           // Ennous delta #35: move has crossed MOVE_SLOP_2
     resizeHandle: null,          // 'nw' | 'n' | ... when mode==='resize'
     bboxAtDragStart: null,       // bbox snapshot for resize math
     lastTransform: null,         // last applied transform (for commit)
     rotateAnchor: null,          // { x, y } center of rotation
     rotateStartAngle: 0,         // angle (rad) of cursor at rotation start
-    externalDragging: false,     // true while Hush owns a drag; bbox stays hidden
+    externalDragging: false,     // true while Ennous owns a drag; bbox stays hidden
     chromeHidden: false,         // true while pen+draw/erase/slice — keep ids for retro styling, hide chrome
   };
 
@@ -262,7 +262,7 @@ export function createSelectionEngine({
   }
 
   function updateBBoxView() {
-    // Externally-driven drag (Hush rectangle-select moving strokes)
+    // Externally-driven drag (Ennous rectangle-select moving strokes)
     // hides the bbox + handles; refuse to flip them back to visible
     // even if the bridge re-runs setSelectedIds while the gesture is
     // in flight (state.shapes mutates per pointermove → the bridge
@@ -277,7 +277,7 @@ export function createSelectionEngine({
     }
     const { x, y, w, h } = state.bbox;
     bboxGroup.setAttribute('visibility', 'visible');
-    // Hush delta #34: when the handles should show, *remove* the
+    // Ennous delta #34: when the handles should show, *remove* the
     // attribute rather than asserting 'visible'. `visibility` is
     // inherited AND overridable downward, so an explicit `visible` on
     // this group outlives the parent going hidden — deselecting a
@@ -333,7 +333,7 @@ export function createSelectionEngine({
     lassoPath.setAttribute('visibility', 'hidden');
   }
 
-  /** Hush delta #33: rebuild the region polygon as the four corners of
+  /** Ennous delta #33: rebuild the region polygon as the four corners of
    *  the box between the marquee anchor and the live pointer. Reusing
    *  `lassoPts` keeps one render path and one completion path. */
   function updateMarquee(p) {
@@ -346,7 +346,7 @@ export function createSelectionEngine({
   function clearSelection() {
     state.selectedIds.clear();
     state.bbox = null;
-    // Hush delta #34: the host re-pushes its non-stroke bounds on the
+    // Ennous delta #34: the host re-pushes its non-stroke bounds on the
     // next selection notify, so dropping them here can't strand chrome
     // around shapes that are no longer selected.
     state.extraBBox = null;
@@ -358,7 +358,7 @@ export function createSelectionEngine({
 
   function recomputeBBoxFromSelection() {
     const strokes = strokeEngine.getStrokes().filter((s) => state.selectedIds.has(s.id));
-    // Hush delta #34: the host's non-stroke bounds count as selection
+    // Ennous delta #34: the host's non-stroke bounds count as selection
     // too — without them a text-only lasso would clear the chrome here
     // and leave nothing to grab.
     const ex = state.extraBBox;
@@ -382,7 +382,7 @@ export function createSelectionEngine({
   function selectFromLasso() {
     const poly = state.lassoPts;
     const wasMarquee = state.marqueeAnchor != null;
-    // Hush delta #32: hand the region up when the host owns hit testing.
+    // Ennous delta #32: hand the region up when the host owns hit testing.
     // The host selects across every shape type and pushes the stroke
     // subset back through setSelectedIds, so we don't resolve the
     // selection ourselves — just retire the visible polygon. A
@@ -600,7 +600,7 @@ export function createSelectionEngine({
       return;
     }
 
-    // Hush delta #41: a touch on empty canvas waits to see whether it
+    // Ennous delta #41: a touch on empty canvas waits to see whether it
     // pans (it travels) or selects (it holds) — see onPointerMove / Up.
     if (state.dragWasTouch && onFingerPan) {
       state.mode = 'touchPending';
@@ -619,7 +619,7 @@ export function createSelectionEngine({
   /** What a press on empty canvas starts: the move of a live selection
    *  (#35, touch only) or a new lasso. */
   function beginCanvasPress(p) {
-    // Hush delta #35: with a live selection, a finger landing on empty
+    // Ennous delta #35: with a live selection, a finger landing on empty
     // canvas grabs the selection rather than starting a new region —
     // dragging moves it from anywhere, lifting without dragging clears
     // it (see onPointerUp). Tap-then-sweep is how you select something
@@ -645,7 +645,7 @@ export function createSelectionEngine({
     if (state.mode === 'idle') return;
     if (state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
 
-    // Hush delta #41: a waiting touch that travels is a pan; a panning
+    // Ennous delta #41: a waiting touch that travels is a pan; a panning
     // one only moves the camera.
     if (state.mode === 'touchPending') {
       const c = state.dragStartClient;
@@ -675,7 +675,7 @@ export function createSelectionEngine({
       return;
     }
     if (state.mode === 'move') {
-      // Hush delta #35: hold the preview until the contact has really
+      // Ennous delta #35: hold the preview until the contact has really
       // travelled, so a tap that wobbles neither nudges the selection
       // nor stops reading as a tap. A move handed in via
       // startMoveAtPointer pre-satisfies this — it only got here by
@@ -708,7 +708,7 @@ export function createSelectionEngine({
     const prevMode = state.mode;
     state.dragPointerId = null;
 
-    // Hush delta #41: lifted while still waiting — #35's tap (a cancel is
+    // Ennous delta #41: lifted while still waiting — #35's tap (a cancel is
     // nothing); lifted from a pan — the pan ends.
     if (prevMode === 'touchPending') {
       clearTimeout(state.touchHoldTimer);
@@ -730,7 +730,7 @@ export function createSelectionEngine({
     }
     if (prevMode === 'move' || prevMode === 'resize' || prevMode === 'rotate') {
       state.mode = 'idle';
-      // Hush delta #35: a finger that grabbed the selection and let go
+      // Ennous delta #35: a finger that grabbed the selection and let go
       // without dragging it is a tap — the deselect gesture. Only for
       // `move`: a stationary press on a resize / rotate handle is a
       // mis-grab, not a request to drop the selection.
@@ -797,7 +797,7 @@ export function createSelectionEngine({
       updateLassoView();
       try { svg.setPointerCapture(pointerId); } catch {}
     },
-    // Hush delta #33: same handoff for the rectangle marquee. A single
+    // Ennous delta #33: same handoff for the rectangle marquee. A single
     // finger drifting in pen mode (stroke.js) lands here with the
     // contact's anchor point; move / up events for that pointerId then
     // flow through the shared lasso path.
@@ -813,7 +813,7 @@ export function createSelectionEngine({
       updateLassoView();
       try { svg.setPointerCapture(pointerId); } catch {}
     },
-    // Hush delta #35: adopt a move that started outside this engine —
+    // Ennous delta #35: adopt a move that started outside this engine —
     // stroke.js's finger-drift promotion, where the contact is already
     // past a drift threshold, so the slop gate starts satisfied.
     // Returns false when there's no bbox to move (the caller falls back
@@ -852,11 +852,11 @@ export function createSelectionEngine({
     // Abort an in-progress lasso/move/resize without mutating strokes. Called
     // by the gesture recogniser when a second touch promotes the interaction
     // from "lasso" to "multi-finger gesture".
-    // Hush-side bridge: when the user selects strokes via the regular
+    // Ennous-side bridge: when the user selects strokes via the regular
     // Select tool (not lasso), set the engine's bbox / handles so
     // resize + rotate work without entering pen-select mode. The
     // svg is left non-capturing so empty-canvas clicks still fall
-    // through to Hush's input layer; only the painted handles + bbox
+    // through to Ennous's input layer; only the painted handles + bbox
     // (CSS `pointer-events: auto`) are interactive.
     setSelectedIds(ids) {
       const next = ids instanceof Set ? new Set(ids) : new Set(ids || []);
@@ -870,7 +870,7 @@ export function createSelectionEngine({
         recomputeBBoxFromSelection();
       }
     },
-    // Hush delta #34: bounds of the selected shapes the engine doesn't
+    // Ennous delta #34: bounds of the selected shapes the engine doesn't
     // own (text, images, drag-areas), in engine-local coords. Unioned
     // into the bbox so the chrome frames the whole selection and a
     // bbox grab moves all of it; pass null when the selection is pure
@@ -879,7 +879,7 @@ export function createSelectionEngine({
       state.extraBBox = bbox ? { x: bbox.x, y: bbox.y, w: bbox.w, h: bbox.h } : null;
       recomputeBBoxFromSelection();
     },
-    // Hush delta #34: hide the resize + rotate handles while keeping
+    // Ennous delta #34: hide the resize + rotate handles while keeping
     // the bbox. Set when the selection reaches past what the engine can
     // transform — scaling would move the strokes and leave the text
     // shapes at their original size.
@@ -890,9 +890,9 @@ export function createSelectionEngine({
     // Toggle whether the bbox rect itself absorbs clicks. The handles
     // and rotate handle stay interactive regardless; this only
     // controls the dashed body. Pen-mode lasso uses bbox-as-grab to
-    // move the selection (auto). Hush's regular Select tool wants the
+    // move the selection (auto). Ennous's regular Select tool wants the
     // bbox transparent so click-and-drag on a stroke routes through
-    // Hush's normal drag handler — without this, the bbox covers the
+    // Ennous's normal drag handler — without this, the bbox covers the
     // strokes underneath and steals the gesture.
     setBboxClickable(enabled) {
       bboxRect.style.pointerEvents = enabled ? 'auto' : 'none';
@@ -931,11 +931,11 @@ export function createSelectionEngine({
         clearLasso();
       }
     },
-    // External-drag bridge: lets Hush's drag pipeline (which mutates
+    // External-drag bridge: lets Ennous's drag pipeline (which mutates
     // state.shapes per pointermove for non-stroke selection chrome)
     // hide the engine's bbox + handles for the duration. We hide
     // rather than track because the symmetry with engine-driven
-    // drags (where Hush hides its own chrome) reads better than two
+    // drags (where Ennous hides its own chrome) reads better than two
     // bboxes trying to follow the same gesture along slightly
     // different paths.
     beginExternalDrag() {
@@ -943,14 +943,14 @@ export function createSelectionEngine({
       updateBBoxView();
     },
     endExternalDrag() {
-      // Hush's commit has already moved the underlying stroke points
+      // Ennous's commit has already moved the underlying stroke points
       // via engine.commitTransform; recompute against them so the
       // bbox lines up with the strokes' final positions, then unhide.
       state.externalDragging = false;
       recomputeBBoxFromSelection();
     },
     cancelActive() {
-      // Hush delta #41: a waiting or panning touch gives way to the
+      // Ennous delta #41: a waiting or panning touch gives way to the
       // gesture with nothing to undo.
       if (state.mode === 'touchPending' || state.mode === 'pan') {
         const wasPan = state.mode === 'pan';

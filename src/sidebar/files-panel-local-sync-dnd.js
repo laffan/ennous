@@ -5,7 +5,7 @@
  *  - Local → normal tree folder: read the file, import it into the VC
  *    store under the target container, then delete it from disk.
  *  - Normal tree item → local folder: serialize the VC item to its
- *    on-disk form (.md / .hushnote / .hushstack / image bytes), write it
+ *    on-disk form (.md / .ennousnote / .ennousstack / image bytes), write it
  *    into the mount, then move the VC original to Trash (recoverable).
  *  - Local → local: move the entry on disk within the same mount.
  *
@@ -178,11 +178,11 @@ export async function moveVcToLocal(state, node, folderId, dirRel) {
   } else if (node.type === "notebook") {
     const content = await loadVcContent(node.fileId, state);
     const { packNotebook } = await import("../sync/notebook-sync.js");
-    const bytes = await packNotebook(content || '{"format":"hushnote","version":1,"shapes":[]}');
-    finalRel = await writeFileBytes(folderId, joinRel(dir, `${node.name}.hushnote`), Array.from(bytes), false);
+    const bytes = await packNotebook(content || '{"format":"ennousnote","version":1,"shapes":[]}');
+    finalRel = await writeFileBytes(folderId, joinRel(dir, `${node.name}.ennousnote`), Array.from(bytes), false);
   } else if (node.type === "stack") {
     const content = await loadVcContent(node.fileId, state);
-    finalRel = await createLocalFile(folderId, joinRel(dir, `${node.name}.hushstack`), content);
+    finalRel = await createLocalFile(folderId, joinRel(dir, `${node.name}.ennousstack`), content);
   } else if (node.type === "image") {
     const dataUrl = await state.loadImageDataUrl(node.fileId);
     if (!dataUrl) return false;

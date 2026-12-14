@@ -5,7 +5,7 @@ import WidgetKit
 // widgets/README-WIDGETS.md for how it is built and what it reads.
 
 @main
-struct HushWidgetsBundle: WidgetBundle {
+struct EnnousWidgetsBundle: WidgetBundle {
   var body: some Widget {
     RecentDesksWidget()
     RecentFilesWidget()

@@ -150,7 +150,7 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         });
       } },
     // Saving the folder in the wrong place used to be unfixable from
-    // inside Hush; this is the way out. The files are censused before
+    // inside Ennous; this is the way out. The files are censused before
     // and after, and a move that loses one is rolled back.
     { id: "desk-move-folder", section: "Desks", label: "Move Local Folder…", icon: icons.desk, shortcutKey: null, ctx: "shared",
       keywords: "move local desk folder relocate elsewhere location",

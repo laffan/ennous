@@ -40,8 +40,8 @@ export async function bootAppState(IS_TAURI) {
   // an auto-opened notebook resolve immediately.
   if (typeof window !== "undefined") {
     const { openWikilink, openWikilinkAsPane } = await phase("wikilink hooks", () => import("./links/wikilink-index.js"));
-    window.__hushOpenWikilink = (title) => { void openWikilink(state, title); };
-    window.__hushOpenWikilinkAsPane = (title) => { void openWikilinkAsPane(state, title); };
+    window.__ennousOpenWikilink = (title) => { void openWikilink(state, title); };
+    window.__ennousOpenWikilinkAsPane = (title) => { void openWikilinkAsPane(state, title); };
   }
   // Start the activity log before anything can go wrong — boot is the
   // stretch we most often need a trail for, and it's the stretch no
@@ -93,7 +93,7 @@ export async function bootAppState(IS_TAURI) {
   const initialDesk = state.isSecondaryWindow && !windowSession ? getInitialDeskFromHash() : null;
   await phase("AppState.init", () => state.init({ initialFile, initialDesk, windowSession }));
   installWindowSession(state, label);
-  if (typeof window !== "undefined") window.__hushState__ = state;
+  if (typeof window !== "undefined") window.__ennousState__ = state;
   logActivity("boot", "info", "Window initialised", {
     desks: (state.fileTree || []).filter((n) => n.type === "desk").map((n) => n.name),
     activeDeskId: state.settings?.activeDeskId || null,

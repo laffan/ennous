@@ -17,7 +17,7 @@
  * annotationPageLabel, annotationSortIndex, annotationPosition, tags,
  * dateModified } }` — so everything downstream (the shelf, the folded
  * view, thumbnails, the highlight browser's grouping) takes it as it
- * takes Zotero's. Each item also carries `hushEmbedded: true`: pdf.js
+ * takes Zotero's. Each item also carries `ennousEmbedded: true`: pdf.js
  * already paints a file's own annotations into the page canvas, so the
  * overlay must not paint them a second time.
  *
@@ -302,7 +302,7 @@ export async function extractPdfAnnotations(pdfDoc, opts = {}) {
           annotationPosition: JSON.stringify(position),
           tags: (zot?.tags || []).map((tag) => ({ tag })),
           dateModified: pdfDateToIso(a.modificationDate),
-          hushEmbedded: true,
+          ennousEmbedded: true,
         },
       });
     }

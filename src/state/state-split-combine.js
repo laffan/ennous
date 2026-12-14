@@ -5,10 +5,10 @@
  * - splitDocAtHeadings: break a single document at a chosen heading
  *   level (h1..h6) into a new Project of child docs — one child per
  *   section. The project lands in the same container as the original.
- *   Optionally rewrite H1 lines to Hush tab markers, and optionally move
+ *   Optionally rewrite H1 lines to Ennous tab markers, and optionally move
  *   the original to Trash.
  * - combineDocsIntoDoc: merge an ordered list of docs into one new
- *   document where each source becomes a Hush tab section, under a
+ *   document where each source becomes an Ennous tab section, under a
  *   user-chosen H1 title. Optionally move the originals to Trash.
  *
  * The heading parser (`listHeadingLevels` / `splitSections`) is exported
@@ -96,7 +96,7 @@ function trimBlankEdges(lines) {
  * `fallbackName`. Returns `[{ name, content }]`.
  *
  * When `convertH1sToTabs` is set, every `# H1` line in the output is
- * rewritten to a `---H1---` Hush tab marker.
+ * rewritten to a `---H1---` Ennous tab marker.
  */
 export function splitSections(content, level, opts = {}) {
   const { convertH1sToTabs = false, fallbackName = "Untitled" } = opts;
@@ -128,7 +128,7 @@ export function splitSections(content, level, opts = {}) {
 }
 
 /**
- * Convert the headings at `level` in `content` into Hush tab markers.
+ * Convert the headings at `level` in `content` into Ennous tab markers.
  * Content before the first matching heading stays as the document's root
  * (no marker). Each heading at `level` opens a new `---Name---` tab.
  * When `keepHeadings` is set the heading line is kept at the top of its
@@ -160,7 +160,7 @@ export function headingsToTabs(content, level, opts = {}) {
 
 /**
  * Rewrite a single document in place so its headings at `level` become
- * Hush tab markers. Unlike splitDocAtHeadings (which spreads sections
+ * Ennous tab markers. Unlike splitDocAtHeadings (which spreads sections
  * across multiple files), this keeps everything in the one document.
  */
 export async function convertHeadingsToTabs(state, nodeId, opts = {}) {

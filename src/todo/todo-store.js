@@ -21,7 +21,7 @@
  *
  * `settings.todos` (`todos` on the Rust side, opaque JSON) is the runtime
  * store, in the user's order. Like desk stickies, each desk's own
- * to-dos are also written into its `.hushdesk` meta (sync/desk-meta.js),
+ * to-dos are also written into its `.ennousdesk` meta (sync/desk-meta.js),
  * so they travel with the desk folder to another device; a pull there
  * replaces that desk's to-dos wholesale and emits `todos-changed`. An
  * unassigned to-do is in no desk's meta: it stays on this device.
@@ -92,7 +92,7 @@ export function linkedNode(state, todo) {
   return findNodeByFileId(state.fileTree || [], todo.fileId) || null;
 }
 
-/** Persist the list, write each desk's share into its `.hushdesk`, and
+/** Persist the list, write each desk's share into its `.ennousdesk`, and
  *  tell the panel (and any other listener). `state.settings.todos` is
  *  the new list as soon as this is called (`updateSettings` assigns
  *  before it writes). */

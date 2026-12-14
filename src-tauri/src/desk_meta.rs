@@ -4,14 +4,14 @@
 //! design rules (a lost write race in a synced folder costs a
 //! preference, never content):
 //!
-//! - **`.hushdesk` `meta` object** — the desk-scoped preferences that
+//! - **`.ennousdesk` `meta` object** — the desk-scoped preferences that
 //!   used to live in app-wide `settings.desksMeta` plus desk-scoped
 //!   sticky notes: `{ styleId, ratchet, lastFileId, lastFileType, icon, showName, stickies }`.
 //!   The JS side write-throughs on change and pulls (disk wins) at boot
 //!   and after every reconcile, so handing a desk to another install
 //!   carries its style choice, last-open file, and stickies along.
 //!
-//! (`.hush/gdoc-links.json`, the Google Doc link map, went with the
+//! (`.ennous/gdoc-links.json`, the Google Doc link map, went with the
 //! Google Docs integration. A desk that still has one carries it as an
 //! unread file.)
 
@@ -22,11 +22,11 @@ use std::fs;
 type BoxError = Box<dyn std::error::Error>;
 
 impl DeskStore {
-    // ===== .hushdesk "meta" =====
+    // ===== .ennousdesk "meta" =====
 
     /// The desk's `meta` object (style, last file, stickies), or `{}`.
     pub fn load_desk_meta(&self, desk_id: &str) -> Value {
-        fs::read_to_string(self.desk_dir(desk_id).join(".hushdesk"))
+        fs::read_to_string(self.desk_dir(desk_id).join(".ennousdesk"))
             .ok()
             .and_then(|s| serde_json::from_str::<Value>(&s).ok())
             .and_then(|v| v.get("meta").cloned())
@@ -36,20 +36,20 @@ impl DeskStore {
     /// Field-merge `patch` into the desk's `meta` object. Values are
     /// stored verbatim — `null` included, since "no last file" and "the
     /// Default style" are explicit choices, not absences. The rest of
-    /// `.hushdesk` is left untouched.
+    /// `.ennousdesk` is left untouched.
     pub fn merge_desk_meta(&self, desk_id: &str, patch: &Value) -> Result<(), BoxError> {
-        let path = self.desk_dir(desk_id).join(".hushdesk");
+        let path = self.desk_dir(desk_id).join(".ennousdesk");
         let mut doc: Value = fs::read_to_string(&path)
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
-            .ok_or_else(|| format!("no .hushdesk for desk {}", desk_id))?;
+            .ok_or_else(|| format!("no .ennousdesk for desk {}", desk_id))?;
         let meta = doc
             .as_object_mut()
-            .ok_or("malformed .hushdesk")?
+            .ok_or("malformed .ennousdesk")?
             .entry("meta")
             .or_insert_with(|| serde_json::json!({}));
         let Some(meta_obj) = meta.as_object_mut() else {
-            return Err("malformed .hushdesk meta".into());
+            return Err("malformed .ennousdesk meta".into());
         };
         let Some(patch_obj) = patch.as_object() else {
             return Err("meta patch must be an object".into());
@@ -129,7 +129,7 @@ mod tests {
             .unwrap();
         store.merge_desk_meta("d1", &json!({ "lastFileId": null })).unwrap();
 
-        // A tree save rewrites .hushdesk — meta must ride through.
+        // A tree save rewrites .ennousdesk — meta must ride through.
         let forest = store.load_forest().unwrap();
         store.save_forest(&forest).unwrap();
 

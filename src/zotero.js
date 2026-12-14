@@ -72,7 +72,7 @@ export async function loadReferences() {
     const data = await tauriInvoke("load_zotero_references");
     cachedReferences = JSON.parse(data);
   } else {
-    const stored = localStorage.getItem("hush_zotero_refs");
+    const stored = localStorage.getItem("ennous_zotero_refs");
     cachedReferences = stored ? JSON.parse(stored) : [];
   }
   return cachedReferences;
@@ -88,7 +88,7 @@ export async function loadCollections() {
     if (IS_TAURI) {
       cachedCollections = JSON.parse(await tauriInvoke("load_zotero_collections"));
     } else {
-      const stored = localStorage.getItem("hush_zotero_collections");
+      const stored = localStorage.getItem("ennous_zotero_collections");
       cachedCollections = stored ? JSON.parse(stored) : [];
     }
   } catch (e) {
@@ -101,7 +101,7 @@ export async function loadCollections() {
 async function saveCollections(collections) {
   const data = JSON.stringify(collections || []);
   if (IS_TAURI) await tauriInvoke("save_zotero_collections", { data });
-  else localStorage.setItem("hush_zotero_collections", data);
+  else localStorage.setItem("ennous_zotero_collections", data);
   cachedCollections = collections || [];
 }
 
@@ -302,12 +302,12 @@ export async function openZoteroModal(view, state) {
 
     const formatSelect = detailEl.querySelector(".zotero-format-select");
     if (formatSelect) {
-      const saved = localStorage.getItem("hush_zotero_insert_format");
+      const saved = localStorage.getItem("ennous_zotero_insert_format");
       if (saved && ["title", "title-author", "citekey"].includes(saved)) {
         formatSelect.value = saved;
       }
       formatSelect.addEventListener("change", () => {
-        localStorage.setItem("hush_zotero_insert_format", formatSelect.value);
+        localStorage.setItem("ennous_zotero_insert_format", formatSelect.value);
       });
     }
 

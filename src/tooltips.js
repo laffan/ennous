@@ -217,7 +217,7 @@ function showPainted(anchor) {
   if (rect.width === 0 && rect.height === 0) return;
   if (!_bubble) {
     _bubble = document.createElement("div");
-    _bubble.className = "hush-painted-tooltip";
+    _bubble.className = "ennous-painted-tooltip";
     document.body.appendChild(_bubble);
   }
   _bubble.textContent = label;

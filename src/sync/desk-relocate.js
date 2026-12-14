@@ -5,7 +5,7 @@
  * (`desk-roots.js#adoptFolderName`) and the folder's path is where every
  * byte lives. So until these two existed there was no way back from a
  * typo in that name, or from saving the folder somewhere you didn't
- * mean: the only route was to delete the desk from Hush, fix the folder
+ * mean: the only route was to delete the desk from Ennous, fix the folder
  * in Finder, and adopt it again as a new desk.
  *
  * Both operations flush every unsaved surface first. An autosave landing
@@ -59,7 +59,7 @@ export async function renameLocalDeskFolder(state, deskId, newName) {
   if (!root) throw new Error("This desk doesn't live in a folder on disk.");
   if (isIOSTauri()) {
     throw new Error(
-      "On iPad the folder can't be renamed from inside Hush — use Move Local Folder to put the desk somewhere new, or rename it in the Files app.",
+      "On iPad the folder can't be renamed from inside Ennous — use Move Local Folder to put the desk somewhere new, or rename it in the Files app.",
     );
   }
   await settle(state, "desk-folder-rename");

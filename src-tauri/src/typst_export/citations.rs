@@ -1,7 +1,7 @@
 /*
 Citation handling for the Typst export pipeline.
 
-The two Hush citation shapes —
+The two Ennous citation shapes —
     [@citekey]
     [@citekey](zotero://select/library/...)
 — chain with semicolons (`[@a](url);@b;@c;[@d](url)`), where the chain

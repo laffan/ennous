@@ -147,7 +147,7 @@ export function createFilesPanel(container, state, hidePanel) {
       // A container's cards notebook is pinned to its top (tree-helpers.js):
       // it moves only when ⌘ is held, which carries it out as a pane, the
       // way any notebook goes; canDrop gives it nowhere in the list.
-      if (isCardsHome(item)) return !!ev && (ev.metaKey || ev.ctrlKey || !!window.__hushCmdHeld);
+      if (isCardsHome(item)) return !!ev && (ev.metaKey || ev.ctrlKey || !!window.__ennousCmdHeld);
       // In the all-desks view, desk rows are reorderable; everywhere else
       // the desk container itself stays put.
       if (item.type === "desk") return isAllDesksMode(state);

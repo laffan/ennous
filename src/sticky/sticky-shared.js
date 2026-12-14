@@ -51,7 +51,7 @@ export function excerptFor(text) {
  *  (project-overview/board/board-view.js sets it) — a project sticky
  *  added there belongs to that project. */
 export function projectOverviewOpenId() {
-  return (typeof window !== "undefined" && window.__hushProjectOverviewId) || null;
+  return (typeof window !== "undefined" && window.__ennousProjectOverviewId) || null;
 }
 
 export function clampAxis(requested, size, viewport) {

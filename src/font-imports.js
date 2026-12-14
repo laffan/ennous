@@ -1,5 +1,5 @@
 /**
- * Bundle every Google Font we ship with Hush. JS imports (not CSS @import)
+ * Bundle every Google Font we ship with Ennous. JS imports (not CSS @import)
  * so Vite resolves the npm package paths correctly. Each weight/style is
  * imported by file because @fontsource only exposes per-file CSS.
  *

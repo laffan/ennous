@@ -10,7 +10,7 @@
    translucent. The native input can only paint `#rrggbb` — it has no
    alpha channel to show — so the opacity is applied to the input itself
    and the checkerboard beneath it does the rest. */
-.hush-color-well {
+.ennous-color-well {
   position: relative;
   display: inline-flex;
   line-height: 0;
@@ -23,25 +23,25 @@
   background-position: 0 0, 4px 4px;
 }
 
-.hush-color-well input[type="color"] {
+.ennous-color-well input[type="color"] {
   pointer-events: none;
   opacity: var(--well-alpha, 1);
 }
 
-.hush-color-well-hit {
+.ennous-color-well-hit {
   position: absolute;
   inset: 0;
   cursor: pointer;
   border-radius: 4px;
 }
 
-.hush-color-well input[type="color"]:disabled + .hush-color-well-hit {
+.ennous-color-well input[type="color"]:disabled + .ennous-color-well-hit {
   cursor: default;
 }
 
 /* The popup floats above the style modal, which is itself a modal
    backdrop — same tier as the other in-modal popovers. */
-.hush-colorpick {
+.ennous-colorpick {
   position: fixed;
   z-index: var(--z-modal-top);
   width: 220px;
@@ -57,7 +57,7 @@
   -webkit-user-select: none;
 }
 
-.hush-colorpick-hue {
+.ennous-colorpick-hue {
   position: relative;
   height: 14px;
   margin-bottom: 10px;
@@ -75,7 +75,7 @@
    whatever happens to be behind the popup; the ramp over it runs from
    the picked colour at zero to the same colour at full, and JS repaints
    it as the colour changes. */
-.hush-colorpick-alpha {
+.ennous-colorpick-alpha {
   position: relative;
   height: 14px;
   margin-bottom: 10px;
@@ -90,14 +90,14 @@
   background-position: 0 0, 4px 4px;
 }
 
-.hush-colorpick-alpha-ramp {
+.ennous-colorpick-alpha-ramp {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
 }
 
-.hush-colorpick-alpha-thumb {
+.ennous-colorpick-alpha-thumb {
   position: absolute;
   top: 50%;
   width: 14px;
@@ -110,14 +110,14 @@
   pointer-events: none;
 }
 
-.hush-colorpick-hue:focus-visible,
-.hush-colorpick-alpha:focus-visible,
-.hush-colorpick-field:focus-visible {
+.ennous-colorpick-hue:focus-visible,
+.ennous-colorpick-alpha:focus-visible,
+.ennous-colorpick-field:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: 2px;
 }
 
-.hush-colorpick-hue-thumb {
+.ennous-colorpick-hue-thumb {
   position: absolute;
   top: 50%;
   width: 14px;
@@ -130,7 +130,7 @@
   pointer-events: none;
 }
 
-.hush-colorpick-field {
+.ennous-colorpick-field {
   position: relative;
   height: 140px;
   border-radius: 4px;
@@ -139,7 +139,7 @@
      hue changes. */
 }
 
-.hush-colorpick-field-thumb {
+.ennous-colorpick-field-thumb {
   position: absolute;
   width: 12px;
   height: 12px;
@@ -150,7 +150,7 @@
   pointer-events: none;
 }
 
-.hush-colorpick-foot {
+.ennous-colorpick-foot {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -164,7 +164,7 @@
    gradient layer over the checkerboard rather than a `background-color`
    under it — background images paint above the colour, so a translucent
    colour set that way would end up behind the squares. */
-.hush-colorpick-swatch {
+.ennous-colorpick-swatch {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
@@ -179,7 +179,7 @@
   background-position: 0 0, 0 0, 4px 4px;
 }
 
-.hush-colorpick-hex {
+.ennous-colorpick-hex {
   flex: 1;
   min-width: 0;
   padding: 4px 6px;
@@ -191,26 +191,26 @@
   font-size: 12px;
 }
 
-.hush-colorpick-hex:focus {
+.ennous-colorpick-hex:focus {
   outline: none;
   border-color: var(--accent);
 }
 
 /* Touch targets: the same popup, sized for a finger. */
-html.ios .hush-colorpick {
+html.ios .ennous-colorpick {
   width: 248px;
 }
 
-html.ios .hush-colorpick-hue {
+html.ios .ennous-colorpick-hue {
   height: 20px;
   border-radius: 10px;
 }
 
-html.ios .hush-colorpick-field {
+html.ios .ennous-colorpick-field {
   height: 168px;
 }
 
-html.ios .hush-colorpick-field-thumb {
+html.ios .ennous-colorpick-field-thumb {
   width: 16px;
   height: 16px;
   margin: -8px 0 0 -8px;

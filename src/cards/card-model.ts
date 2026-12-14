@@ -9,7 +9,7 @@
  *     %%card {"xPos":520,"yPos":12,"bgColor":"#42a5f5"}%%
  *     >>>
  *
- * The line before the closing fence may hold the card's metadata: a Hush
+ * The line before the closing fence may hold the card's metadata: an Ennous
  * comment (`%%…%%`) opening with `card ` and holding a JSON object. That
  * is where a card keeps what the text has no way to say — its colour,
  * its width, whether it is collapsed, and, in a Doc, where it was put in

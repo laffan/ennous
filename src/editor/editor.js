@@ -5,7 +5,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
 import { Strikethrough, Table } from "@lezer/markdown";
 import { history, historyKeymap } from "@codemirror/commands";
-import { hushDefaultKeymap } from "./default-keymap.js";
+import { ennousDefaultKeymap } from "./default-keymap.js";
 import { createPlainCopy } from "./plain-copy.js";
 import { wrapOnSelection } from "./wrap-on-selection.js";
 import { formatCloseOnSpace } from "./formatting.js";
@@ -177,7 +177,7 @@ export function createEditor(container, state) {
   const blurListener = createMainEditorBlurListener(state);
 
   // Minimal theme
-  const hushTheme = EditorView.theme({
+  const ennousTheme = EditorView.theme({
     "&": {
       height: "100%",
     },
@@ -253,7 +253,7 @@ export function createEditor(container, state) {
   // Retained so fresh per-file EditorStates (see loadDocState below) can
   // be created with the exact extension set the live state uses.
   const baseExtensions = [
-      hushTheme,
+      ennousTheme,
       themeCompartment.of(initialCmTheme),
       highlightCompartment.of(syntaxHighlighting((() => {
         const _s = state.settings.activeStyleId ? (state.settings.styles || []).find(s => s.id === state.settings.activeStyleId) : null;
@@ -341,7 +341,7 @@ export function createEditor(container, state) {
       createCampfirePlugin(), // also in createBaseExtensions
       projectViewField,
       separatorFilter,
-      typewriterDocEnd(state), keymap.of([...hushDefaultKeymap, ...historyKeymap]), // ⌘↓ stops short of the runway (typewriter.js)
+      typewriterDocEnd(state), keymap.of([...ennousDefaultKeymap, ...historyKeymap]), // ⌘↓ stops short of the runway (typewriter.js)
       placeholder("Start writing..."),
       EditorView.lineWrapping,
       phoneTextInputAttributes(), systemTextChecks(), // both also in createBaseExtensions

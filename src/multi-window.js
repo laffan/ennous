@@ -1,7 +1,7 @@
 /**
  * Multi-window support — desktop only.
  *
- * Each Hush window registers itself with the Rust-side WindowRegistry
+ * Each Ennous window registers itself with the Rust-side WindowRegistry
  * (`commands/multi_window.rs`) on startup and tells the registry
  * whenever its active doc/notebook changes. Sibling windows listen for
  * `cross-window-state-changed` so settings / file-tree mutations
@@ -291,7 +291,7 @@ function currentFileFromState(state) {
 /** "[Desk Name]-[File Name]" for the native window title. The in-window
  *  chrome hides titles, but Mission Control (macOS) and the app
  *  switcher / Stage Manager pickers (iPadOS) read them. Falls back to
- *  the desk alone with nothing open, and to "Hush" before boot. */
+ *  the desk alone with nothing open, and to "Ennous" before boot. */
 function computeWindowTitle(state) {
   const deskName = state.getActiveDesk?.()?.name || "";
   const tree = state.fileTree || [];
@@ -304,7 +304,7 @@ function computeWindowTitle(state) {
     if (fileId) fileName = findNodeByFileId(tree, fileId)?.name || "";
     else if (state.currentLocalSync?.name) fileName = state.currentLocalSync.name;
   }
-  return [deskName, fileName].filter(Boolean).join("-") || "Hush";
+  return [deskName, fileName].filter(Boolean).join("-") || "Ennous";
 }
 
 let _lastPushedTitle = null;

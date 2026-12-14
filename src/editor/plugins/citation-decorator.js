@@ -14,7 +14,7 @@
  *   2. Hovering a rendered citation shows a small action card: "View in
  *      Zotero", plus a PDF action — "Save PDF" (downloads via the
  *      existing Zotero Save PDF pipeline) when the reference has a PDF
- *      that isn't in Hush yet, or "View PDF" when it is.
+ *      that isn't in Ennous yet, or "View PDF" when it is.
  *   3. Typing `[@` pops a floating search over the cached Zotero
  *      references. Unlike the wikilink selector, the popup carries its
  *      own fuzzy-search input (focus jumps into it, like the Insert
@@ -125,8 +125,8 @@ function sanitizeFilename(s) {
     .slice(0, 60) || "PDF";
 }
 
-/** Look up the Hush PDF registry entry matching this citation, if any. */
-function findHushPdf(registry, citekey, ref) {
+/** Look up the Ennous PDF registry entry matching this citation, if any. */
+function findEnnousPdf(registry, citekey, ref) {
   for (const [fileId, meta] of Object.entries(registry)) {
     if ((citekey && meta.citekey && meta.citekey === citekey) ||
         (ref && meta.zoteroItemKey && meta.zoteroItemKey === ref.key)) {
@@ -177,7 +177,7 @@ function mountPdfSlot(actions, citekey, ref, appState, pdfSync) {
   function renderSlot() {
     slot.innerHTML = "";
     if (!pdfSync) return;
-    const existing = findHushPdf(pdfSync.getPdfRegistry(), citekey, ref);
+    const existing = findEnnousPdf(pdfSync.getPdfRegistry(), citekey, ref);
 
     if (existing && pdfSync.isPdfDownloaded(existing.fileId)) {
       unsub?.();
@@ -290,7 +290,7 @@ async function buildCardContent(el, citekey, url, appState) {
     }));
   }
 
-  // PDF action — resolved against the Hush PDF registry and the
+  // PDF action — resolved against the Ennous PDF registry and the
   // reference's Zotero attachments; the slot keeps itself current as
   // the download progresses. Returns the slot's watch-cleanup.
   let pdfSync = null;

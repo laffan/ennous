@@ -1,7 +1,7 @@
 /**
  * Which colour a bookmark link's icon is, for the Doc's link rendering
  * (`editor/plugins/link-decorator.js`). A link to a bookmark —
- * `hush-pdf://<fileId>/<bookmarkId>` or `hush-nb://<fileId>/<bookmarkId>`
+ * `ennous-pdf://<fileId>/<bookmarkId>` or `ennous-nb://<fileId>/<bookmarkId>`
  * — renders with the bookmark's ribbon beside it, in that bookmark's
  * colour.
  *
@@ -21,8 +21,8 @@
  * window, which the decorators rebuild on.
  */
 
-export const BOOKMARK_COLORS_EVENT = "hush-bookmark-colors-changed";
-const STORE_KEY = "hush-nb-bookmark-colors";
+export const BOOKMARK_COLORS_EVENT = "ennous-bookmark-colors-changed";
+const STORE_KEY = "ennous-nb-bookmark-colors";
 
 /** { [notebookFileId]: { [bookmarkId]: "#rrggbb" } } */
 let nbColors = load();
@@ -75,8 +75,8 @@ export function publishNotebookBookmarks(fileId, bookmarks) {
   announce();
 }
 
-const PDF_RE = /^hush-pdf:\/\/([^/]+)\/([^/?#\s]+?)(?:\?[^\s#]*)?$/;
-const NB_RE = /^hush-(?:nb|pin):\/\/([^/]+)\/([^/?#\s]+)(?:\?([^\s#]*))?$/;
+const PDF_RE = /^ennous-pdf:\/\/([^/]+)\/([^/?#\s]+?)(?:\?[^\s#]*)?$/;
+const NB_RE = /^ennous-(?:nb|pin):\/\/([^/]+)\/([^/?#\s]+)(?:\?([^\s#]*))?$/;
 
 /**
  * For a link url: `null` when it isn't a bookmark link, else

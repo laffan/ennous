@@ -2,8 +2,8 @@
 //! registration in step with it. Also owns forest loading, since that is
 //! where the two meet.
 //!
-//! A desk's id travels **inside** the folder (`.hushdesk`, and the desk
-//! node in `.hush/tree.json`); the id → folder map (`roots.json`) is
+//! A desk's id travels **inside** the folder (`.ennousdesk`, and the desk
+//! node in `.ennous/tree.json`); the id → folder map (`roots.json`) is
 //! per-device bookkeeping. `DeskStore::desk_dir` resolves every read and
 //! write through that map, so the two disagreeing is not cosmetic: a
 //! forest loaded under key `A` but carrying id `B` resolves `B` to
@@ -147,19 +147,20 @@ fn read_desk_id(path: &Path) -> Option<String> {
 
 /// Decide what a folder is before writing anything into it.
 ///
-/// The identity is read from `.hushdesk` first (the identity file), then
-/// from the desk node in `.hush/tree.json` — either one answering is
+/// The identity is read from `.ennousdesk` first (the identity file), then
+/// from the desk node in `.ennous/tree.json` — either one answering is
 /// enough, because a desk folder that is *partly* delivered is still
 /// that desk and must keep its id. Only a folder with no trace of a desk
 /// at all is `Plain`.
 pub fn inspect_folder(path: &Path) -> FolderDesk {
-    let meta = path.join(".hushdesk");
-    let tree = path.join(".hush").join("tree.json");
+    crate::legacy::migrate_desk_folder(path);
+    let meta = path.join(".ennousdesk");
+    let tree = path.join(".ennous").join("tree.json");
     if let Some(id) = read_desk_id(&meta).or_else(|| read_desk_id(&tree)) {
         return FolderDesk::Desk(id);
     }
-    let pending = awaiting_download(&meta) || awaiting_download(&tree);
-    let marked = pending || meta.exists() || tree.exists() || path.join(".hush").is_dir();
+    let pending = awaiting_download(&meta) || awaiting_download(&tree) || crate::legacy::desk_file_pending(path);
+    let marked = pending || meta.exists() || tree.exists() || path.join(".ennous").is_dir();
     if !marked {
         return FolderDesk::Plain;
     }
@@ -167,12 +168,12 @@ pub fn inspect_folder(path: &Path) -> FolderDesk {
         // The one case that must never fall through to "initialise": the
         // folder *is* a desk and we simply haven't been handed it yet.
         return FolderDesk::Pending(
-            "that folder is a Hush desk, but its data hasn't finished downloading yet — \
+            "that folder is an Ennous desk, but its data hasn't finished downloading yet — \
              open it again in a moment"
                 .into(),
         );
     }
-    FolderDesk::Pending("that folder holds a damaged desk (.hushdesk / .hush mismatch)".into())
+    FolderDesk::Pending("that folder holds a damaged desk (.ennousdesk / .ennous mismatch)".into())
 }
 
 impl DeskStore {
@@ -342,7 +343,8 @@ impl DeskStore {
                 if name.starts_with('.') || !entry.path().is_dir() {
                     continue;
                 }
-                if entry.path().join(".hush").join("tree.json").exists() {
+                crate::legacy::migrate_desk_folder(&entry.path());
+                if entry.path().join(".ennous").join("tree.json").exists() {
                     out.push(name);
                 }
             }
@@ -351,7 +353,8 @@ impl DeskStore {
             if out.contains(&desk_id) {
                 continue;
             }
-            if Path::new(&root).join(".hush").join("tree.json").exists() {
+            crate::legacy::migrate_desk_folder(Path::new(&root));
+            if Path::new(&root).join(".ennous").join("tree.json").exists() {
                 out.push(desk_id);
             }
         }

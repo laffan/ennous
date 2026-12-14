@@ -44,7 +44,7 @@ function normalize(raw) {
     tags: Array.isArray(d.tags) ? d.tags.map((t) => t.tag).filter(Boolean) : [],
     // Read out of the PDF file itself (pdf/pdf-annotation-extract.js):
     // pdf.js paints those into the page, so overlays skip them.
-    embedded: !!d.hushEmbedded,
+    embedded: !!d.ennousEmbedded,
     _raw: raw,
   };
 }
@@ -61,7 +61,7 @@ function sortAnnotations(list) {
 /** Read the cached JSON file for an attachment, or `null` if missing. */
 async function readCache(attKey) {
   if (!IS_TAURI) {
-    const stored = localStorage.getItem("hush_zotero_ann_" + attKey);
+    const stored = localStorage.getItem("ennous_zotero_ann_" + attKey);
     return stored ? JSON.parse(stored) : null;
   }
   const json = await tauriInvoke("load_zotero_annotations", { itemKey: attKey });
@@ -100,7 +100,7 @@ async function fetchFromNetwork(attKey, userId, apiKey) {
     start += pageSize;
     if (start >= total || batch.length === 0) break;
   }
-  localStorage.setItem("hush_zotero_ann_" + attKey, JSON.stringify(all));
+  localStorage.setItem("ennous_zotero_ann_" + attKey, JSON.stringify(all));
   return all;
 }
 
@@ -115,7 +115,7 @@ export async function loadLibraryHighlights() {
   try {
     const json = IS_TAURI
       ? await tauriInvoke("load_zotero_highlights")
-      : localStorage.getItem("hush_zotero_highlights");
+      : localStorage.getItem("ennous_zotero_highlights");
     const parsed = json ? JSON.parse(json) : null;
     libraryHighlights = parsed && typeof parsed === "object" ? parsed : null;
   } catch (_) {
@@ -129,7 +129,7 @@ export async function loadLibraryHighlights() {
 export async function saveLibraryHighlights(byAttachment) {
   const json = JSON.stringify(byAttachment ?? null);
   if (IS_TAURI) await tauriInvoke("save_zotero_highlights", { data: json });
-  else localStorage.setItem("hush_zotero_highlights", json);
+  else localStorage.setItem("ennous_zotero_highlights", json);
   libraryHighlights = byAttachment ?? null;
   await announceHighlightsSaved();
   return new Blob([json]).size;
@@ -150,7 +150,7 @@ async function announceHighlightsSaved() {
   }
 }
 
-const HIGHLIGHTS_SAVED_EVENT = "hush-zotero-highlights-saved";
+const HIGHLIGHTS_SAVED_EVENT = "ennous-zotero-highlights-saved";
 if (IS_TAURI) {
   import("@tauri-apps/api/event")
     .then(({ listen }) => listen(HIGHLIGHTS_SAVED_EVENT, () => { libraryHighlights = undefined; }))
@@ -246,15 +246,15 @@ export function groupByColor(annotations) {
 // "Extract Annotations" (the viewer's shelf) reads a PDF's own embedded
 // annotations into the same raw shape the API returns. They are cached
 // beside Zotero's, under a key that can't collide with an item key, per
-// Hush fileId — an imported PDF may have no attachment key at all.
+// Ennous fileId — an imported PDF may have no attachment key at all.
 
 function extractedKey(fileId) {
-  return "hush-pdf-" + String(fileId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return "ennous-pdf-" + String(fileId || "").replace(/[^A-Za-z0-9_-]/g, "");
 }
 
 async function writeCache(key, list) {
   const json = JSON.stringify(list);
-  if (!IS_TAURI) { localStorage.setItem("hush_zotero_ann_" + key, json); return; }
+  if (!IS_TAURI) { localStorage.setItem("ennous_zotero_ann_" + key, json); return; }
   await tauriInvoke("save_zotero_annotations", { itemKey: key, data: json });
 }
 

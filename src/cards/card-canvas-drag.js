@@ -28,8 +28,8 @@ const isCard = (s) => !!s && s.type === "text" && !!s.card;
 /** Watch `state`'s canvas for drags of cards. Idempotent. */
 export function watchCanvasCardDrag({ appState, state }) {
   const canvas = state.canvasEl;
-  if (!canvas || canvas.__hushCardDragWatch) return;
-  canvas.__hushCardDragWatch = true;
+  if (!canvas || canvas.__ennousCardDragWatch) return;
+  canvas.__ennousCardDragWatch = true;
   canvas.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || e.pointerType === "touch" || cardDragActive()) return;
     follow(appState, state, e);
@@ -67,7 +67,7 @@ function follow(appState, state, down) {
     const grab = { x: w.x - held.position.x, y: w.y - held.position.y };
     const ids = ordered.map((s) => s.id);
     const layer = canvas.parentElement?.querySelector(".nb-card-layer");
-    const els = ids.map((id) => layer?.querySelector(`.hush-card[data-shape-id="${CSS.escape(id)}"]`)).filter(Boolean);
+    const els = ids.map((id) => layer?.querySelector(`.ennous-card[data-shape-id="${CSS.escape(id)}"]`)).filter(Boolean);
     return { cards, grab, ids, feedback: createDragFeedback(cards, grab, els) };
   }
 

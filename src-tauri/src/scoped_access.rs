@@ -8,7 +8,7 @@
 //! `startAccessingSecurityScopedResource`) before anything touches the
 //! folder.
 //!
-//! Hush persists picked folders in three places — local desk roots
+//! Ennous persists picked folders in three places — local desk roots
 //! (`desk_roots.rs`), Local Folder mounts (`settings.local_sync_folders`)
 //! and desk backup folders (`desk_backup.rs`). Each of those already has
 //! an optional `bookmark` field, but there it means the *iOS* bookmark,
@@ -69,7 +69,7 @@ fn load() -> BTreeMap<String, String> {
 }
 
 fn save(map: &BTreeMap<String, String>) {
-    let doc = serde_json::json!({ "format": "hush-scoped-access", "version": 1, "bookmarks": map });
+    let doc = serde_json::json!({ "format": "ennous-scoped-access", "version": 1, "bookmarks": map });
     if let Ok(text) = serde_json::to_string_pretty(&doc) {
         if let Err(e) = crate::atomic::write_atomic_str(&store_path(), &text) {
             eprintln!("scoped-access: couldn't save bookmarks: {e}");
@@ -129,7 +129,7 @@ pub fn restore_all() -> usize {
                     changed = true;
                 }
                 if opened_at.path != key {
-                    // The folder was moved or renamed outside Hush. Access
+                    // The folder was moved or renamed outside Ennous. Access
                     // follows it, but the saved path doesn't; say so.
                     crate::activity_log::note_detail(
                         "sandbox",

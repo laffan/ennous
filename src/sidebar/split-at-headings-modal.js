@@ -5,7 +5,7 @@
  * new Project of child docs. The level dropdown only offers heading
  * levels that actually occur in the doc; below it a live list previews
  * the filenames that will be created. A "Convert H1s to tabs" checkbox
- * rewrites `# H1` lines to Hush tab markers in the output, and a
+ * rewrites `# H1` lines to Ennous tab markers in the output, and a
  * "Delete original" checkbox moves the source doc to Trash afterwards.
  *
  * Reuses the notebook-export-modal (`nxm-*`) shell for visual

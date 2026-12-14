@@ -196,7 +196,7 @@ function renderBaseGhost(entry, surface, base) {
     if (liveContent && liveContent.clientWidth) column.style.maxWidth = `${liveContent.clientWidth}px`;
     // Project buffers join docs with a machine separator line — swap it
     // for the dashed rule the editor renders in its place.
-    column.textContent = entry.state.docText.replace(/---hush-separator---/g, "— — — — —");
+    column.textContent = entry.state.docText.replace(/---ennous-separator---/g, "— — — — —");
     if (typeof entry.state.scrollTop === "number" && entry.state.scrollTop > 0) {
       column.style.transform = `translateY(-${Math.round(entry.state.scrollTop)}px)`;
     }

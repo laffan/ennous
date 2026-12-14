@@ -1,6 +1,6 @@
 /* Inline image + optional caption rendered inside the editor for
    `![alt | caption](filename.png)` references. */
-.cm-hush-image-wrapper {
+.cm-ennous-image-wrapper {
   display: block;
   margin: 0.6em auto;
   max-width: 100%;
@@ -10,7 +10,7 @@
   user-select: none;
 }
 
-.cm-hush-image-wrapper .cm-hush-image {
+.cm-ennous-image-wrapper .cm-ennous-image {
   display: inline-block;
   max-width: 100%;
   max-height: 50vh;
@@ -20,7 +20,7 @@
   vertical-align: bottom;
 }
 
-.cm-hush-image-wrapper .cm-hush-image-caption {
+.cm-ennous-image-wrapper .cm-ennous-image-caption {
   display: block;
   margin-top: 0.3em;
   font-size: calc(var(--font-size, 16px) * 0.85);
@@ -31,7 +31,7 @@
   word-wrap: break-word;
 }
 
-.cm-hush-image-wrapper.cm-hush-image-missing::before {
+.cm-ennous-image-wrapper.cm-ennous-image-missing::before {
   content: "\26a0 image missing";
   display: inline-block;
   padding: 0.4em 0.8em;
@@ -43,7 +43,7 @@
 }
 
 /* Hover tooltip (used by the Images folder rows in the sidebar). */
-.hush-image-tooltip {
+.ennous-image-tooltip {
   position: fixed;
   z-index: var(--z-popover);
   max-width: 320px;
@@ -56,12 +56,12 @@
   transition: opacity 0.12s ease;
 }
 
-.hush-image-tooltip.hidden {
+.ennous-image-tooltip.hidden {
   opacity: 0;
   visibility: hidden;
 }
 
-.hush-image-tooltip img {
+.ennous-image-tooltip img {
   display: block;
   max-width: 300px;
   max-height: 300px;
@@ -70,7 +70,7 @@
   border-radius: 3px;
 }
 
-.hush-image-tooltip-name {
+.ennous-image-tooltip-name {
   margin-top: 4px;
   color: var(--fg, #ccc);
   font-size: 11px;
@@ -84,7 +84,7 @@
 }
 
 /* Click-to-preview modal */
-.hush-image-modal-backdrop {
+.ennous-image-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
@@ -95,7 +95,7 @@
   padding: 40px;
 }
 
-.hush-image-modal {
+.ennous-image-modal {
   position: relative;
   max-width: min(1200px, 90vw);
   max-height: 90vh;
@@ -105,7 +105,7 @@
   gap: 10px;
 }
 
-.hush-image-modal-body {
+.ennous-image-modal-body {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -116,7 +116,7 @@
   background: rgba(0, 0, 0, 0.2);
 }
 
-.hush-image-modal-body img {
+.ennous-image-modal-body img {
   max-width: 100%;
   max-height: 85vh;
   width: auto;
@@ -124,7 +124,7 @@
   display: block;
 }
 
-.hush-image-modal-name {
+.ennous-image-modal-name {
   color: #fff;
   font-size: 13px;
   font-family: var(--font-family, sans-serif);
@@ -135,7 +135,7 @@
   white-space: nowrap;
 }
 
-.hush-image-modal-close {
+.ennous-image-modal-close {
   position: absolute;
   top: -32px;
   right: -4px;
@@ -154,6 +154,6 @@
   padding: 0;
 }
 
-.hush-image-modal-close:hover {
+.ennous-image-modal-close:hover {
   background: rgba(255, 255, 255, 0.25);
 }

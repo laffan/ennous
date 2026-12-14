@@ -30,8 +30,8 @@ const NEAR_BOTTOM_PX = 200;
  *  the user is already aiming at it. */
 function installNearBottomTracker() {
   if (typeof window === "undefined") return;
-  if (window.__hushSlidersNearBottomTrackerInstalled) return;
-  window.__hushSlidersNearBottomTrackerInstalled = true;
+  if (window.__ennousSlidersNearBottomTrackerInstalled) return;
+  window.__ennousSlidersNearBottomTrackerInstalled = true;
   let isNear = false;
   const update = (clientY) => {
     const threshold = window.innerHeight - NEAR_BOTTOM_PX;

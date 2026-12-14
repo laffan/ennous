@@ -101,9 +101,9 @@ pub fn desk_restore_retired(folder: String) -> Result<String, String> {
 pub fn build_info() -> serde_json::Value {
     serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"),
-        "builtAt": option_env!("HUSH_BUILD_TIME").unwrap_or(""),
-        "branch": option_env!("HUSH_GIT_BRANCH").unwrap_or(""),
-        "commit": option_env!("HUSH_GIT_COMMIT").unwrap_or(""),
+        "builtAt": option_env!("ENNOUS_BUILD_TIME").unwrap_or(""),
+        "branch": option_env!("ENNOUS_GIT_BRANCH").unwrap_or(""),
+        "commit": option_env!("ENNOUS_GIT_COMMIT").unwrap_or(""),
         "profile": if cfg!(debug_assertions) { "debug" } else { "release" },
         "target": std::env::consts::OS,
         "dataDir": crate::get_data_dir().to_string_lossy(),

@@ -2,7 +2,7 @@
 Column widths for exported tables.
 
 The editor stores a table's column widths in its delimiter row, as
-Pandoc reads them: each column's share is its number of dashes. Hush
+Pandoc reads them: each column's share is its number of dashes. Ennous
 only honours them when the dashes total exactly 100 (the editor's
 `table-model.js` says why — hand-typed and formatter-padded rows would
 otherwise read as deliberate widths), so a table resized in the editor

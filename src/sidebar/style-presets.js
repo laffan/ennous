@@ -3,7 +3,7 @@
  * `src/assets/style-presets/*.json` via `import.meta.glob` and seeded
  * into the user's style list on first run. After seeding each preset
  * is just a regular style: the user can edit, duplicate, delete, or
- * rename it, and Hush won't re-add it.
+ * rename it, and Ennous won't re-add it.
  *
  * Dropping a new JSON file into the presets folder makes it appear in
  * everyone's library on the next launch — even on installs that have

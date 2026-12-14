@@ -116,7 +116,7 @@ export async function fetchReferences(userId, apiKey, onProgress, signal) {
     const url = `${ZOTERO_API}/users/${userId}/items?key=${apiKey}&format=json&itemType=attachment&limit=${pageSize}&start=${start}`;
     // Retry rather than `break` — a single transient page failure used to
     // silently drop every attachment after it, so items further down the
-    // library lost their PDFs and the menu couldn't offer "Download to Hush".
+    // library lost their PDFs and the menu couldn't offer "Download to Ennous".
     const resp = await zoteroFetch(url, signal);
     attachments.push(...(await resp.json()));
   }

@@ -22,7 +22,7 @@ struct DeskEntity: AppEntity {
 
 struct DeskQuery: EntityQuery {
   private func all() -> [DeskEntity] {
-    (HushWidgetStore.load()?.desks ?? []).map { DeskEntity(id: $0.id, name: $0.name) }
+    (EnnousWidgetStore.load()?.desks ?? []).map { DeskEntity(id: $0.id, name: $0.name) }
   }
 
   func entities(for identifiers: [DeskEntity.ID]) async throws -> [DeskEntity] {
@@ -57,7 +57,7 @@ struct DeskFilesEntry: TimelineEntry {
 
 struct DeskFilesProvider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> DeskFilesEntry {
-    DeskFilesEntry(date: Date(), desk: HushSample.desks.first, hasSnapshot: true)
+    DeskFilesEntry(date: Date(), desk: EnnousSample.desks.first, hasSnapshot: true)
   }
 
   func snapshot(for configuration: SelectDeskIntent, in context: Context) async -> DeskFilesEntry {
@@ -73,7 +73,7 @@ struct DeskFilesProvider: AppIntentTimelineProvider {
   }
 
   private func makeEntry(for configuration: SelectDeskIntent) -> DeskFilesEntry {
-    guard let snapshot = HushWidgetStore.load() else {
+    guard let snapshot = EnnousWidgetStore.load() else {
       return DeskFilesEntry(date: Date(), desk: nil, hasSnapshot: false)
     }
     let desk: WidgetDesk?
@@ -104,15 +104,15 @@ struct DeskFilesView: View {
           }
         }
       } else {
-        WidgetTitle(text: "Desk", symbol: HushGlyph.desk)
+        WidgetTitle(text: "Desk", symbol: EnnousGlyph.desk)
         EmptyNote(text: entry.hasSnapshot
           ? "That desk isn't on this device any more. Edit the widget to choose another."
-          : "Open Hush to see your desks here.")
+          : "Open Ennous to see your desks here.")
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .widgetURL(entry.desk.map { HushLink.openDesk($0.id) })
-    .hushWidgetBackground()
+    .widgetURL(entry.desk.map { EnnousLink.openDesk($0.id) })
+    .ennousWidgetBackground()
   }
 
   /// The desk's name (which opens it) and the two create buttons — New
@@ -136,7 +136,7 @@ struct DeskFilesView: View {
 
   /// The same weight and size in every widget size.
   private func deskName(_ desk: WidgetDesk) -> some View {
-    Link(destination: HushLink.openDesk(desk.id)) {
+    Link(destination: EnnousLink.openDesk(desk.id)) {
       Text(desk.name)
         .font(.subheadline.weight(.semibold))
         .lineLimit(1)
@@ -147,16 +147,16 @@ struct DeskFilesView: View {
   @ViewBuilder
   private func buttons(_ desk: WidgetDesk, width: CGFloat?, height: CGFloat) -> some View {
     ActionButton(
-      symbol: HushGlyph.newDoc, label: "New Doc",
-      url: HushLink.newDoc(desk.id), width: width, height: height)
+      symbol: EnnousGlyph.newDoc, label: "New Doc",
+      url: EnnousLink.newDoc(desk.id), width: width, height: height)
     ActionButton(
-      symbol: HushGlyph.newNotebook, label: "New Notebook",
-      url: HushLink.newNotebook(desk.id), width: width, height: height)
+      symbol: EnnousGlyph.newNotebook, label: "New Notebook",
+      url: EnnousLink.newNotebook(desk.id), width: width, height: height)
   }
 }
 
 struct DeskFilesWidget: Widget {
-  let kind = "HushDeskFiles"
+  let kind = "EnnousDeskFiles"
 
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: SelectDeskIntent.self, provider: DeskFilesProvider()) { entry in

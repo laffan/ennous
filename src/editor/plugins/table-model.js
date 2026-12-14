@@ -4,10 +4,10 @@
  * writing the delimiter row (alignment and column widths).
  *
  * Column widths ride the delimiter row, the convention Pandoc reads:
- * each column's share is its number of dashes. Hush only honours it
+ * each column's share is its number of dashes. Ennous only honours it
  * when the dashes total exactly 100 — hand-typed rows (`|---|---|`) and
  * the ones table formatters pad out to each column's longest cell would
- * otherwise read as deliberate widths, and both are noise. A row Hush
+ * otherwise read as deliberate widths, and both are noise. A row Ennous
  * writes after a column drag always totals 100, so the widths are
  * percentages of the text column, and any other markdown renderer still
  * sees an ordinary table.

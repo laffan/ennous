@@ -1,7 +1,7 @@
 /**
- * Local Folder → Hush import — the shared "bring an on-disk entry into
+ * Local Folder → Ennous import — the shared "bring an on-disk entry into
  * the VC store" layer used by both drag-and-drop (move semantics, see
- * files-panel-local-sync-dnd.js) and the row menu's "Copy to Hush"
+ * files-panel-local-sync-dnd.js) and the row menu's "Copy to Ennous"
  * (copy semantics, destination picked in a modal).
  *
  * Files import one-to-one (doc / notebook / stack / image); directories
@@ -97,7 +97,7 @@ export async function importLocalDirToVc(state, folderId, relPath, name, vcParen
   return container;
 }
 
-// ── "Copy to Hush" destination picker ────────────────────────────────
+// ── "Copy to Ennous" destination picker ────────────────────────────────
 
 let _overlayEl = null;
 function closeModal() {
@@ -136,7 +136,7 @@ function collectDestinations(state) {
  * `{ folder, relPath, name, isDir }`) into the chosen container.
  * Copy semantics — nothing on disk is touched.
  */
-export function openCopyToHushModal(state, targets, { onDone = null } = {}) {
+export function openCopyToEnnousModal(state, targets, { onDone = null } = {}) {
   const list = Array.isArray(targets) ? targets.filter(Boolean) : [];
   if (!list.length) return;
   const destinations = collectDestinations(state);
@@ -145,7 +145,7 @@ export function openCopyToHushModal(state, targets, { onDone = null } = {}) {
   closeModal();
   const overlay = document.createElement("div");
   overlay.className = "send-to-desk-overlay";
-  const title = list.length === 1 ? "Copy to Hush" : `Copy ${list.length} items to Hush`;
+  const title = list.length === 1 ? "Copy to Ennous" : `Copy ${list.length} items to Ennous`;
   const first = list[0];
   const nameLabel = list.length === 1 ? first.name : `${first.name} +${list.length - 1} more`;
   const iconFor = (d) => d.type === "inbox" ? typeIcons.inbox
@@ -188,7 +188,7 @@ export function openCopyToHushModal(state, targets, { onDone = null } = {}) {
         state.emit("files-changed");
         if (onDone) onDone(dest);
       } catch (e) {
-        console.error("Copy to Hush failed:", e);
+        console.error("Copy to Ennous failed:", e);
       }
     });
   });

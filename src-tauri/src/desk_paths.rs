@@ -6,17 +6,17 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Document extensions Hush recognises but never *writes*. A doc it
+/// Document extensions Ennous recognises but never *writes*. A doc it
 /// created is always `.md`; these only ever arrive by adoption.
 const ADOPTED_DOC_EXTS: [&str; 2] = ["markdown", "txt"];
 
-/// `collect_expected` names every document `.md` — right for a doc Hush
+/// `collect_expected` names every document `.md` — right for a doc Ennous
 /// created, wrong for one it *adopted*. Opening a folder as a desk pulls
 /// in whatever `.txt` / `.markdown` files were already there, and
 /// renaming a user's files out from under them on the next tree save is
 /// not ours to do. So where the expected path differs from the file's
 /// current one only by that extension swap, the on-disk extension wins.
-/// Everything else — a real move, a rename of the stem, a doc Hush made
+/// Everything else — a real move, a rename of the stem, a doc Ennous made
 /// — passes through untouched.
 pub(crate) fn preserve_doc_extensions(
     new_indexes: &mut HashMap<String, HashMap<String, String>>,
@@ -67,8 +67,8 @@ pub(crate) fn collect_expected(
                 let Some(id) = node.file_id.as_ref() else { continue };
                 let (base, ext) = match node.node_type.as_str() {
                     "document" => (sanitize_segment(&node.name), ".md"),
-                    "notebook" => (sanitize_segment(&node.name), ".hushnote"),
-                    "stack" => (sanitize_segment(&node.name), ".hushstack"),
+                    "notebook" => (sanitize_segment(&node.name), ".ennousnote"),
+                    "stack" => (sanitize_segment(&node.name), ".ennousstack"),
                     // Image names already carry their extension (the
                     // filename IS the id).
                     _ => (sanitize_segment(&node.name), ""),
@@ -204,14 +204,14 @@ pub(crate) fn dir_segments(path: &Path) -> Vec<String> {
 }
 
 /// Recognised files under `dir` as desk-relative paths. Hidden entries
-/// and the `.hush` sidecar are skipped.
+/// and the `.ennous` sidecar are skipped.
 pub(crate) fn walk_files(root: &Path, dir: &Path, out: &mut Vec<String>) {
     let Ok(rd) = fs::read_dir(dir) else { return };
     for entry in rd.flatten() {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
         if name.starts_with('.') {
-            continue; // .hush, .hushdesk, .DS_Store, dotfiles
+            continue; // .ennous, .ennousdesk, .DS_Store, dotfiles
         }
         if path.is_dir() {
             walk_files(root, &path, out);
@@ -229,7 +229,7 @@ pub(crate) fn walk_files(root: &Path, dir: &Path, out: &mut Vec<String>) {
 /// normal on-disk state for evicted/undownloaded files on iOS, where
 /// plain `std::fs` never triggers a download. `walk_files` skips them
 /// as dotfiles, so this walk is how the reconciler learns the file
-/// exists at all. Dot-directories (`.hush`) are skipped, and a
+/// exists at all. Dot-directories (`.ennous`) are skipped, and a
 /// placeholder whose logical name is itself a dotfile is ignored.
 pub(crate) fn walk_placeholders(root: &Path, dir: &Path, out: &mut Vec<String>) {
     let Ok(rd) = fs::read_dir(dir) else { return };

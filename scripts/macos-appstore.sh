@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 #
-# Build Hush for the Mac App Store: a sandboxed, App Store–signed .app
+# Build Ennous for the Mac App Store: a sandboxed, App Store–signed .app
 # wrapped in a signed installer package, ready to upload.
 #
-#   HUSH_TEAM_ID=ABCDE12345 \
-#   HUSH_APP_SIGN_IDENTITY="Apple Distribution: Your Name (ABCDE12345)" \
-#   HUSH_INSTALLER_SIGN_IDENTITY="3rd Party Mac Developer Installer: Your Name (ABCDE12345)" \
-#   HUSH_PROVISION_PROFILE=~/Downloads/Hush_Mac_App_Store.provisionprofile \
+#   ENNOUS_TEAM_ID=ABCDE12345 \
+#   ENNOUS_APP_SIGN_IDENTITY="Apple Distribution: Your Name (ABCDE12345)" \
+#   ENNOUS_INSTALLER_SIGN_IDENTITY="3rd Party Mac Developer Installer: Your Name (ABCDE12345)" \
+#   ENNOUS_PROVISION_PROFILE=~/Downloads/Ennous_Mac_App_Store.provisionprofile \
 #   npm run build:macos:appstore
 #
 # Optional:
-#   HUSH_BUILD_NUMBER=42   CFBundleVersion for this upload. App Store
+#   ENNOUS_BUILD_NUMBER=42   CFBundleVersion for this upload. App Store
 #                          Connect refuses a build number it has seen
 #                          for the same version; defaults to the version.
-#   HUSH_APPSTORE_TARGET   Rust target. Default universal-apple-darwin
+#   ENNOUS_APPSTORE_TARGET   Rust target. Default universal-apple-darwin
 #                          (Apple silicon + Intel); aarch64-apple-darwin
 #                          for Apple silicon only.
 #
@@ -37,18 +37,18 @@ cd "$ROOT"
 
 fail() { echo "✗ $*" >&2; exit 1; }
 
-: "${HUSH_TEAM_ID:?Set HUSH_TEAM_ID to your Apple Developer team ID}"
-: "${HUSH_APP_SIGN_IDENTITY:?Set HUSH_APP_SIGN_IDENTITY to your Apple Distribution (or 3rd Party Mac Developer Application) identity}"
-: "${HUSH_INSTALLER_SIGN_IDENTITY:?Set HUSH_INSTALLER_SIGN_IDENTITY to your Mac Installer Distribution (3rd Party Mac Developer Installer) identity}"
-: "${HUSH_PROVISION_PROFILE:?Set HUSH_PROVISION_PROFILE to the Mac App Store provisioning profile for this bundle id}"
-[[ -f "$HUSH_PROVISION_PROFILE" ]] || fail "No provisioning profile at $HUSH_PROVISION_PROFILE"
+: "${ENNOUS_TEAM_ID:?Set ENNOUS_TEAM_ID to your Apple Developer team ID}"
+: "${ENNOUS_APP_SIGN_IDENTITY:?Set ENNOUS_APP_SIGN_IDENTITY to your Apple Distribution (or 3rd Party Mac Developer Application) identity}"
+: "${ENNOUS_INSTALLER_SIGN_IDENTITY:?Set ENNOUS_INSTALLER_SIGN_IDENTITY to your Mac Installer Distribution (3rd Party Mac Developer Installer) identity}"
+: "${ENNOUS_PROVISION_PROFILE:?Set ENNOUS_PROVISION_PROFILE to the Mac App Store provisioning profile for this bundle id}"
+[[ -f "$ENNOUS_PROVISION_PROFILE" ]] || fail "No provisioning profile at $ENNOUS_PROVISION_PROFILE"
 [[ "$(uname -s)" == "Darwin" ]] || fail "Mac App Store builds need a Mac."
 
-TARGET="${HUSH_APPSTORE_TARGET:-universal-apple-darwin}"
+TARGET="${ENNOUS_APPSTORE_TARGET:-universal-apple-darwin}"
 BUNDLE_ID="$(node -p "require('./src-tauri/tauri.conf.json').identifier")"
 VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
 PRODUCT="$(node -p "require('./src-tauri/tauri.conf.json').productName")"
-BUILD_NUMBER="${HUSH_BUILD_NUMBER:-$VERSION}"
+BUILD_NUMBER="${ENNOUS_BUILD_NUMBER:-$VERSION}"
 MIN_XCODE=26
 
 # 1. Toolchain. The Rust linker links against whatever SDK xcrun picks,
@@ -79,15 +79,15 @@ done
 OUT="$ROOT/src-tauri/target/appstore"
 mkdir -p "$OUT"
 ENTITLEMENTS="$OUT/Entitlements.plist"
-sed -e "s/__TEAM_ID__/$HUSH_TEAM_ID/g" -e "s/__BUNDLE_ID__/$BUNDLE_ID/g" \
+sed -e "s/__TEAM_ID__/$ENNOUS_TEAM_ID/g" -e "s/__BUNDLE_ID__/$BUNDLE_ID/g" \
   src-tauri/appstore/Entitlements.plist > "$ENTITLEMENTS"
 plutil -lint "$ENTITLEMENTS" >/dev/null || fail "The generated entitlements don't parse: $ENTITLEMENTS"
 
-PROFILE="$(cd "$(dirname "$HUSH_PROVISION_PROFILE")" && pwd)/$(basename "$HUSH_PROVISION_PROFILE")"
+PROFILE="$(cd "$(dirname "$ENNOUS_PROVISION_PROFILE")" && pwd)/$(basename "$ENNOUS_PROVISION_PROFILE")"
 security cms -D -i "$PROFILE" > "$OUT/profile.plist" 2>/dev/null || fail "Can't read the provisioning profile $PROFILE."
 PROFILE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$OUT/profile.plist" 2>/dev/null || true)"
-if [[ -n "$PROFILE_APP_ID" && "$PROFILE_APP_ID" != "$HUSH_TEAM_ID.$BUNDLE_ID" ]]; then
-  fail "The provisioning profile is for $PROFILE_APP_ID, not $HUSH_TEAM_ID.$BUNDLE_ID."
+if [[ -n "$PROFILE_APP_ID" && "$PROFILE_APP_ID" != "$ENNOUS_TEAM_ID.$BUNDLE_ID" ]]; then
+  fail "The provisioning profile is for $PROFILE_APP_ID, not $ENNOUS_TEAM_ID.$BUNDLE_ID."
 fi
 
 OVERLAY="$OUT/tauri.appstore.signing.json"
@@ -100,7 +100,7 @@ node -e '
     files: { "embedded.provisionprofile": profile },
   } } };
   require("fs").writeFileSync(out, JSON.stringify(conf, null, 2));
-' "$HUSH_APP_SIGN_IDENTITY" "$ENTITLEMENTS" "$PROFILE" "$BUILD_NUMBER" "$OVERLAY"
+' "$ENNOUS_APP_SIGN_IDENTITY" "$ENTITLEMENTS" "$PROFILE" "$BUILD_NUMBER" "$OVERLAY"
 
 # 3. Build. App Store builds aren't notarized (Apple signs them on
 #    upload), so keep Tauri's notarization credentials out of this run.
@@ -139,7 +139,7 @@ echo "  signature, sandbox, profile, manifests, Info.plist and SDK all check out
 # 5. The installer package App Store Connect takes.
 PKG="$OUT/$PRODUCT-$VERSION-$BUILD_NUMBER.pkg"
 echo "▸ Building the installer package…"
-xcrun productbuild --sign "$HUSH_INSTALLER_SIGN_IDENTITY" --component "$APP" /Applications "$PKG"
+xcrun productbuild --sign "$ENNOUS_INSTALLER_SIGN_IDENTITY" --component "$APP" /Applications "$PKG"
 echo "✓ $PKG"
 echo
 echo "Upload it with the Transporter app, or:"

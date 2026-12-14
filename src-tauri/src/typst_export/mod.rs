@@ -254,7 +254,7 @@ fn dump_failing_source(source: &str) -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    path.push(format!("hush-typst-failed-{}.typ", stamp));
+    path.push(format!("ennous-typst-failed-{}.typ", stamp));
     match std::fs::write(&path, source) {
         Ok(()) => format!("\n  source: {}", path.display()),
         Err(_) => String::new(),

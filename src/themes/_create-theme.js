@@ -3,7 +3,7 @@
  *
  * Wraps the surface colors (background, foreground, caret, selection,
  * lineHighlight, gutter*) into an `EditorView.theme()` and pairs it with
- * a `HighlightStyle` for the (Hush-curated) syntax tags.
+ * a `HighlightStyle` for the (Ennous-curated) syntax tags.
  */
 import { EditorView } from "@codemirror/view";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";

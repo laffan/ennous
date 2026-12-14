@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Hush's privacy manifest, one file for both stores.
+  Ennous's privacy manifest, one file for both stores.
     macOS: bundled into Contents/Resources by tauri.appstore.conf.json.
     iOS:   copied into the generated Xcode project by
            scripts/ios-apply-settings.mjs (part of `npm run ios:init`).

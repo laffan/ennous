@@ -35,13 +35,13 @@ async function buildLabel() {
 export function renderCreditsTab() {
   return `
     <div class="settings-section credits-about">
-      <h2>Hush</h2>
+      <h2>Ennous</h2>
       <p class="credits-version" id="credits-version" role="button" tabindex="0">Version…</p>
       <p class="settings-help" id="credits-debug-note" hidden></p>
     </div>
     <div class="settings-section">
       <h2>Acknowledgements</h2>
-      <p class="settings-help">Hush is built with the fonts, data and open-source libraries below. Open an entry for its license.</p>
+      <p class="settings-help">Ennous is built with the fonts, data and open-source libraries below. Open an entry for its license.</p>
       <input type="search" class="settings-input credits-filter" id="credits-filter" placeholder="Filter by name or license…" autocomplete="off" spellcheck="false" />
       <div id="credits-list" class="credits-list"><p class="settings-help">Loading…</p></div>
     </div>

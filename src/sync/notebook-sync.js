@@ -1,7 +1,7 @@
 /**
- * Notebook sync serialization — pack/unpack .hushnote zip files.
+ * Notebook sync serialization — pack/unpack .ennousnote zip files.
  *
- * .hushnote is a ZIP archive containing:
+ * .ennousnote is a ZIP archive containing:
  *   data.json   — the notebook envelope, with image dataUrls in shapes
  *                 replaced by relative paths ("images/img_N.png") into
  *                 the zip
@@ -12,7 +12,7 @@
  *
  * **The envelope passes through whole.** The only thing this codec knows
  * about the notebook format is `shapes[].dataUrl`; every other field is
- * carried across untouched, exactly as the Rust twin (`hushnote.rs`)
+ * carried across untouched, exactly as the Rust twin (`ennousnote.rs`)
  * does. That is not a nicety — it's the invariant this file exists to
  * hold. It has been broken twice: the first version packed only
  * `shapes`, so layers and flowEdges vanished on every sync and
@@ -38,23 +38,23 @@ function guessExtension(dataUrl) {
 
 /** Normalize parsed content to an envelope object, keeping every field
  *  the input carried. `format` / `version` / `shapes` are written first
- *  so the serialized form still opens with `{"format":"hushnote"` — the
- *  prefix Rust's `hushnote::pack` fast-path sniffs for. */
+ *  so the serialized form still opens with `{"format":"ennousnote"` — the
+ *  prefix Rust's `ennousnote::pack` fast-path sniffs for. */
 function toEnvelope(parsed) {
   if (Array.isArray(parsed)) {
     // Legacy bare Shape[] — no other fields existed.
-    return { format: "hushnote", version: 1, shapes: parsed };
+    return { format: "ennousnote", version: 1, shapes: parsed };
   }
   if (parsed && typeof parsed === "object") {
     const { format, version, shapes, ...rest } = parsed;
     return {
-      format: "hushnote",
+      format: "ennousnote",
       version: 1,
       shapes: Array.isArray(shapes) ? shapes : [],
       ...rest,
     };
   }
-  return { format: "hushnote", version: 1, shapes: [] };
+  return { format: "ennousnote", version: 1, shapes: [] };
 }
 
 /** Parse on-disk / in-memory content into an envelope. Malformed input
@@ -71,7 +71,7 @@ function parseEnvelope(jsonContent) {
 }
 
 /**
- * Pack a notebook's internal JSON content into a .hushnote zip (Uint8Array).
+ * Pack a notebook's internal JSON content into a .ennousnote zip (Uint8Array).
  * Accepts either the envelope format produced by `encodeNotebookContent` or
  * the legacy bare `Shape[]` array. Always emits the envelope inside the zip.
  * @param {string} jsonContent
@@ -101,10 +101,10 @@ export async function packNotebook(jsonContent) {
 }
 
 /**
- * Unpack a .hushnote zip into the internal JSON envelope string.
+ * Unpack a .ennousnote zip into the internal JSON envelope string.
  * Re-inlines images from images/ as base64 dataUrls; returns a string the
  * editor's `decodeNotebookContent` can read directly. Tolerates the
- * legacy bare-array form for back-compat with old `.hushnote` files.
+ * legacy bare-array form for back-compat with old `.ennousnote` files.
  * @param {ArrayBuffer|Uint8Array} zipData
  * @returns {Promise<string>}
  */

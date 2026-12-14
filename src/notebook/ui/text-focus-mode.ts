@@ -15,7 +15,7 @@
 // shelf), and the first pointer movement takes it away again. The file
 // sidebar fades through the app's own `typing-fade` (sidebar/sidebar.js).
 //
-// Focus mode is the app's, read through `window.__hushState__`, so the
+// Focus mode is the app's, read through `window.__ennousState__`, so the
 // same ⌘S turns it on for a Doc and a notebook.
 
 import type { DrawingState } from "../state";
@@ -23,7 +23,7 @@ import type { DrawingState } from "../state";
 const OPENERS = /["')\]}*_`=~]/;
 
 function appFocusMode(): boolean {
-  const s = (window as unknown as { __hushState__?: { focusMode?: boolean } }).__hushState__;
+  const s = (window as unknown as { __ennousState__?: { focusMode?: boolean } }).__ennousState__;
   return !!s?.focusMode;
 }
 

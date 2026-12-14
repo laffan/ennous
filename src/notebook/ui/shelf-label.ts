@@ -39,10 +39,10 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function getHushFlagColors(): Record<string, string> {
+export function getEnnousFlagColors(): Record<string, string> {
   const appState = (window as unknown as {
-    __hushState__?: { settings?: { flagColors?: Record<string, string> } };
-  }).__hushState__;
+    __ennousState__?: { settings?: { flagColors?: Record<string, string> } };
+  }).__ennousState__;
   return appState?.settings?.flagColors || {};
 }
 
@@ -52,8 +52,8 @@ export function getHushFlagColors(): Record<string, string> {
 export function getDesktopSearchText(key: string | undefined): string {
   if (!key) return "";
   const provider = (window as unknown as {
-    __hushDesktopSearchText?: (key: string) => string;
-  }).__hushDesktopSearchText;
+    __ennousDesktopSearchText?: (key: string) => string;
+  }).__ennousDesktopSearchText;
   try { return provider ? provider(key) || "" : ""; } catch { return ""; }
 }
 
@@ -62,16 +62,16 @@ export function getDesktopSearchText(key: string | undefined): string {
  *  file thumbnails (sticky-notes.js publishes the hook). */
 export function getDesktopStickies(): { id: string; text: string }[] {
   const provider = (window as unknown as {
-    __hushDesktopStickies?: () => { id: string; text: string }[];
-  }).__hushDesktopStickies;
+    __ennousDesktopStickies?: () => { id: string; text: string }[];
+  }).__ennousDesktopStickies;
   try { return provider ? provider() || [] : []; } catch { return []; }
 }
 
 /** Raise + centre a desktop-pinned sticky (shelf row click). */
 export function revealDesktopSticky(id: string): void {
   const fn = (window as unknown as {
-    __hushRevealDesktopSticky?: (id: string) => void;
-  }).__hushRevealDesktopSticky;
+    __ennousRevealDesktopSticky?: (id: string) => void;
+  }).__ennousRevealDesktopSticky;
   try { fn?.(id); } catch { /* the sticky went away — nothing to reveal */ }
 }
 

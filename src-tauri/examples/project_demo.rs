@@ -1,11 +1,11 @@
 // Verifies the export pipeline copes with the project-view shape of
 // the editor buffer: several docs concatenated with the
-// `---hush-separator---` marker. The modal pre-strips those markers
+// `---ennous-separator---` marker. The modal pre-strips those markers
 // to blank lines, and the markdown converter has a belt-and-braces
 // pass that drops any that sneak through — both should leave the
 // joined stream reading as one continuous document.
 
-use hush_lib::typst_export::{render_pdf, ExportRequest};
+use ennous_lib::typst_export::{render_pdf, ExportRequest};
 
 fn main() {
     // Two child docs, each with their own opening heading. After the
@@ -19,7 +19,7 @@ inside a project each file owns its slice of the outline.
 
 A second paragraph for body weight.
 
----hush-separator---
+---ennous-separator---
 
 # Chapter two
 
@@ -35,9 +35,9 @@ A `==FLAG==` inline that the strip pass should remove.
 ";
 
     // Match the path the sidebar takes when it exports a project: it
-    // replaces `\\n---hush-separator---\\n` with `\\n\\n` before
+    // replaces `\\n---ennous-separator---\\n` with `\\n\\n` before
     // handing the content to the modal.
-    let cleaned = joined.replace("\n---hush-separator---\n", "\n\n");
+    let cleaned = joined.replace("\n---ennous-separator---\n", "\n\n");
 
     let req = ExportRequest {
         markdown: cleaned,

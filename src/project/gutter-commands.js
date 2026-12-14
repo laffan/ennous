@@ -3,7 +3,7 @@
  *
  * A gutter belongs to a single doc (viewing that doc shows doc + gutter; the
  * project's combined view shows none). The doc + its gutter are packaged
- * inside a project so they travel together as a .hushproject, and the gutter
+ * inside a project so they travel together as a .ennousproject, and the gutter
  * notebook is named `<docName>-gutter` (shown as just "gutter" beneath its doc)
  * so two docs' gutters never collide and the pairing is derivable from names.
  *

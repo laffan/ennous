@@ -5,7 +5,7 @@
  *
  * Opened from a project's row menu ("Open Book View") and the command
  * palette. It takes over the window as the Project Overview does:
- * `body.book-view-active` hides what is underneath, `__hushBookViewId`
+ * `body.book-view-active` hides what is underneath, `__ennousBookViewId`
  * makes it a pane context of its own (`bk:<projectId>`), and
  * `book-view-opened` / `-closed` tell the pane manager. Unlike the
  * Overview it stays put when the files panel opens: the panel slides
@@ -120,7 +120,7 @@ export async function openBookView(appState, projectId, opts = {}) {
 
   bookId = projectId;
   deskAtOpen = state.settings?.activeDeskId || null;
-  window.__hushBookViewId = projectId;
+  window.__ennousBookViewId = projectId;
   document.body.classList.add("book-view-active");
   style = readBookStyle(state.settings, projectId);
   const els = buildHost(project);
@@ -208,7 +208,7 @@ export async function closeBookView(opts = {}) {
   bookId = null;
   reader = null;
   host = null;
-  window.__hushBookViewId = null;
+  window.__ennousBookViewId = null;
   document.body.classList.remove("book-view-active");
   resizeObs?.disconnect();
   resizeObs = null;
@@ -236,10 +236,10 @@ async function backToWriting(place) {
 }
 
 /** What Zen Focus opens on while the book is up (reader.zenSource), or
- *  null. Reached through `window.__hushBookZen` so the editor's Zen
+ *  null. Reached through `window.__ennousBookZen` so the editor's Zen
  *  module needn't import the book. */
 export const bookZenSource = () => (bookId && reader ? reader.zenSource() : null);
-if (typeof window !== "undefined") window.__hushBookZen = bookZenSource;
+if (typeof window !== "undefined") window.__ennousBookZen = bookZenSource;
 
 /** Write the book's unsaved words now (the background flush). */
 export const flushBookView = () => reader?.flush() || Promise.resolve();

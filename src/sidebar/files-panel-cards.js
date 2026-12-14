@@ -97,7 +97,7 @@ function augmentNode(state, node) {
 // were opened is remembered per device, and kept out of the persisted
 // folder state so a row that gains its first card starts folded too.
 
-const OPEN_KEY = "hush-card-rows-open";
+const OPEN_KEY = "ennous-card-rows-open";
 let openParents = loadOpen();
 /** Rows holding cards in the last render. */
 let cardParents = new Set();

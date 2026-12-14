@@ -675,7 +675,7 @@ export class FlowchartLayer<S extends FlowNode> {
 
   /** Override the arrow metrics at runtime — stroke width, arrowhead
    *  size (both canvas units) and line cap. Hosts that render at a
-   *  different visual weight than the default (Hush's Desktop
+   *  different visual weight than the default (Ennous's Desktop
    *  document-order chain) set these per frame alongside the colour.
    *  A butt cap matters once the stroke is thick and translucent: a
    *  round cap laps over the arrowhead it terminates against, and the

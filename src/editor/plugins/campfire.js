@@ -93,7 +93,7 @@ class CampfireView {
   /** A surface inside a card is part of what the doc around it shows;
    *  only the doc's own text is masked. */
   get eligible() {
-    return !this.view.dom.closest(".hush-card");
+    return !this.view.dom.closest(".ennous-card");
   }
 
   measure() {

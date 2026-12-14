@@ -220,7 +220,7 @@ fn a_stale_save_cannot_retire_a_desk_it_never_saw() {
     store.save_forest(&[desk("personal", "Personal", vec![])]).unwrap();
 
     assert!(
-        dir.path().join("desks/school/.hush/tree.json").exists(),
+        dir.path().join("desks/school/.ennous/tree.json").exists(),
         "School's folder must survive a save that merely omits it"
     );
     let forest = store.load_forest().unwrap();
@@ -246,8 +246,8 @@ fn a_save_recovers_content_stranded_in_a_retired_desk() {
 
     // The desk holding the bytes is deleted; School's tree still lists them.
     store.retire_desk("personal").unwrap();
-    fs::create_dir_all(dir.path().join("desks/school/.hush")).unwrap();
-    fs::write(dir.path().join("desks/school/.hush/tree.json"), "{}").unwrap();
+    fs::create_dir_all(dir.path().join("desks/school/.ennous")).unwrap();
+    fs::write(dir.path().join("desks/school/.ennous/tree.json"), "{}").unwrap();
     store.save_forest(&[desk("school", "School", vec![essays()])]).unwrap();
 
     assert_eq!(
@@ -270,10 +270,10 @@ fn repair_restores_files_from_a_retired_desk() {
     // Stage a copy of the bytes as a retired desk, then delete the live
     // file — the state an install is left in after the bad delete.
     let retired = dir.path().join("desks/.deleted/personal-1");
-    fs::create_dir_all(retired.join(".hush")).unwrap();
+    fs::create_dir_all(retired.join(".ennous")).unwrap();
     fs::write(retired.join("Cities.md"), "cities essay").unwrap();
     fs::write(
-        retired.join(".hush/index.json"),
+        retired.join(".ennous/index.json"),
         r#"{"files":{"f-cities":"Cities.md"}}"#,
     )
     .unwrap();
@@ -346,7 +346,7 @@ fn a_forest_that_omits_a_desk_cannot_split_a_file_across_two() {
     // School's folder survives — a save that merely omits a desk is not a
     // deletion — but its index was never rewritten, so it still claims the
     // essay it no longer holds.
-    assert!(school_root.join(".hush/tree.json").exists(), "School must survive");
+    assert!(school_root.join(".ennous/tree.json").exists(), "School must survive");
     assert!(store.load_index(&school_id).contains_key(&f_cities));
 
     // Step 3: the file provider puts the file back in School's folder.

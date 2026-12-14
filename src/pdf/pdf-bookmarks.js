@@ -19,7 +19,7 @@
  *
  * The popups themselves, the palette and the stamp are the shared
  * bookmark UI (`ui/bookmark-ui.js`) that notebooks use too.
- *  - `hush-pdf://<fileId>/<bookmarkId>` links: building them for the
+ *  - `ennous-pdf://<fileId>/<bookmarkId>` links: building them for the
  *    cmd-drag-into-doc/notebook gesture, and resolving them back into
  *    "open that PDF at that bookmark" on click.
  */
@@ -96,25 +96,25 @@ export function initPdfBookmarks(state) {
     .catch(() => { /* touch-mode pills unavailable — the real key still works */ });
   // Notebook text shapes route url-link clicks through a window hook
   // (the canvas module deliberately doesn't import app modules — same
-  // pattern as __hushOpenWikilink).
-  window.__hushOpenPdfBookmark = (url) => { openPdfBookmarkUrl(url); };
+  // pattern as __ennousOpenWikilink).
+  window.__ennousOpenPdfBookmark = (url) => { openPdfBookmarkUrl(url); };
   state.on("pdf-bookmarks-changed", onBookmarksChanged);
-  // A Doc's `hush-pdf://` links draw the bookmark's ribbon in its colour.
+  // A Doc's `ennous-pdf://` links draw the bookmark's ribbon in its colour.
   setPdfBookmarkLookup(getPdfBookmarks);
   state.on("pdf-bookmarks-changed", pdfBookmarksChanged);
 }
 
-// ===== hush-pdf:// links =====
+// ===== ennous-pdf:// links =====
 
 /** Links carry the page as a `?p=` fallback so they still land right
  *  even if the bookmark is later deleted (or the registry isn't loaded
  *  when the click fires). A live bookmark's current page wins. */
 export function bookmarkUrl(fileId, bm) {
-  return `hush-pdf://${fileId}/${bm.id}?p=${bm.page}`;
+  return `ennous-pdf://${fileId}/${bm.id}?p=${bm.page}`;
 }
 
 export function parseBookmarkUrl(url) {
-  const m = /^hush-pdf:\/\/([^/]+)\/([^/?#\s]+?)(?:\?p=(\d+))?$/.exec((url || "").trim());
+  const m = /^ennous-pdf:\/\/([^/]+)\/([^/?#\s]+?)(?:\?p=(\d+))?$/.exec((url || "").trim());
   return m ? { fileId: m[1], bookmarkId: m[2], page: m[3] ? parseInt(m[3], 10) : 0 } : null;
 }
 

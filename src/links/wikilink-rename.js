@@ -11,7 +11,7 @@
  * run here, over `state.files`, which only worked because that cache held
  * every file's content — and holding it is what made boot read the whole
  * library. Notebooks no longer carry content in the listing, so the scan
- * moved to the side that can read a `.hushnote`'s `data.json` without
+ * moved to the side that can read a `.ennousnote`'s `data.json` without
  * inflating its images. What stays here is the in-memory half: patch the
  * cached document bodies so the sidebar's tab and heading rows don't go
  * stale, and refresh whichever surface the user is looking at.
@@ -29,7 +29,8 @@ async function tauriInvoke(cmd, args) {
   return invoke(cmd, args);
 }
 
-const NOTEBOOK_ENVELOPE_RE = /^\s*\{[^]*"format"\s*:\s*"hushnote"/;
+// "hushnote": notebooks saved before the rename to Ennous.
+const NOTEBOOK_ENVELOPE_RE = /^\s*\{[^]*"format"\s*:\s*"(?:ennous|hush)note"/;
 
 function isNotebookContent(content) {
   if (!content || typeof content !== "string") return false;

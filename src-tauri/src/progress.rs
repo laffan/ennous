@@ -38,7 +38,7 @@ use std::fs;
 use std::path::PathBuf;
 
 /// The separator `project-view.js` joins a project's documents with.
-const SEPARATOR: &str = "\n---hush-separator---\n";
+const SEPARATOR: &str = "\n---ennous-separator---\n";
 
 /// How far back to look for a snapshot that holds a document before
 /// settling on what is already known (each try may read a file).
@@ -377,7 +377,7 @@ mod tests {
     /// written alone each count once.
     #[test]
     fn own_and_project_snapshots_merge_into_one_timeline() {
-        let dir = std::env::temp_dir().join(format!("hush-progress-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ennous-progress-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let unplaced = dir.join("desks").join(".versions-unplaced");
         let day = 86_400_000i64;

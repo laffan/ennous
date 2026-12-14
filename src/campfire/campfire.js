@@ -5,7 +5,7 @@
  *
  * The options go on the root as CSS properties (styles/campfire.css
  * reads them) and `body.campfire-on` switches the mask on. If the caret
- * stops being one Hush draws — a style with the system caret — the
+ * stops being one Ennous draws — a style with the system caret — the
  * campfire goes out, since there is no glow left to see by.
  *
  * Lighting it and putting it out fade over 300 ms (`--cf-in` on the

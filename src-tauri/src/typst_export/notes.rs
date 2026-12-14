@@ -2,7 +2,7 @@
 Footnote-sentinel expansion — the final pass of the markdown → Typst
 pipeline.
 
-`preprocess.rs` collapses Hush's footnotes (`[^id]` + `[^id]:`) into a
+`preprocess.rs` collapses Ennous's footnotes (`[^id]` + `[^id]:`) into a
 sentinel-wrapped body so the definition text survives pulldown and the
 markup-escape pass untouched. After `markdown::to_typst` has converted
 everything else, this swaps each sentinel for a real Typst `#footnote[…]`

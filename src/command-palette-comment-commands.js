@@ -6,7 +6,7 @@
  * "Remove all Comments" strips the comment syntax (`{>…<id}` anchors and
  * `[>id]:` definitions) that documents pulled from Google Docs carry. The
  * Google Docs link itself was removed; the comments it brought in stay
- * readable and resolvable in Hush.
+ * readable and resolvable in Ennous.
  */
 
 export function buildCommentCommands({ icons }) {

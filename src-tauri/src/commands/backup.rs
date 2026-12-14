@@ -1,6 +1,6 @@
 /* commands/backup.rs
  *
- * Bundles the user's Hush data directory into a single .zip and writes
+ * Bundles the user's Ennous data directory into a single .zip and writes
  * it to a caller-supplied path. The frontend collects the destination
  * via tauri-plugin-dialog and calls this command from the
  * "Backup App Data" command palette entry.
@@ -66,16 +66,16 @@ fn collect_files(root: &Path) -> std::io::Result<Vec<(PathBuf, String)>> {
                     continue;
                 }
                 // Desk-folder era: per-desk version history lives under
-                // .hush/versions/, unplaced history under
+                // .ennous/versions/, unplaced history under
                 // .versions-unplaced/, and retired desks under .deleted/.
                 // All are excluded so the archive stays authored content.
                 if p.is_dir() {
-                    let parent_is_hush = p
+                    let parent_is_ennous = p
                         .parent()
                         .and_then(|d| d.file_name())
                         .and_then(|n| n.to_str())
-                        == Some(".hush");
-                    if (name == "versions" && parent_is_hush)
+                        == Some(".ennous");
+                    if (name == "versions" && parent_is_ennous)
                         || name == ".versions-unplaced"
                         || name == ".deleted"
                     {
@@ -99,7 +99,7 @@ fn collect_files(root: &Path) -> std::io::Result<Vec<(PathBuf, String)>> {
 pub async fn backup_app_data(app: AppHandle, destination: String) -> Result<BackupResult, String> {
     let data_dir = crate::get_data_dir();
     if !data_dir.exists() {
-        return Err("Hush data directory does not exist".to_string());
+        return Err("Ennous data directory does not exist".to_string());
     }
 
     let dest_path = PathBuf::from(&destination);

@@ -13,7 +13,7 @@
 // Unknown fields are preserved on round-trip but not relied on.
 //
 // `bounds` is for readers that can't measure a shape themselves — Woods
-// Whisper places a card by its centre (graph-pasteboard.ts). Hush's own
+// Whisper places a card by its centre (graph-pasteboard.ts). Ennous's own
 // paste ignores it.
 
 import type { Shape, Point, Bounds } from "./types";

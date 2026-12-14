@@ -258,7 +258,7 @@ export function buildFoldingExtension() {
     },
     placeholderDOM: (view, onclick, prepared) => {
       const el = document.createElement("span");
-      el.className = "hush-fold-pill";
+      el.className = "ennous-fold-pill";
       const n = prepared?.count ?? 1;
       const unit = prepared?.unit || "line";
       const label = `▸ ${n} ${unit}${n === 1 ? "" : "s"}`;

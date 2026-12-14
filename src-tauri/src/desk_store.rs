@@ -7,14 +7,14 @@
 //! ├── order.json                  desk ordering + transient stragglers
 //! ├── .staging/<fileId>           files created before they have a tree position
 //! └── <deskId>/
-//!     ├── .hushdesk               desk identity { id, name, createdAt }
-//!     ├── .hush/
+//!     ├── .ennousdesk               desk identity { id, name, createdAt }
+//!     ├── .ennous/
 //!     │   ├── index.json          fileId ↔ relative path
 //!     │   ├── tree.json           the desk's TreeNode (structure + decoration)
 //!     │   └── orphans/            files whose tree node vanished without a delete
 //!     ├── Inbox/…  Trash/…  Images/…
 //!     ├── <Project>/<Doc>.md
-//!     ├── <Doc>.md  <Notebook>.hushnote  <Stack>.hushstack
+//!     ├── <Doc>.md  <Notebook>.ennousnote  <Stack>.ennousstack
 //! ```
 //!
 //! The tree (`tree.json`) is authoritative for structure and ordering in
@@ -30,7 +30,7 @@
 use crate::atomic::{write_atomic, write_atomic_str};
 use crate::desk_identity::{undelivered_or, OrderFile};
 use crate::desk_paths::collect_expected;
-use crate::hushnote;
+use crate::ennousnote;
 use crate::TreeNode;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -61,16 +61,16 @@ impl DeskStore {
     pub(crate) fn desk_dir(&self, desk_id: &str) -> PathBuf {
         // Local desks resolve through roots.json — the single seam that
         // makes an external folder behave exactly like an internal desk.
-        if let Some(root) = crate::desk_roots::root_for(&self.desks_dir, desk_id) {
-            return root;
-        }
-        self.desks_dir.join(desk_id)
+        let dir = crate::desk_roots::root_for(&self.desks_dir, desk_id)
+            .unwrap_or_else(|| self.desks_dir.join(desk_id));
+        crate::legacy::migrate_desk_folder(&dir);
+        dir
     }
     pub(crate) fn index_path(&self, desk_id: &str) -> PathBuf {
-        self.desk_dir(desk_id).join(".hush").join("index.json")
+        self.desk_dir(desk_id).join(".ennous").join("index.json")
     }
     pub(crate) fn tree_path(&self, desk_id: &str) -> PathBuf {
-        self.desk_dir(desk_id).join(".hush").join("tree.json")
+        self.desk_dir(desk_id).join(".ennous").join("tree.json")
     }
     pub(crate) fn order_path(&self) -> PathBuf {
         self.desks_dir.join("order.json")
@@ -147,7 +147,7 @@ impl DeskStore {
             fs::create_dir_all(parent)?;
         }
         let payload = serde_json::json!({
-            "format": "hush-index", "version": 1, "files": files,
+            "format": "ennous-index", "version": 1, "files": files,
         });
         write_atomic_str(&path, &serde_json::to_string_pretty(&payload)?)?;
         Ok(())
@@ -188,7 +188,7 @@ impl DeskStore {
     // desk's registered id and the id its folder carries have to be
     // reconciled, and that repair belongs beside the rules it enforces.
 
-    /// Persist the full forest: per-desk tree.json + .hushdesk + path
+    /// Persist the full forest: per-desk tree.json + .ennousdesk + path
     /// reconciliation, order.json with stragglers, and retirement of desk
     /// folders whose desk node vanished (moved to `.deleted/`, never wiped).
     ///
@@ -309,7 +309,7 @@ impl DeskStore {
                 continue;
             }
             let res = (|| -> Result<(), BoxError> {
-                fs::create_dir_all(self.desk_dir(&desk.id).join(".hush"))?;
+                fs::create_dir_all(self.desk_dir(&desk.id).join(".ennous"))?;
                 for dir in expected_dirs.get(&desk.id).into_iter().flatten() {
                     fs::create_dir_all(self.desk_dir(&desk.id).join(dir))?;
                 }
@@ -340,7 +340,7 @@ impl DeskStore {
         }
 
         // Orphans: indexed files whose node vanished without a delete.
-        // Park them under .hush/orphans/ so nothing is silently lost and
+        // Park them under .ennous/orphans/ so nothing is silently lost and
         // the namespace stays clean for future same-name files. Local
         // desks are exempt: their folder belongs to the user and the
         // disk-wins reconciler owns its file lifecycle — a file the tree
@@ -373,7 +373,7 @@ impl DeskStore {
             }
             let src = self.abs_path(desk_id, rel);
             if src.exists() {
-                let orphan_dir = self.desk_dir(desk_id).join(".hush").join("orphans");
+                let orphan_dir = self.desk_dir(desk_id).join(".ennous").join("orphans");
                 if fs::create_dir_all(&orphan_dir).is_err() {
                     continue;
                 }
@@ -403,7 +403,7 @@ impl DeskStore {
                 // Our own write — so the next reconcile doesn't mistake
                 // it for the far device restructuring the desk.
                 crate::desk_identity::note_tree_seen(&self.desk_dir(&desk.id), &desk.id, &raw);
-                let meta_path = self.desk_dir(&desk.id).join(".hushdesk");
+                let meta_path = self.desk_dir(&desk.id).join(".ennousdesk");
                 // Start from the existing file so createdAt and any fields
                 // other writers own (the per-desk "meta" object — style,
                 // last file, stickies) survive the rewrite.
@@ -411,7 +411,7 @@ impl DeskStore {
                     .ok()
                     .and_then(|s| serde_json::from_str(&s).ok());
                 let mut meta = existing.clone().unwrap_or_else(|| serde_json::json!({}));
-                meta["format"] = "hush-desk".into();
+                meta["format"] = "ennous-desk".into();
                 meta["version"] = 1.into();
                 meta["id"] = desk.id.clone().into();
                 meta["name"] = desk.name.clone().into();
@@ -432,7 +432,7 @@ impl DeskStore {
                 failed.insert(desk.id.clone());
                 continue;
             }
-            // Inside a local desk only directories Hush itself emptied
+            // Inside a local desk only directories Ennous itself emptied
             // (they used to hold indexed files) may be pruned — an empty
             // directory the user made in their own folder is theirs.
             let managed = roots.contains_key(&desk.id).then(|| {
@@ -556,8 +556,8 @@ impl DeskStore {
 
 // ===== Content IO by extension =====
 
-fn is_hushnote(path: &Path) -> bool {
-    path.extension().and_then(|e| e.to_str()) == Some("hushnote")
+fn is_ennousnote(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()) == Some("ennousnote")
 }
 
 pub(crate) fn is_image_rel(rel: &str) -> bool {
@@ -574,22 +574,22 @@ pub(crate) fn is_image_rel(rel: &str) -> bool {
 }
 
 pub fn read_content_at(path: &Path) -> Result<String, BoxError> {
-    if is_hushnote(path) {
+    if is_ennousnote(path) {
         let bytes = fs::read(path)?;
-        return hushnote::unpack(&bytes);
+        return ennousnote::unpack(&bytes);
     }
     Ok(fs::read_to_string(path)?)
 }
 
 /// Write content in its on-disk form; returns the FNV-1a hash of the
-/// bytes actually written (which differ from `content` for hushnotes),
+/// bytes actually written (which differ from `content` for ennousnotes),
 /// so callers can feed the rename-pairing cache without a re-read.
 pub fn write_content_at(path: &Path, content: &str) -> Result<String, BoxError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    if is_hushnote(path) {
-        let bytes = hushnote::pack(content)?;
+    if is_ennousnote(path) {
+        let bytes = ennousnote::pack(content)?;
         write_atomic(path, &bytes)?;
         return Ok(crate::desk_hashes::fnv1a_hex(&bytes));
     }

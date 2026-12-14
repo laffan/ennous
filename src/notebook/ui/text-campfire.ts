@@ -31,7 +31,7 @@ function campfireLit(): boolean {
 }
 
 function campfireCurrentLine(): boolean {
-  const s = (window as unknown as { __hushState__?: { settings?: { campfire?: { currentLine?: unknown } } } }).__hushState__;
+  const s = (window as unknown as { __ennousState__?: { settings?: { campfire?: { currentLine?: unknown } } } }).__ennousState__;
   const v = s?.settings?.campfire?.currentLine;
   return typeof v === "boolean" ? v : true;
 }

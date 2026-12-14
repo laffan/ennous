@@ -422,7 +422,7 @@ export async function createNotebook(state, name, parentId = null, opts = {}) {
   if (IS_TAURI) {
     try {
       const result = await tauriInvoke("create_notebook", { name: finalName, parentId: targetParent });
-      // Imported notebooks pass `initialContent` (the unpacked .hushnote
+      // Imported notebooks pass `initialContent` (the unpacked .ennousnote
       // JSON envelope). Overwrite the empty default before syncing so
       // the imported shapes are what propagate.
       let initialContent = result.file.content || "[]";

@@ -229,9 +229,9 @@ impl DeskStore {
                 // A cross-desk move carries the file's version history
                 // along so a handed-off desk stays complete.
                 if old_desk != desk_id {
-                    let old_versions = self.desk_dir(old_desk).join(".hush").join("versions").join(id);
+                    let old_versions = self.desk_dir(old_desk).join(".ennous").join("versions").join(id);
                     if old_versions.is_dir() {
-                        let new_versions = self.desk_dir(desk_id).join(".hush").join("versions").join(id);
+                        let new_versions = self.desk_dir(desk_id).join(".ennous").join("versions").join(id);
                         if let Some(parent) = new_versions.parent() {
                             let _ = fs::create_dir_all(parent);
                         }
@@ -340,7 +340,7 @@ impl DeskStore {
 
     /// Remove directories that are now empty and no longer expected.
     /// With `managed` set (local desks), only directories in that set —
-    /// ones that previously held indexed files, i.e. that Hush itself
+    /// ones that previously held indexed files, i.e. that Ennous itself
     /// emptied by moving files out — are candidates; a user's own empty
     /// directory is never touched.
     pub(crate) fn prune_empty_dirs(
@@ -355,7 +355,7 @@ impl DeskStore {
         // Deepest first so nested empties collapse upward.
         dirs.sort_by_key(|d| std::cmp::Reverse(d.components().count()));
         for rel in dirs {
-            if rel.starts_with(".hush") {
+            if rel.starts_with(".ennous") {
                 continue;
             }
             if expected.contains(&rel) {
@@ -380,7 +380,7 @@ fn collect_dirs(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) {
         let path = entry.path();
         if path.is_dir() {
             if let Ok(rel) = path.strip_prefix(root) {
-                if rel.starts_with(".hush") {
+                if rel.starts_with(".ennous") {
                     continue;
                 }
                 out.push(rel.to_path_buf());

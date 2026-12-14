@@ -11,8 +11,8 @@
  * steps: a stale bundle paired with a fresh binary is exactly the kind of
  * thing that makes a bug impossible to reproduce.
  *
- * CI is welcome to override the git fields with HUSH_GIT_BRANCH /
- * HUSH_GIT_COMMIT (detached-HEAD checkouts report no branch name).
+ * CI is welcome to override the git fields with ENNOUS_GIT_BRANCH /
+ * ENNOUS_GIT_COMMIT (detached-HEAD checkouts report no branch name).
  */
 
 import { execFileSync } from "node:child_process";
@@ -49,7 +49,7 @@ const epoch = Number.parseInt(process.env.SOURCE_DATE_EPOCH || "", 10);
 const builtAt = new Date(Number.isFinite(epoch) ? epoch * 1000 : Date.now()).toISOString();
 
 const branch =
-  process.env.HUSH_GIT_BRANCH ||
+  process.env.ENNOUS_GIT_BRANCH ||
   // A detached HEAD (what CI usually checks out) reports "HEAD"; fall
   // back to whichever ref points at this commit so the field still says
   // something useful.
@@ -60,7 +60,7 @@ const branch =
       .split("\n")[0] || "";
   })();
 
-const commit = process.env.HUSH_GIT_COMMIT || git("rev-parse", "--short", "HEAD");
+const commit = process.env.ENNOUS_GIT_COMMIT || git("rev-parse", "--short", "HEAD");
 const dirty = !!git("status", "--porcelain");
 
 const info = {
@@ -85,6 +85,6 @@ writeFileSync(
     `export const BUILD_INFO = ${JSON.stringify(info, null, 2)};\n`,
 );
 
-if (process.env.HUSH_BUILD_INFO_QUIET !== "1") {
+if (process.env.ENNOUS_BUILD_INFO_QUIET !== "1") {
   console.log(`build-info: ${info.version} ${info.branch}@${info.commit} (${info.builtAt})`);
 }

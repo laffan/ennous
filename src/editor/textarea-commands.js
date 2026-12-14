@@ -10,7 +10,7 @@
  * the result back. The commands only ever touch `view.state` and
  * `view.dispatch`, which a tiny stand-in view provides.
  *
- * The notebook bundle reaches this through `window.__hushInlineTextKey`
+ * The notebook bundle reaches this through `window.__ennousInlineTextKey`
  * (installed by `installInlineTextCommands`); its keydown handler asks it
  * first and falls back to its own ⌘B / ⌘I / ⌘= when it is missing.
  *
@@ -100,7 +100,7 @@ export function runOnTextarea(textarea, command) {
 
 /** Install the bridge the notebook's text editor calls on each keydown. */
 export function installInlineTextCommands(state) {
-  window.__hushInlineTextKey = (e, textarea) => {
+  window.__ennousInlineTextKey = (e, textarea) => {
     for (const [key, command] of Object.entries(COMMANDS)) {
       const sc = state.settings?.[key];
       if (!sc || !matchesDomEvent(e, sc)) continue;

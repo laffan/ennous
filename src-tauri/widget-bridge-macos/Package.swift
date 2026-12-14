@@ -6,21 +6,21 @@ import PackageDescription
 // swift-rs). Two C entry points, no Swift types cross the boundary, so
 // it needs no SwiftRs runtime package.
 let package = Package(
-    name: "hush-widget-bridge",
+    name: "ennous-widget-bridge",
     platforms: [
         .macOS(.v11),
     ],
     products: [
         .library(
-            name: "hush-widget-bridge",
+            name: "ennous-widget-bridge",
             type: .static,
-            targets: ["HushWidgetBridge"]
+            targets: ["EnnousWidgetBridge"]
         ),
     ],
     targets: [
         .target(
-            name: "HushWidgetBridge",
-            path: "Sources/HushWidgetBridge",
+            name: "EnnousWidgetBridge",
+            path: "Sources/EnnousWidgetBridge",
             linkerSettings: [
                 .linkedFramework("WidgetKit"),
             ]

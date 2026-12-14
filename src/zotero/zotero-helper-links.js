@@ -1,9 +1,9 @@
 /**
- * Where Hush's Zotero links open: in Zotero, or in Zotero Helper
+ * Where Ennous's Zotero links open: in Zotero, or in Zotero Helper
  * (github.com/laffan/zotero-helper) — Settings → Zotero → Open Zotero
  * links in (`zoteroLinkApp`: "zotero", the default, or "zoteroHelper").
  *
- * Hush keeps writing `zotero://` links into docs and notebooks: they are
+ * Ennous keeps writing `zotero://` links into docs and notebooks: they are
  * the user's text and Zotero's own format, and they must still work if
  * the choice changes or the file is opened elsewhere. The choice is
  * applied as a link is opened, by every place that opens one — the link
@@ -15,9 +15,9 @@
  * Zotero Helper reads Zotero's own link shapes under its own scheme —
  * zoterohelper://open-pdf/library/items/KEY?page=N&annotation=KEY and
  * zoterohelper://select/library/items/KEY — so the translation is a
- * swap of the scheme, plus `from=Hush` for its log and
- * `back=hushwriter://return`, which turns its back arrow into a way back
- * to Hush (links/zotero-helper-return.js). It finds the item in its copy
+ * swap of the scheme, plus `from=Ennous` for its log and
+ * `back=ennouswriter://return`, which turns its back arrow into a way back
+ * to Ennous (links/zotero-helper-return.js). It finds the item in its copy
  * of the library (syncing first if the item is new to it), downloads the
  * PDF if it isn't on the device, and opens it at the page, or at the
  * annotation when the link names one — in the window already showing
@@ -27,12 +27,12 @@
  */
 
 export const ZOTERO_HELPER_SCHEME = "zoterohelper";
-/** Hush's own link, which brings it forward: Zotero Helper's way back. */
-const BACK = "hushwriter://return";
+/** Ennous's own link, which brings it forward: Zotero Helper's way back. */
+const BACK = "ennouswriter://return";
 
-/** Does Hush open its Zotero links in Zotero Helper? */
+/** Does Ennous open its Zotero links in Zotero Helper? */
 export function usesZoteroHelper() {
-  const settings = typeof window !== "undefined" ? window.__hushState__?.settings : null;
+  const settings = typeof window !== "undefined" ? window.__ennousState__?.settings : null;
   return settings?.zoteroLinkApp === "zoteroHelper";
 }
 
@@ -46,7 +46,7 @@ export function zoteroAppName() {
 export function externalZoteroUrl(url) {
   if (typeof url !== "string" || !url.startsWith("zotero://") || !usesZoteroHelper()) return url;
   const swapped = `${ZOTERO_HELPER_SCHEME}://${url.slice("zotero://".length)}`;
-  return `${swapped}${swapped.includes("?") ? "&" : "?"}from=Hush&back=${encodeURIComponent(BACK)}`;
+  return `${swapped}${swapped.includes("?") ? "&" : "?"}from=Ennous&back=${encodeURIComponent(BACK)}`;
 }
 
 /** Open a `zotero://` link in the app Settings → Zotero names. */

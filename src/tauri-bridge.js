@@ -89,7 +89,7 @@ export async function setupTauriIntegration(state) {
 
     // Cmd+Q — hide instead of quit when running as menu-bar-only app.
     // Uses a DOM keydown listener (not a global shortcut) so it only fires
-    // when a Hush window is focused, allowing other apps to quit normally.
+    // when an Ennous window is focused, allowing other apps to quit normally.
     document.addEventListener("keydown", async (e) => {
       if (state.settings.visibility === "menubar" && e.key === "q" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();

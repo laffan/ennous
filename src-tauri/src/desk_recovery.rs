@@ -1,16 +1,16 @@
 //! Automatic recovery snapshots for local desks.
 //!
 //! A local desk operates from a folder a sync provider (iCloud Drive,
-//! Dropbox, Syncthing) mutates underneath Hush, and the disk-wins
+//! Dropbox, Syncthing) mutates underneath Ennous, and the disk-wins
 //! reconciler deliberately follows that folder. The reconciler guards
 //! against the known ways a provider misrepresents one — absences sit
 //! out a grace window before they count as deletions, `.icloud`
 //! placeholders pin their files in place (see desk_scan.rs) — but a
-//! synced folder is still a surface Hush doesn't control, so this
+//! synced folder is still a surface Ennous doesn't control, so this
 //! module keeps a rolling set of whole-desk snapshots on *this* device
 //! as defense in depth: any provider-side event stays recoverable
 //! wholesale, independent of (but containing) the per-file Versions
-//! history, which rides inside each snapshot's `.hush/`.
+//! history, which rides inside each snapshot's `.ennous/`.
 //!
 //! Mechanics: every content mutation that flows through the desk store
 //! (`write_by_id`, `rename_by_id`, `delete_by_id`, image saves) stamps
@@ -20,10 +20,10 @@
 //! old — a desk with no snapshot yet is due immediately, so a first
 //! session shorter than the interval is still captured. At boot the
 //! stamps are seeded from content mtimes, so edits from a previous run
-//! (or changes a provider synced in while Hush was closed) that postdate
+//! (or changes a provider synced in while Ennous was closed) that postdate
 //! the newest snapshot count as pending edits too. Snapshots are the
 //! exact zip envelope desk archives use (desk_archive.rs), stored under
-//! `{data_dir}/desk-recovery/<deskId>/<epoch>.husharchive` and pruned to
+//! `{data_dir}/desk-recovery/<deskId>/<epoch>.ennousarchive` and pruned to
 //! the newest `KEEP_PER_DESK`.
 //!
 //! Restoring builds a **new internal desk** through the same
@@ -104,15 +104,15 @@ fn stamp_of(file_name: &str) -> Option<u64> {
         .and_then(|s| s.parse().ok())
 }
 
-/// The desk's display name straight from its folder (`.hushdesk`, then
+/// The desk's display name straight from its folder (`.ennousdesk`, then
 /// the tree root), so the scheduler needs no frontend help.
 pub(crate) fn desk_display_name(root: &Path) -> String {
     let from = |path: PathBuf| -> Option<String> {
         let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(path).ok()?).ok()?;
         Some(v.get("name")?.as_str()?.to_string())
     };
-    from(root.join(".hushdesk"))
-        .or_else(|| from(root.join(".hush").join("tree.json")))
+    from(root.join(".ennousdesk"))
+        .or_else(|| from(root.join(".ennous").join("tree.json")))
         .unwrap_or_else(|| "Untitled desk".to_string())
 }
 
@@ -136,7 +136,7 @@ impl DeskStore {
         if let Ok(rd) = fs::read_dir(self.desk_recovery_dir(desk_id)) {
             for entry in rd.flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
-                if entry.path().extension().and_then(|e| e.to_str()) == Some(ARCHIVE_EXT)
+                if entry.path().extension().and_then(|e| e.to_str()).is_some_and(crate::legacy::is_archive_ext)
                     && stamp_of(&name).is_some()
                 {
                     out.push(name);
@@ -156,7 +156,7 @@ impl DeskStore {
     /// old snapshots down to `KEEP_PER_DESK`.
     pub fn snapshot_desk_for_recovery(&self, desk_id: &str) -> Result<ArchiveInfo, BoxError> {
         let root = self.desk_dir(desk_id);
-        if !root.join(".hush").join("tree.json").exists() {
+        if !root.join(".ennous").join("tree.json").exists() {
             return Err(format!("desk {} has no folder to snapshot", desk_id).into());
         }
         let mut entries = Vec::new();
@@ -256,7 +256,7 @@ impl DeskStore {
     pub fn delete_recovery_snapshot(&self, desk_id: &str, file: &str) -> Result<(), BoxError> {
         let dir = self.desk_recovery_dir(safe_component(desk_id)?);
         let name = safe_component(file)?;
-        if !name.ends_with(&format!(".{}", ARCHIVE_EXT)) {
+        if !crate::legacy::is_archive_name(name) {
             return Err(format!("not a snapshot filename: {}", file).into());
         }
         let path = dir.join(name);
@@ -285,7 +285,7 @@ impl DeskStore {
     ) -> Result<String, BoxError> {
         let dir = self.desk_recovery_dir(safe_component(desk_id)?);
         let name = safe_component(file)?;
-        if !name.ends_with(&format!(".{}", ARCHIVE_EXT)) {
+        if !crate::legacy::is_archive_name(name) {
             return Err(format!("not a snapshot filename: {}", file).into());
         }
         let new_id = self.restore_desk_zip(&dir.join(name))?;
@@ -300,15 +300,15 @@ impl DeskStore {
 }
 
 /// Point a just-restored desk's name at the recovery title — tree root
-/// and `.hushdesk` together, the same two spots `save_forest` keeps in
+/// and `.ennousdesk` together, the same two spots `save_forest` keeps in
 /// step.
 pub(crate) fn rename_restored_desk(root: &Path, new_name: &str) -> Result<(), BoxError> {
-    let tree_path = root.join(".hush").join("tree.json");
+    let tree_path = root.join(".ennous").join("tree.json");
     let mut tree: crate::TreeNode = serde_json::from_str(&fs::read_to_string(&tree_path)?)?;
     tree.name = new_name.to_string();
     crate::atomic::write_atomic_str(&tree_path, &serde_json::to_string_pretty(&tree)?)?;
 
-    let meta_path = root.join(".hushdesk");
+    let meta_path = root.join(".ennousdesk");
     let mut meta: serde_json::Value = fs::read_to_string(&meta_path)
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
@@ -338,9 +338,9 @@ pub fn start_scheduler(data_dir: PathBuf) {
 
 /// Boot seeding: a local desk whose newest content mtime postdates its
 /// newest snapshot has pending edits this process never saw — edits from
-/// the previous run, or changes the provider synced in while Hush was
+/// the previous run, or changes the provider synced in while Ennous was
 /// closed. Stamp it so the first due tick captures them. Content only
-/// (the reconciler's walk skips `.hush/` and dotfiles), so a folder that
+/// (the reconciler's walk skips `.ennous/` and dotfiles), so a folder that
 /// merely lost files — the wipe this system exists to survive — doesn't
 /// read as edited.
 fn seed_stamps_from_disk(data_dir: &Path) {

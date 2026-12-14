@@ -107,7 +107,7 @@ pub(super) struct Changes {
 }
 
 /// Fold `changed` and `deleted` into `items`, counting as the user would.
-/// Hush has no trash of its own, so an item that arrives in Zotero's
+/// Ennous has no trash of its own, so an item that arrives in Zotero's
 /// trash is taken out of the cache like a deleted one (as zotero-helper
 /// does), and one taken out of the trash arrives again as new. The cache
 /// never holds a trashed item, so a full download's matches an update's.

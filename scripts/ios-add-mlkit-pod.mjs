@@ -15,7 +15,7 @@
  * generated Podfile declares both `<app>_iOS` and `<app>_macOS`
  * targets, but `tauri ios init` only puts `<app>_iOS` in the Xcode
  * project, so `pod install` dies with "Unable to find a target named
- * `hush_macOS`". The macOS desktop build doesn't use gen/apple at
+ * `ennous_macOS`". The macOS desktop build doesn't use gen/apple at
  * all (it's a plain cargo bundle), so the phantom macOS target block
  * is removed outright.
  */
@@ -107,7 +107,7 @@ podfile = podfile.replace(iosTarget, `$1\n  ${POD_LINE}`);
 //       NSClassFromString returns nil at runtime. -force_load the
 //       ML Kit framework binaries so their ObjC classes always land
 //       in the app.
-const MLKIT_HOOK = `  # hush-mlkit BEGIN — managed by scripts/ios-add-mlkit-pod.mjs
+const MLKIT_HOOK = `  # ennous-mlkit BEGIN — managed by scripts/ios-add-mlkit-pod.mjs
   # a) Re-add the search paths the project defines arch-conditionally
   #    (LIBRARY_SEARCH_PATHS[arch=arm64]) — that entry stops matching
   #    under the Pods xcconfig, killing both Tauri's Rust staticlib
@@ -169,13 +169,13 @@ const MLKIT_HOOK = `  # hush-mlkit BEGIN — managed by scripts/ios-add-mlkit-po
       File.write(xcconfig_path, text)
     end
   end
-  # hush-mlkit END
+  # ennous-mlkit END
 `;
 // Strip any previously injected hook (marked v2+ form, then the
 // unmarked first version) so upgrades replace instead of stacking;
 // swallow trailing blank lines so re-runs don't accumulate them.
-podfile = podfile.replace(/^ {2}# hush-mlkit BEGIN[^]*?^ {2}# hush-mlkit END\n+/m, "");
-podfile = podfile.replace(/^ {2}# hush-mlkit:[^]*?^ {2}end\n+/m, "");
+podfile = podfile.replace(/^ {2}# ennous-mlkit BEGIN[^]*?^ {2}# ennous-mlkit END\n+/m, "");
+podfile = podfile.replace(/^ {2}# ennous-mlkit:[^]*?^ {2}end\n+/m, "");
 {
   if (/^post_install do \|installer\|[ \t]*\n/m.test(podfile)) {
     // Merge into the template's existing hook — CocoaPods allows only
@@ -207,7 +207,7 @@ if (podfile !== original) {
 //    it — carries Tauri's stock 14.0, and the failure surfaces much later
 //    as an xcodebuild error with no hint about where the number came from.
 //    Check what actually landed, repair it, and say so.
-const pbxproj = resolve(appleDir, "hush.xcodeproj/project.pbxproj");
+const pbxproj = resolve(appleDir, "ennous.xcodeproj/project.pbxproj");
 if (existsSync(pbxproj)) {
   const before = readFileSync(pbxproj, "utf8");
   let raised = 0;

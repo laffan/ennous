@@ -11,7 +11,7 @@ const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
 /**
  * Split the joined project buffer back into per-doc parts. Bounded to
- * `expectedCount - 1` separator hits so a stray `---hush-separator---`
+ * `expectedCount - 1` separator hits so a stray `---ennous-separator---`
  * line (e.g. carried over from data corrupted by an earlier version of
  * this plugin) can't bleed content across doc boundaries.
  */

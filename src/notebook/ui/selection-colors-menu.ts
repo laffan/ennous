@@ -23,7 +23,7 @@ interface AppStateBridge {
 }
 
 function getAppState(): AppStateBridge | undefined {
-  return (window as unknown as { __hushState__?: AppStateBridge }).__hushState__;
+  return (window as unknown as { __ennousState__?: AppStateBridge }).__ennousState__;
 }
 
 function getSavedTextStyles(): SavedTextStyle[] {

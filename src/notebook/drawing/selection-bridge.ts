@@ -1,5 +1,5 @@
 /**
- * Bridges Hush's `state.selectedIds` set into the engine's selection
+ * Bridges Ennous's `state.selectedIds` set into the engine's selection
  * so the resize / rotate bbox + handles appear for strokes selected
  * via *any* tool, not just the pen-mode lasso. CSS pins
  * `pointer-events: auto` on the bbox + handles so they stay
@@ -8,7 +8,7 @@
  *
  * Since selection unification (selection-region.ts) this runs in pen
  * mode too: the lasso and the finger marquee hand their polygon to
- * Hush, Hush hit-tests every shape type, and the result comes back
+ * Ennous, Ennous hit-tests every shape type, and the result comes back
  * down here. That means a selection can now hold shapes the engine has
  * never heard of — text, images, drag-areas — so the bridge also
  * unions their bounds into the engine bbox (delta #34) and hides the
@@ -91,7 +91,7 @@ export function createSelectionBridge(deps: {
     // only. There, the drawing SVG is capturing, so the notebook canvas
     // never sees a pointerdown: without this the engine bbox would
     // frame the strokes alone and a lassoed text shape would have no
-    // chrome and no way to be dragged. Under the Select tool Hush's own
+    // chrome and no way to be dragged. Under the Select tool Ennous's own
     // highlights and drag already cover it, and a second dashed rect
     // around them is just noise.
     const extra = state.tool === "pen" ? toLocalBox(unionBoundsOf(
@@ -106,7 +106,7 @@ export function createSelectionBridge(deps: {
         selectionEngine.setSelectedIds(drawIds);
         // In pen-select the bbox body is the grab target for moving the
         // selection. Everywhere else it has to pass clicks through, or
-        // it covers the shapes underneath and steals Hush's own drag.
+        // it covers the shapes underneath and steals Ennous's own drag.
         selectionEngine.setBboxClickable(penSelect);
         selectionEngine.setChromeHidden(false);
         selectionEngine.setChromeInteractive(!inPenNonSelect);

@@ -94,7 +94,7 @@ export async function renderPdfBytes(state, content, choices, name) {
   if (!IS_TAURI) {
     throw new Error("PDF export requires the desktop or iOS app");
   }
-  // The document's first line is its filename by Hush's naming
+  // The document's first line is its filename by Ennous's naming
   // convention; drop it from the PDF body so the name isn't duplicated
   // (it already rides into the OS via the export filename) — unless the
   // export asks to show it.
@@ -182,7 +182,7 @@ export async function deliverText(fileName, text, ext, mime) {
 }
 
 /** Drop the document's leading title line when it matches the export
- *  name (the first line is the filename by Hush's naming convention).
+ *  name (the first line is the filename by Ennous's naming convention).
  *  Leaves a genuinely different first heading in place, and never touches
  *  a project whose first line is a `---Tab---` marker rather than a
  *  title. */
@@ -222,7 +222,7 @@ export function deriveDocName(state, content) {
     const node = findNode(state.fileTree, state.currentProjectId);
     return sanitize(node?.name || "project-export");
   }
-  return sanitize(state._deriveName(content) || "hush-export");
+  return sanitize(state._deriveName(content) || "ennous-export");
 }
 
 export function sanitize(name) {

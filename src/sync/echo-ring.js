@@ -5,7 +5,7 @@
  * external-change event arrives: "is this our own write echoing back?"
  * The answer must be identity-based (a server rev, a content hash) —
  * never time-based. Echoes can arrive seconds late: iCloud's bird
- * daemon re-touches files long after Hush wrote them, so any timestamp
+ * daemon re-touches files long after Ennous wrote them, so any timestamp
  * window is a race waiting to be lost.
  *
  * The identity token can differ per provider (a server rev, a SHA-256

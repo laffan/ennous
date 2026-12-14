@@ -6,7 +6,7 @@
 //! sent, as `{ key, version, data }`, and the library version the cache
 //! reflects — in the same file, so the items and the version they answer
 //! to are always written, and read back, together. The files the rest of
-//! Hush reads (`zotero_references.json`, `zotero_collections.json`,
+//! Ennous reads (`zotero_references.json`, `zotero_collections.json`,
 //! `zotero_highlights.json`) are rebuilt from the cache at the end of
 //! every sync, in the shapes they have always had.
 //!
@@ -18,7 +18,7 @@
 //! - **Update**: `items?since=<version>` and `deleted?since=<version>`,
 //!   replace by key and remove by key. `includeTrashed=1`, so an item
 //!   moved to the trash arrives with `deleted` set and is taken out of
-//!   the cache like a deleted one — Hush has no trash of its own
+//!   the cache like a deleted one — Ennous has no trash of its own
 //!   (zotero-helper does the same). Without it, Zotero leaves the item
 //!   out of `since` answers and it would never leave. The version recorded is the first page's —
 //!   anything changed after it is fetched again next time — and a pass

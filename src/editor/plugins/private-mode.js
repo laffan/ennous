@@ -51,7 +51,7 @@ function blackoutActive(stateRef) {
   return !!stateRef.privateMode && privacyModeOf(stateRef) === "blackout";
 }
 
-const BAR_CLASS = "hush-privacy-bar";
+const BAR_CLASS = "ennous-privacy-bar";
 
 function isBlank(ch) {
   return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\u00a0";
@@ -115,7 +115,7 @@ function blackoutMarkers(view, stateRef) {
       // glyphs' own opacity never shows.
       const fadeEl = node.parentElement?.closest?.("[data-encourage-fade]");
       const cls = fadeEl
-        ? `${BAR_CLASS} hush-fade-${Math.round(Number(fadeEl.dataset.encourageFade) * 10)}`
+        ? `${BAR_CLASS} ennous-fade-${Math.round(Number(fadeEl.dataset.encourageFade) * 10)}`
         : BAR_CLASS;
       let i = 0;
       while (i < text.length) {
@@ -164,7 +164,7 @@ export function createPrivacyLayer(stateRef) {
   const syncOn = () => { if (dom) dom.classList.toggle("is-on", blackoutActive(stateRef)); };
   return layer({
     above: true,
-    class: "hush-privacy-layer",
+    class: "ennous-privacy-layer",
     mount(el) { dom = el; syncOn(); },
     destroy() { dom = null; },
     update(update) {
@@ -211,7 +211,7 @@ function buildDummyDecorations(view, dummyText) {
         if (lineText[chIdx] === "\n") continue;
         const dummyChar = dummyText[(lineOffset + chIdx) % dummyLen];
         builder.add(i, i + 1, Decoration.mark({
-          class: "hush-dummy-char",
+          class: "ennous-dummy-char",
           attributes: { "data-dummy": dummyChar },
         }));
       }

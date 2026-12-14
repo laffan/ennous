@@ -27,7 +27,7 @@ import { noteRecentActivity } from "../widgets/widget-activity.js";
 const SPECIAL_KINDS = ["__inbox__", "__images__", "__pdfs__", "__archive__", "__trash__"];
 
 /** Fire-and-forget write-through of a desk's portable meta (style,
- *  last file, stickies) into its `.hushdesk` — see sync/desk-meta.js. */
+ *  last file, stickies) into its `.ennousdesk` — see sync/desk-meta.js. */
 function mirrorDeskMeta(state, deskId) {
   if (!deskId) return;
   import("../sync/desk-meta.js")
@@ -528,7 +528,7 @@ export async function recordLocalSyncOpen(state, folderId, relPath, name) {
 /** True when a desk is in Ratchet mode — every Doc in it is forward-only
  *  writing until the user turns it back off. Lives in `desksMeta`
  *  beside the style choice so it persists between sessions and rides
- *  along in the desk's `.hushdesk`. Defaults to the active desk. */
+ *  along in the desk's `.ennousdesk`. Defaults to the active desk. */
 export function getDeskRatchet(state, deskId) {
   const id = deskId || getActiveDesk(state)?.id;
   if (!id) return false;
@@ -548,7 +548,7 @@ export async function setDeskRatchet(state, on, deskId) {
 
 /** Set (a tiny-icons name) or clear (null) a desk's custom icon — the
  *  glyph the desk switcher shows in place of the desk's name. Lives in
- *  `desksMeta` and rides the desk's `.hushdesk` like the style choice. */
+ *  `desksMeta` and rides the desk's `.ennousdesk` like the style choice. */
 export async function setDeskIcon(state, deskId, icon) {
   if (!deskId) return;
   const meta = { ...(state.settings?.desksMeta || {}) };

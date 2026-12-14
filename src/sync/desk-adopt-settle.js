@@ -41,7 +41,7 @@ export async function offerArchiveTidy(state, deskId) {
   const { showConfirmModal } = await import("../sidebar/files-panel-shared.js");
   const organize = await new Promise((resolve) => showConfirmModal({
     title: "Organize the Archive?",
-    message: "This folder already has an Archive. Hush can sort what's in it into folders by month"
+    message: "This folder already has an Archive. Ennous can sort what's in it into folders by month"
       + " (for the last year) and by year (before that), going by when each item was last edited."
       + " Folders inside it are moved whole, never opened up.",
     confirmLabel: "Organize",

@@ -2,7 +2,7 @@
  * App activity log — the permanent, cross-window record behind
  * Settings → Debug → Activity Log.
  *
- * A browser console dies with its webview, and Hush routinely runs
+ * A browser console dies with its webview, and Ennous routinely runs
  * several: the main window, every "Open in new window" child, the
  * settings window, plus Rust-side work no console ever sees. When a desk
  * quietly reshaped itself between launches there was nothing to read

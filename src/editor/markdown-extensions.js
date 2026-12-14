@@ -15,15 +15,15 @@ export const highlightMarkTag = Tag.define();
 // `tags.comment`, so a node named "Comment" would inherit the active
 // theme's code-comment colour (e.g. Smoothy's #CFCFCF) on top of our
 // own `commentTag`, fighting the style's text colour and surviving the
-// opacity dim. The "Hush" prefix keeps our comments on `commentTag` only.
-const CommentDelim = { resolve: "HushComment", mark: "HushCommentMark" };
+// opacity dim. The "Ennous" prefix keeps our comments on `commentTag` only.
+const CommentDelim = { resolve: "EnnousComment", mark: "EnnousCommentMark" };
 export const CommentExtension = {
   defineNodes: [
-    { name: "HushComment", style: commentTag },
-    { name: "HushCommentMark", style: commentMarkTag },
+    { name: "EnnousComment", style: commentTag },
+    { name: "EnnousCommentMark", style: commentMarkTag },
   ],
   parseInline: [{
-    name: "HushComment",
+    name: "EnnousComment",
     parse(cx, next, pos) {
       if (next !== 37 /* % */ || cx.char(pos + 1) !== 37) return -1;
       // Don't match %%%

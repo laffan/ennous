@@ -42,8 +42,8 @@ export function confirmArchiveDesk(state, deskId, onDone) {
   showConfirmModal({
     title: `Archive "${name}"`,
     message: isLocal
-      ? `Archive "${name}"?\n\nEverything in it is saved into a single archive file inside Hush, and the desk closes. The folder on disk stays exactly where it is — nothing there is moved or deleted.\n\nYou can build a new desk from the archive at any time.`
-      : `Archive "${name}"?\n\nEverything in it is saved into a single archive file inside Hush, and the desk closes.\n\nYou can build a new desk from the archive at any time.`,
+      ? `Archive "${name}"?\n\nEverything in it is saved into a single archive file inside Ennous, and the desk closes. The folder on disk stays exactly where it is — nothing there is moved or deleted.\n\nYou can build a new desk from the archive at any time.`
+      : `Archive "${name}"?\n\nEverything in it is saved into a single archive file inside Ennous, and the desk closes.\n\nYou can build a new desk from the archive at any time.`,
     confirmLabel: "Archive",
     onConfirm: async () => {
       try {
@@ -218,7 +218,7 @@ async function shareArchive(entry, btn) {
       const bytes = new Uint8Array(await invoke("desk_archive_bytes", { file: entry.file }));
       const file = new File([bytes], entry.file, { type: "application/zip" });
       if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-        window.alert("This device can't share files from Hush.");
+        window.alert("This device can't share files from Ennous.");
         return;
       }
       await navigator.share({ files: [file] });
@@ -227,7 +227,7 @@ async function shareArchive(entry, btn) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const target = await save({
       defaultPath: entry.file,
-      filters: [{ name: "Hush Desk Archive", extensions: ["husharchive"] }],
+      filters: [{ name: "Ennous Desk Archive", extensions: ["ennousarchive"] }],
     });
     if (!target) return;
     const bytes = new Uint8Array(await invoke("desk_archive_bytes", { file: entry.file }));
@@ -245,7 +245,7 @@ async function shareArchive(entry, btn) {
 function deleteArchive(state, entry) {
   showDeleteConfirmModal(
     `Delete "${entry.name}" archive`,
-    `Permanently delete the archive of "${entry.name}"?\n\nThis is the only copy inside Hush. It cannot be undone.`,
+    `Permanently delete the archive of "${entry.name}"?\n\nThis is the only copy inside Ennous. It cannot be undone.`,
     async () => {
       try {
         await invoke("desk_archive_delete", { file: entry.file });

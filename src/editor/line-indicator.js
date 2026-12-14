@@ -9,7 +9,7 @@
  * line rather than the whole document line block.
  *
  * Every surface paints one, focused or not: an unfocused surface goes
- * grey (`hush-line-ind-muted`), exactly the two-state colouring a pane
+ * grey (`ennous-line-ind-muted`), exactly the two-state colouring a pane
  * border uses, so a stack of three docs still shows where the cursor
  * sits in each without three of them claiming to be the live one.
  *
@@ -31,7 +31,7 @@
  *
  * The container (editor / pane / preview wrapper) still carries a
  * `line-ind-<variant>` class — CSS targets `.line-ind-X
- * .hush-line-ind` to pick the variant skin.
+ * .ennous-line-ind` to pick the variant skin.
  */
 import { ViewPlugin } from "@codemirror/view";
 
@@ -89,8 +89,8 @@ export function createLineIndicatorPlugin(state, opts) {
       constructor(view) {
         this.view = view;
         this.overlay = document.createElement("div");
-        this.overlay.className = "hush-line-ind";
-        this.overlay.classList.toggle("hush-line-ind-flush", flush);
+        this.overlay.className = "ennous-line-ind";
+        this.overlay.classList.toggle("ennous-line-ind-flush", flush);
         this.overlay.style.position = "absolute";
         this.overlay.style.pointerEvents = "none";
         this.overlay.style.display = "none";
@@ -126,7 +126,7 @@ export function createLineIndicatorPlugin(state, opts) {
 
       schedule() {
         this.view.requestMeasure({
-          key: "hushLineIndicator",
+          key: "ennousLineIndicator",
           read: () => {
             const indicator = resolveLineIndicator(state);
             if (!indicator) return null;
@@ -180,9 +180,9 @@ export function createLineIndicatorPlugin(state, opts) {
               this.overlay.style.display = "none";
               return;
             }
-            for (const v of VARIANTS) this.overlay.classList.remove("hush-line-ind-" + v);
-            this.overlay.classList.add("hush-line-ind-" + data.indicator);
-            this.overlay.classList.toggle("hush-line-ind-muted", data.muted);
+            for (const v of VARIANTS) this.overlay.classList.remove("ennous-line-ind-" + v);
+            this.overlay.classList.add("ennous-line-ind-" + data.indicator);
+            this.overlay.classList.toggle("ennous-line-ind-muted", data.muted);
             applyLineIndicatorShape(this.overlay, data.shape);
             this.overlay.style.display = "block";
             this.overlay.style.top = data.top + "px";

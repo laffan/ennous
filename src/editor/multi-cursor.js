@@ -7,7 +7,7 @@
  *
  * CodeMirror keeps one selection unless `allowMultipleSelections` is on;
  * `clickAddsSelectionRange` moves the add-a-range click from its default
- * (⌘-click on macOS, which Hush gives to links and the window) to ⌥.
+ * (⌘-click on macOS, which Ennous gives to links and the window) to ⌥.
  * `drawSelection` (in both extension lists already) draws the extra
  * carets, as `.cm-cursor-secondary`, so every cursor mode's `.cm-cursor`
  * rules apply to them too.

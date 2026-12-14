@@ -262,12 +262,12 @@ pub(crate) fn merge_published(
 }
 
 /// The tree row a desk-relative path wants: its kind, its display name,
-/// and the container chain it hangs under. `None` for anything Hush
+/// and the container chain it hangs under. `None` for anything Ennous
 /// doesn't recognise as a file.
 ///
 /// An image's name *is* its filename — the extension is part of its
 /// identity (its fileId is the filename too). Everything else drops the
-/// extension, which Hush re-derives from the kind on the way back out.
+/// extension, which Ennous re-derives from the kind on the way back out.
 pub(crate) fn node_shape(rel: &str) -> Option<(String, String, Vec<String>)> {
     let node_type = crate::desk_scan::kind_for_rel(rel)?;
     let path = Path::new(rel);

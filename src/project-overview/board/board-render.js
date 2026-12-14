@@ -27,7 +27,7 @@ function pageMarkup(content, from, to) {
   const out = [];
   for (const raw of slice.split("\n")) {
     const line = raw.trimEnd();
-    if (!line.trim() || /^---hush-separator---$/.test(line)) continue;
+    if (!line.trim() || /^---ennous-separator---$/.test(line)) continue;
     const h = /^(#{1,6})\s+(.*)$/.exec(line);
     if (h) { out.push(`<div class="bp-h bp-h${Math.min(3, h[1].length)}">${escHtml(stripInlineMarkdown(h[2]))}</div>`); continue; }
     const li = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?(.*)$/.exec(line);

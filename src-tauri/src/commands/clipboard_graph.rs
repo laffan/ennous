@@ -6,8 +6,8 @@
 //!   - **Read Woods Whisper's cards.** They travel under
 //!     `com.woodswhisper.graph-nodes`, and WebKit only hands a page plain
 //!     text, HTML, images and URIs — never another app's own type.
-//!   - **Write Hush's own type.** A notebook copy goes on the pasteboard
-//!     as text *and* as `com.hushwriter.canvas-clipboard` (the same JSON),
+//!   - **Write Ennous's own type.** A notebook copy goes on the pasteboard
+//!     as text *and* as `io.natelaffan.ennouswriter.canvas-clipboard` (the same JSON),
 //!     so Woods Whisper can ask whether a flowchart is there without
 //!     reading it — which on iOS is what spares it the "Allow Paste"
 //!     prompt for every copy that isn't one.
@@ -28,7 +28,12 @@ use super::clipboard_pdf::nsdata_bytes;
 #[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
 const WOODS_WHISPER_UTI: &str = "com.woodswhisper.graph-nodes";
 #[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
-const HUSH_CANVAS_UTI: &str = "com.hushwriter.canvas-clipboard";
+const ENNOUS_CANVAS_UTI: &str = "io.natelaffan.ennouswriter.canvas-clipboard";
+/// The same type under the app's former name, Hush. Written beside the
+/// current one so a Woods Whisper build that still asks for it keeps
+/// seeing an Ennous copy.
+#[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
+const LEGACY_CANVAS_UTI: &str = "com.hushwriter.canvas-clipboard";
 #[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
 const PLAIN_TEXT_UTI: &str = "public.utf8-plain-text";
 
@@ -106,12 +111,14 @@ fn write_canvas(json: &str) -> Result<(), String> {
         }
         let text = nsstring_from_str(json)?;
         let text_type = nsstring_from_str(PLAIN_TEXT_UTI)?;
-        let hush_type = nsstring_from_str(HUSH_CANVAS_UTI)?;
+        let ennous_type = nsstring_from_str(ENNOUS_CANVAS_UTI)?;
+        let legacy_type = nsstring_from_str(LEGACY_CANVAS_UTI)?;
         let _: isize = msg_send![pb, clearContents];
         let wrote_text: bool = msg_send![pb, setString: text, forType: text_type];
-        let wrote_hush: bool = msg_send![pb, setData: nsdata(json.as_bytes()), forType: hush_type];
-        release_all(&[text, text_type, hush_type]);
-        if wrote_text && wrote_hush {
+        let wrote_ennous: bool = msg_send![pb, setData: nsdata(json.as_bytes()), forType: ennous_type];
+        let _: bool = msg_send![pb, setData: nsdata(json.as_bytes()), forType: legacy_type];
+        release_all(&[text, text_type, ennous_type, legacy_type]);
+        if wrote_text && wrote_ennous {
             Ok(())
         } else {
             Err("The pasteboard refused the copy".into())
@@ -128,20 +135,22 @@ fn write_canvas(json: &str) -> Result<(), String> {
         }
         let text = nsstring_from_str(json)?;
         let text_type = nsstring_from_str(PLAIN_TEXT_UTI)?;
-        let hush_type = nsstring_from_str(HUSH_CANVAS_UTI)?;
-        // One item carrying both, so a reader asking for either type finds
-        // it on the first item — which is where UIPasteboard looks.
-        let keys = [text_type, hush_type];
-        let values = [text, nsdata(json.as_bytes())];
+        let ennous_type = nsstring_from_str(ENNOUS_CANVAS_UTI)?;
+        let legacy_type = nsstring_from_str(LEGACY_CANVAS_UTI)?;
+        // One item carrying all three, so a reader asking for any type
+        // finds it on the first item — which is where UIPasteboard looks.
+        let data = nsdata(json.as_bytes());
+        let keys = [text_type, ennous_type, legacy_type];
+        let values = [text, data, data];
         let item: *mut AnyObject = msg_send![
             objc2::class!(NSDictionary),
             dictionaryWithObjects: values.as_ptr(),
             forKeys: keys.as_ptr(),
-            count: 2usize
+            count: 3usize
         ];
         let items: *mut AnyObject = msg_send![objc2::class!(NSArray), arrayWithObject: item];
         let _: () = msg_send![pb, setItems: items];
-        release_all(&[text, text_type, hush_type]);
+        release_all(&[text, text_type, ennous_type, legacy_type]);
         Ok(())
     }
 }
@@ -157,7 +166,7 @@ pub async fn read_woods_whisper_graph(app: tauri::AppHandle) -> Result<String, S
     on_main(app, "read_woods_whisper_graph", read_graph)
 }
 
-/// A notebook copy, as text and under Hush's own type.
+/// A notebook copy, as text and under Ennous's own type.
 #[tauri::command]
 pub async fn write_canvas_clipboard(app: tauri::AppHandle, json: String) -> Result<(), String> {
     on_main(app, "write_canvas_clipboard", move || write_canvas(&json))

@@ -58,7 +58,7 @@ export async function loadContent(state, fileId) {
     if (ci && typeof ci.getShapes === "function") {
       try {
         const shapes = ci.getShapes();
-        return JSON.stringify({ format: "hushnote", version: 1, shapes });
+        return JSON.stringify({ format: "ennousnote", version: 1, shapes });
       } catch (_) {}
     }
   }

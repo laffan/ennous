@@ -5,7 +5,7 @@
  * The shelf's "Annotations" title becomes a pair of tabs the first time
  * notes arrive; until then nothing changes. The Notes tab shows the
  * markdown rendered (editor/google-docs/markdown-to-html.js, the
- * paste-friendly subset Hush writes), read-only — the notes are written
+ * paste-friendly subset Ennous writes), read-only — the notes are written
  * in Zotero's copy, and a later open fetches them again. Everything
  * under the annotations header (search, colour filter, list, Extract)
  * hides while Notes is showing, by one class on the shelf's content.

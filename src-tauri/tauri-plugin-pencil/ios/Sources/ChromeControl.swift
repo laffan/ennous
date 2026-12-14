@@ -66,9 +66,9 @@ enum ChromeControl {
         guard !installed else { return }
         installed = true
         swap(#selector(getter: UIViewController.prefersStatusBarHidden),
-             with: #selector(UIViewController._hush_prefersStatusBarHidden))
+             with: #selector(UIViewController._ennous_prefersStatusBarHidden))
         swap(#selector(getter: UIViewController.prefersHomeIndicatorAutoHidden),
-             with: #selector(UIViewController._hush_prefersHomeIndicatorAutoHidden))
+             with: #selector(UIViewController._ennous_prefersHomeIndicatorAutoHidden))
 
         // A new window (a scene the user opened, or tao's window for it
         // appearing) and a return to the foreground both get a pass.
@@ -376,14 +376,14 @@ final class CornerHover: UIHoverGestureRecognizer, UIGestureRecognizerDelegate {
 // MARK: - Swizzled getters
 
 extension UIViewController {
-    @objc fileprivate func _hush_prefersStatusBarHidden() -> Bool {
+    @objc fileprivate func _ennous_prefersStatusBarHidden() -> Bool {
         if ChromeControl.statusBarHidden(for: viewIfLoaded?.window) { return true }
         // Fall back to the original (now under our renamed selector).
-        return self._hush_prefersStatusBarHidden()
+        return self._ennous_prefersStatusBarHidden()
     }
 
-    @objc fileprivate func _hush_prefersHomeIndicatorAutoHidden() -> Bool {
+    @objc fileprivate func _ennous_prefersHomeIndicatorAutoHidden() -> Bool {
         if ChromeControl.hidden { return true }
-        return self._hush_prefersHomeIndicatorAutoHidden()
+        return self._ennous_prefersHomeIndicatorAutoHidden()
     }
 }

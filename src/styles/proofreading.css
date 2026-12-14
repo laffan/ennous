@@ -4,32 +4,32 @@
    `text-decoration` so the underline tracks each word's visible glyph
    range; `text-decoration-thickness: 3px` gives the requested weight
    without making CodeMirror lay out an extra row. */
-.hush-grammar-error {
+.ennous-grammar-error {
   text-decoration: underline solid #f59e0b;
   text-decoration-thickness: 3px;
   text-decoration-skip-ink: none;
   text-underline-offset: 3px;
 }
 
-[data-theme="dark"] .hush-grammar-error {
+[data-theme="dark"] .ennous-grammar-error {
   text-decoration-color: #fbbf24;
 }
 
 /* Hover tooltip surfaced by the grammar plugin. */
-.cm-tooltip .hush-grammar-tooltip {
+.cm-tooltip .ennous-grammar-tooltip {
   max-width: 360px;
   padding: 8px 10px;
   font-size: 12px;
   line-height: 1.45;
 }
-.cm-tooltip .hush-grammar-tooltip-message { font-weight: 600; }
-.cm-tooltip .hush-grammar-tooltip-suggestions { margin-top: 4px; opacity: 0.8; }
+.cm-tooltip .ennous-grammar-tooltip-message { font-weight: 600; }
+.cm-tooltip .ennous-grammar-tooltip-suggestions { margin-top: 4px; opacity: 0.8; }
 
 /* "Proofreading…" centered loading modal. Mounted into <body> by the
    plugin so it floats above everything (sidebar, panes, command
    palette is a different surface) for the entire span between toggling
    the mode on and the underlines appearing. */
-.hush-proofread-loading-modal {
+.ennous-proofread-loading-modal {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -51,19 +51,19 @@
   z-index: var(--z-overlay);
   white-space: nowrap;
 }
-.hush-proofread-loading-modal.visible {
+.ennous-proofread-loading-modal.visible {
   opacity: 1;
 }
-.hush-proofread-loading-spinner {
+.ennous-proofread-loading-spinner {
   display: inline-block;
   width: 14px;
   height: 14px;
   border-radius: 50%;
   border: 2px solid currentColor;
   border-top-color: transparent;
-  animation: hush-proofread-spin 0.8s linear infinite;
+  animation: ennous-proofread-spin 0.8s linear infinite;
 }
-@keyframes hush-proofread-spin {
+@keyframes ennous-proofread-spin {
   to { transform: rotate(360deg); }
 }
 

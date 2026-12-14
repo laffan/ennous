@@ -1,13 +1,13 @@
 /**
  * Notebook persistence format. Used by every save/load path (autosave
- * to disk, .hushnote export, sync push/pull, pane content load) so the
+ * to disk, .ennousnote export, sync push/pull, pane content load) so the
  * envelope shape stays consistent.
  *
  * On disk the file is now a wrapped JSON object so we can carry layers
  * and flowchart edges alongside shapes:
  *
  *   {
- *     "format": "hushnote",
+ *     "format": "ennousnote",
  *     "version": 1,
  *     "shapes":   [...],
  *     "layers":   [...] | undefined,
@@ -25,7 +25,7 @@ import type { FlowEdge } from "./flowchart";
 
 /** Per-notebook background overrides. Saved alongside shapes so each
  *  notebook remembers its own pattern / spacing / opacity instead of
- *  inheriting whatever the global Hush settings happened to be at open
+ *  inheriting whatever the global Ennous settings happened to be at open
  *  time. All fields optional; omitted fields fall back to global. */
 export interface NotebookBackground {
   pattern?: BackgroundPattern;
@@ -120,7 +120,7 @@ export function assembleNotebookContent(
   background?: NotebookBackground,
 ): string {
   const tail = JSON.stringify({ camera, background }).slice(1, -1);
-  return `{"format":"hushnote","version":1,${body}${tail ? "," + tail : ""}}`;
+  return `{"format":"ennousnote","version":1,${body}${tail ? "," + tail : ""}}`;
 }
 
 function parseBackground(v: unknown): NotebookBackground | undefined {

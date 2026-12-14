@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "Default capabilities for Hush",
+  "description": "Default capabilities for Ennous",
   "windows": ["main", "settings", "window-*", "window-scene-*"],
   "permissions": [
     "core:default",
@@ -38,7 +38,7 @@
         { "url": "zotero://*" },
         { "url": "zoterohelper://*" },
         { "url": "obsidian://*" },
-        { "url": "hushwriter://*" }
+        { "url": "ennouswriter://*" }
       ]
     },
     "opener:allow-reveal-item-in-dir",
@@ -65,6 +65,6 @@
     "pencil:default",
     "icloud-folder:default",
     "scene-reuse:default",
-    "hush-widgets:default"
+    "ennous-widgets:default"
   ]
 }

@@ -1,6 +1,6 @@
 /* src/notebook/drawing/sync-shim.ts
  *
- * Bridges `state.shapes[]` (Hush's canonical shape array) with the
+ * Bridges `state.shapes[]` (Ennous's canonical shape array) with the
  * drawing engine's internal `state.strokes`. See
  * `INTEGRATION-PLAN.md` → "Sync shim design" for the full rationale.
  *
@@ -54,7 +54,7 @@ export type { EngineStroke, EngineAdapter, ShimState } from "./sync-shim-types";
  *  The engine's coordinate space is wrapper-local (offset from the
  *  true world origin by the drawing layer's `origin` — the centered
  *  position of the canvas wrapper). DrawShape.points are stored in
- *  WORLD coords so Hush's box-select, getShapeBounds, hitTestShape,
+ *  WORLD coords so Ennous's box-select, getShapeBounds, hitTestShape,
  *  and file I/O all work uniformly. `localToWorld` / `worldToLocal`
  *  bridge that gap at the shim boundary. */
 export function createSyncShim({
@@ -72,21 +72,21 @@ export function createSyncShim({
   localToWorld: (p: DrawPoint) => DrawPoint;
   worldToLocal: (p: DrawPoint) => DrawPoint;
 }) {
-  /** Last-seen DrawShapes, keyed by hush string id. Reference-equal
+  /** Last-seen DrawShapes, keyed by ennous string id. Reference-equal
    *  to the objects currently in `state.shapes`. Used for the
    *  identity diff. */
   const lastSeen = new Map<string, DrawShape>();
 
-  /** Map hush ids ↔ engine numeric ids. Engine strokes carry numeric
-   *  ids; Hush DrawShapes carry strings. Maintained in lockstep. */
-  const hushToEngine = new Map<string, number>();
-  const engineToHush = new Map<number, string>();
+  /** Map ennous ids ↔ engine numeric ids. Engine strokes carry numeric
+   *  ids; Ennous DrawShapes carry strings. Maintained in lockstep. */
+  const ennousToEngine = new Map<string, number>();
+  const engineToEnnous = new Map<number, string>();
 
-  /** Map hush layer ids ↔ engine numeric layer ids. Kept in sync by
+  /** Map ennous layer ids ↔ engine numeric layer ids. Kept in sync by
    *  `syncLayers`; every stroke's layerId resolves through these
    *  maps when bridging between state and engine. */
-  const hushLayerToEngine = new Map<string, number>();
-  const engineLayerToHush = new Map<number, string>();
+  const ennousLayerToEngine = new Map<string, number>();
+  const engineLayerToEnnous = new Map<number, string>();
   /** Last-seen snapshot of state.layers (reference and field-level).
    *  On each "layers" notify we diff this against the current list. */
   let lastLayersSnap: Layer[] = [];
@@ -98,12 +98,12 @@ export function createSyncShim({
   let suppressDiff = false;
   /** True while diffAndApply is running. Engine callbacks fired as a
    *  consequence (e.g. an `engine.removeStrokes` triggers an
-   *  `onStrokesRemoved`) read this so they can skip Hush-side history
+   *  `onStrokesRemoved`) read this so they can skip Ennous-side history
    *  recording — the state.shapes change driving the diff was already
    *  produced by an undo / redo / external mutation, recording again
    *  would clobber the redo stack. */
   let inDiff = false;
-  /** Drag pause guard. Hush's select-drag routes through the engine's
+  /** Drag pause guard. Ennous's select-drag routes through the engine's
    *  previewTransform for DrawShapes, so we don't want the shim to
    *  see per-frame state.shapes.points mutations and push each one
    *  to the engine as `setStrokePoints` — that's the quadratic lag.
@@ -131,7 +131,7 @@ export function createSyncShim({
     // same tick may reference a brand-new layer id.
     if (keys.includes("layers")) syncLayers();
     if (keys.includes("activeLayerId")) {
-      const engineId = hushLayerToEngine.get(state.activeLayerId);
+      const engineId = ennousLayerToEngine.get(state.activeLayerId);
       if (engineId !== undefined) engine.setActiveLayer(engineId);
     }
     if (keys.includes("shapes")) diffAndApply();
@@ -142,27 +142,27 @@ export function createSyncShim({
     state.removeEventListener("change", onChange);
   }
 
-  /** Engine → hush bridge. Called from `onStrokeAdded` inside the
-   *  drawing layer. Allocates a hush id, registers it in the id
+  /** Engine → ennous bridge. Called from `onStrokeAdded` inside the
+   *  drawing layer. Allocates a ennous id, registers it in the id
    *  maps, appends a DrawShape to `state.shapes`, and refreshes
    *  `lastSeen` before state fires its notify so the diff is a
    *  no-op. */
   function onEngineStrokeAdded(engineStroke: EngineStroke): DrawShape {
-    const hushId = generateId();
-    hushToEngine.set(hushId, engineStroke.id);
-    engineToHush.set(engineStroke.id, hushId);
-    const hushLayerId = findHushLayerIdForEngineLayer(engineStroke.layerId);
+    const ennousId = generateId();
+    ennousToEngine.set(ennousId, engineStroke.id);
+    engineToEnnous.set(engineStroke.id, ennousId);
+    const ennousLayerId = findEnnousLayerIdForEngineLayer(engineStroke.layerId);
     const drawShape: DrawShape = {
-      id: hushId,
+      id: ennousId,
       type: "draw",
       color: engineStroke.color,
       size: engineStroke.size,
       brushId: engineStroke.brush,
       mode: engineStroke.mode,
-      layerId: hushLayerId,
+      layerId: ennousLayerId,
       ...(engineStroke.blend !== undefined ? { blend: engineStroke.blend } : {}),
       // Engine points are wrapper-local; translate to world for the
-      // hush DrawShape so all downstream Hush code (box-select,
+      // ennous DrawShape so all downstream Ennous code (box-select,
       // bounds, file I/O) sees true world coords.
       points: engineStroke.points.map(localToWorld),
       // Creation stamp — collapsing a split uses it to tell ink laid
@@ -174,7 +174,7 @@ export function createSyncShim({
       ...(engineStroke.parentId ? { parentId: engineStroke.parentId } : {}),
       ...(engineStroke.pocketed ? { pocketed: engineStroke.pocketed } : {}),
     };
-    lastSeen.set(hushId, drawShape);
+    lastSeen.set(ennousId, drawShape);
     suppressDiff = true;
     try {
       state.shapes = [...state.shapes, drawShape];
@@ -185,36 +185,36 @@ export function createSyncShim({
     return drawShape;
   }
 
-  /** Engine → hush bridge for deletion (erase, slice, selection-delete).
+  /** Engine → ennous bridge for deletion (erase, slice, selection-delete).
    *  Removes the DrawShape(s) from state and clears id maps. */
   function onEngineStrokesRemoved(engineIds: number[]): void {
-    const hushIds = new Set<string>();
+    const ennousIds = new Set<string>();
     for (const eid of engineIds) {
-      const hid = engineToHush.get(eid);
+      const hid = engineToEnnous.get(eid);
       if (!hid) continue;
-      hushIds.add(hid);
-      engineToHush.delete(eid);
-      hushToEngine.delete(hid);
+      ennousIds.add(hid);
+      engineToEnnous.delete(eid);
+      ennousToEngine.delete(hid);
       lastSeen.delete(hid);
     }
-    if (!hushIds.size) return;
+    if (!ennousIds.size) return;
     suppressDiff = true;
     try {
-      state.shapes = state.shapes.filter((s) => !hushIds.has(s.id));
+      state.shapes = state.shapes.filter((s) => !ennousIds.has(s.id));
       state.notify("shapes");
     } finally {
       suppressDiff = false;
     }
   }
 
-  /** Engine → hush bridge for in-place mutations (point transforms,
+  /** Engine → ennous bridge for in-place mutations (point transforms,
    *  style changes, slicing — anything that leaves the stroke id
    *  stable but changes its fields). Regenerates the DrawShape for
    *  each affected id so state subscribers see a new reference. */
   function onEngineStrokesTransformed(engineIds: number[]): void {
     const changed = new Map<string, DrawShape>();
     for (const eid of engineIds) {
-      const hid = engineToHush.get(eid);
+      const hid = engineToEnnous.get(eid);
       if (!hid) continue;
       const engineStroke = engine.getStrokes().find((s) => s.id === eid);
       if (!engineStroke) continue;
@@ -225,7 +225,7 @@ export function createSyncShim({
         size: engineStroke.size,
         brushId: engineStroke.brush,
         mode: engineStroke.mode,
-        layerId: findHushLayerIdForEngineLayer(engineStroke.layerId),
+        layerId: findEnnousLayerIdForEngineLayer(engineStroke.layerId),
         points: engineStroke.points.map(localToWorld),
         ...(engineStroke.blend !== undefined ? { blend: engineStroke.blend } : {}),
         // A transform rebuilds the record; carry the original creation
@@ -270,14 +270,14 @@ export function createSyncShim({
   function _diffAndApply() {
     // Walk state.shapes once. For each DrawShape compare against
     // lastSeen by identity. Classify into add / update / skip.
-    const currentHushIds = new Set<string>();
+    const currentEnnousIds = new Set<string>();
     const toAdd: DrawShape[] = [];
     const toUpdate: DrawShape[] = [];
 
     for (const s of state.shapes) {
       if (s.type !== "draw") continue;
       const ds = s as DrawShape;
-      currentHushIds.add(ds.id);
+      currentEnnousIds.add(ds.id);
       const prev = lastSeen.get(ds.id);
       if (prev === ds) continue;              // reference unchanged → no engine work
       if (prev === undefined) toAdd.push(ds);  // new DrawShape from outside
@@ -287,7 +287,7 @@ export function createSyncShim({
     // Removes: anything in lastSeen but not in current.
     const toRemove: string[] = [];
     for (const id of lastSeen.keys()) {
-      if (!currentHushIds.has(id)) toRemove.push(id);
+      if (!currentEnnousIds.has(id)) toRemove.push(id);
     }
 
     // Fast path: nothing changed.
@@ -298,7 +298,7 @@ export function createSyncShim({
     // (each of which rebakes its own tiles — O(N²) in aggregate).
     // Small diffs — the per-pen-up steady state — stay incremental.
     const churn = toAdd.length + toUpdate.length + toRemove.length;
-    if (churn >= BULK_SYNC_MIN && churn * 4 >= currentHushIds.size) {
+    if (churn >= BULK_SYNC_MIN && churn * 4 >= currentEnnousIds.size) {
       _bulkReplace();
       return;
     }
@@ -308,11 +308,11 @@ export function createSyncShim({
     if (toRemove.length) {
       const engineIds: number[] = [];
       for (const hid of toRemove) {
-        const eid = hushToEngine.get(hid);
+        const eid = ennousToEngine.get(hid);
         if (eid !== undefined) {
           engineIds.push(eid);
-          hushToEngine.delete(hid);
-          engineToHush.delete(eid);
+          ennousToEngine.delete(hid);
+          engineToEnnous.delete(eid);
         }
         lastSeen.delete(hid);
       }
@@ -320,9 +320,9 @@ export function createSyncShim({
     }
 
     for (const ds of toAdd) {
-      const engineStroke = hushToEngineStroke(ds);
-      hushToEngine.set(ds.id, engineStroke.id);
-      engineToHush.set(engineStroke.id, ds.id);
+      const engineStroke = ennousToEngineStroke(ds);
+      ennousToEngine.set(ds.id, engineStroke.id);
+      engineToEnnous.set(engineStroke.id, ds.id);
       lastSeen.set(ds.id, ds);
       engine.insertStrokeAt(engineStroke, engine.getStrokes().length);
     }
@@ -343,7 +343,7 @@ export function createSyncShim({
       const pocketEntering: { minX: number; minY: number; maxX: number; maxY: number }[] = [];
       const pocketLeaving: { minX: number; minY: number; maxX: number; maxY: number }[] = [];
       for (const ds of toUpdate) {
-        const eid = hushToEngine.get(ds.id);
+        const eid = ennousToEngine.get(ds.id);
         if (eid === undefined) continue;
         const prev = lastSeen.get(ds.id);
         const engineStroke = engine.getStrokes().find((s) => s.id === eid);
@@ -442,22 +442,22 @@ export function createSyncShim({
   /** Bulk-replace body without flag management, so `_diffAndApply`
    *  (which already holds `inDiff`) can invoke it directly for
    *  large-churn diffs. Engine callbacks fired inside (removeStrokes →
-   *  onStrokesRemoved) check `isDiffing()` and skip Hush-side history
+   *  onStrokesRemoved) check `isDiffing()` and skip Ennous-side history
    *  recording, same as the incremental path. */
   function _bulkReplace() {
     // Clear everything the engine knows.
     const existingEngineIds = engine.getStrokes().map((s) => s.id);
     if (existingEngineIds.length) engine.removeStrokes(existingEngineIds);
     lastSeen.clear();
-    hushToEngine.clear();
-    engineToHush.clear();
+    ennousToEngine.clear();
+    engineToEnnous.clear();
 
     for (const s of state.shapes) {
       if (s.type !== "draw") continue;
       const ds = s as DrawShape;
-      const engineStroke = hushToEngineStroke(ds);
-      hushToEngine.set(ds.id, engineStroke.id);
-      engineToHush.set(engineStroke.id, ds.id);
+      const engineStroke = ennousToEngineStroke(ds);
+      ennousToEngine.set(ds.id, engineStroke.id);
+      engineToEnnous.set(engineStroke.id, ds.id);
       lastSeen.set(ds.id, ds);
       // skipRebake (engine delta #22): per-insert tile rebakes are
       // quadratic across a bulk load; one fullRebake below covers it.
@@ -479,16 +479,16 @@ export function createSyncShim({
     return nextExternalEngineId++;
   }
 
-  /** Convert a hush DrawShape into the engine's stroke shape.
+  /** Convert a ennous DrawShape into the engine's stroke shape.
    *  Points go world → wrapper-local here. */
-  function hushToEngineStroke(ds: DrawShape): EngineStroke {
+  function ennousToEngineStroke(ds: DrawShape): EngineStroke {
     const engineId = allocExternalEngineId();
     const color = ds.colorIsHeading
       ? resolveHeadingColor()
       : ds.colorIsAuto
         ? resolveAutoColor()
         : ds.color;
-    const engineLayerId = findEngineLayerIdForHushLayer(ds.layerId);
+    const engineLayerId = findEngineLayerIdForEnnousLayer(ds.layerId);
     return {
       id: engineId,
       tool: "draw",
@@ -508,18 +508,18 @@ export function createSyncShim({
     };
   }
 
-  /** Hush layerId → engine numeric id. Falls back to the engine's
-   *  active layer if the hush id hasn't been mirrored yet (shouldn't
+  /** Ennous layerId → engine numeric id. Falls back to the engine's
+   *  active layer if the ennous id hasn't been mirrored yet (shouldn't
    *  happen in normal flow — `syncLayers` runs before shapes diff). */
-  function findEngineLayerIdForHushLayer(hushLayerId: string): number {
-    const id = hushLayerToEngine.get(hushLayerId);
+  function findEngineLayerIdForEnnousLayer(ennousLayerId: string): number {
+    const id = ennousLayerToEngine.get(ennousLayerId);
     return id !== undefined ? id : engine.getActiveLayerId();
   }
 
-  /** Engine numeric id → hush string id. Falls back to the current
-   *  active hush layer if unknown. */
-  function findHushLayerIdForEngineLayer(engineLayerId: number): string {
-    const id = engineLayerToHush.get(engineLayerId);
+  /** Engine numeric id → ennous string id. Falls back to the current
+   *  active ennous layer if unknown. */
+  function findEnnousLayerIdForEngineLayer(engineLayerId: number): string {
+    const id = engineLayerToEnnous.get(engineLayerId);
     return id !== undefined ? id : state.activeLayerId;
   }
 
@@ -535,11 +535,11 @@ export function createSyncShim({
     // we'd otherwise have trouble reading.
     for (const prev of lastLayersSnap) {
       if (!currentIds.has(prev.id)) {
-        const eid = hushLayerToEngine.get(prev.id);
+        const eid = ennousLayerToEngine.get(prev.id);
         if (eid !== undefined) {
           engine.deleteLayer(eid);
-          hushLayerToEngine.delete(prev.id);
-          engineLayerToHush.delete(eid);
+          ennousLayerToEngine.delete(prev.id);
+          engineLayerToEnnous.delete(eid);
         }
       }
     }
@@ -548,7 +548,7 @@ export function createSyncShim({
     // z-position on first paint.
     for (let i = 0; i < current.length; i++) {
       const hl = current[i];
-      if (hushLayerToEngine.has(hl.id)) continue;
+      if (ennousLayerToEngine.has(hl.id)) continue;
       const idHint = nextExternalEngineLayerId++;
       engine.createLayer({
         idHint,
@@ -557,13 +557,13 @@ export function createSyncShim({
         locked: hl.locked,
         hidden: hl.hidden,
       });
-      hushLayerToEngine.set(hl.id, idHint);
-      engineLayerToHush.set(idHint, hl.id);
+      ennousLayerToEngine.set(hl.id, idHint);
+      engineLayerToEnnous.set(idHint, hl.id);
     }
 
     // Updates (rename / hidden / locked) on existing layers.
     for (const hl of current) {
-      const eid = hushLayerToEngine.get(hl.id);
+      const eid = ennousLayerToEngine.get(hl.id);
       if (eid === undefined) continue;
       const engineLayer = engine.getLayerById(eid);
       if (!engineLayer) continue;
@@ -573,12 +573,12 @@ export function createSyncShim({
     }
 
     // Reorder: engine's getLayers() returns top-first, matching
-    // state.layers. For each layer in hush order, move the matching
+    // state.layers. For each layer in ennous order, move the matching
     // engine layer to the right index. Do this back-to-front so
     // earlier moves don't shift later target indexes.
     for (let want = 0; want < current.length; want++) {
       const hl = current[want];
-      const eid = hushLayerToEngine.get(hl.id);
+      const eid = ennousLayerToEngine.get(hl.id);
       if (eid === undefined) continue;
       const engineLayers = engine.getLayers();
       const actual = engineLayers.findIndex((l) => l.id === eid);
@@ -587,7 +587,7 @@ export function createSyncShim({
     }
 
     // Active layer.
-    const activeEngineId = hushLayerToEngine.get(state.activeLayerId);
+    const activeEngineId = ennousLayerToEngine.get(state.activeLayerId);
     if (activeEngineId !== undefined && engine.getActiveLayerId() !== activeEngineId) {
       engine.setActiveLayer(activeEngineId);
     }
@@ -595,19 +595,19 @@ export function createSyncShim({
     lastLayersSnap = current.slice();
   }
 
-  /** Engine id lookup for drag-drivers that need to translate hush
+  /** Engine id lookup for drag-drivers that need to translate ennous
    *  selections into engine strokes. */
-  function getEngineStrokeId(hushId: string): number | undefined {
-    return hushToEngine.get(hushId);
+  function getEngineStrokeId(ennousId: string): number | undefined {
+    return ennousToEngine.get(ennousId);
   }
 
-  /** Reverse lookup for bridging engine-selection ids back into Hush's
+  /** Reverse lookup for bridging engine-selection ids back into Ennous's
    *  state.selectedIds (which is a Set of string shape ids). */
-  function getHushStrokeId(engineId: number): string | undefined {
-    return engineToHush.get(engineId);
+  function getEnnousStrokeId(engineId: number): string | undefined {
+    return engineToEnnous.get(engineId);
   }
 
-  /** Pause the shim's state→engine diff while a hush-level drag
+  /** Pause the shim's state→engine diff while a ennous-level drag
    *  drives the engine's previewTransform directly. No-op if already
    *  paused. */
   function pauseForDrag(): void { pausedForDrag = true; }
@@ -634,7 +634,7 @@ export function createSyncShim({
      *  to rebuild the engine's stroke list and rebake once. */
     bulkReplaceFromState,
     getEngineStrokeId,
-    getHushStrokeId,
+    getEnnousStrokeId,
     pauseForDrag,
     resumeForDrag,
     /** True when the shim is mid-diff (state→engine sync). Engine

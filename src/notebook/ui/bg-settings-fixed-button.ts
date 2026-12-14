@@ -127,7 +127,7 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
     children: [icon("page-rail", 20)],
     onClick: (e) => {
       e.stopPropagation();
-      const app = hushApp();
+      const app = ennousApp();
       app?.updateSettings?.({ notebookProofRailVisible: !railVisible() });
       state.notify("interaction");
       refreshRail();
@@ -154,17 +154,17 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
   // opens upward and aligns with the button's right edge.
   bg.setAnchor(button, { mode: "above-right" });
 
-  function hushApp() {
+  function ennousApp() {
     return (window as unknown as {
-      __hushState__?: {
+      __ennousState__?: {
         settings?: { notebookProofRailVisible?: boolean };
         updateSettings?: (p: Record<string, unknown>) => void;
       };
-    }).__hushState__;
+    }).__ennousState__;
   }
 
   function railVisible(): boolean {
-    return hushApp()?.settings?.notebookProofRailVisible !== false;
+    return ennousApp()?.settings?.notebookProofRailVisible !== false;
   }
 
   /** Show the toggle only on a proof, and paint it the way the rotate

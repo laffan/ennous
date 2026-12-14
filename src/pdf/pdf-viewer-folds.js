@@ -75,7 +75,7 @@ function adoptRealViewport(p, page) {
  * @param {function}    env.getAnnotations    () => normalized annotations[]
  * @param {function}    env.getEffectiveZoom  () => number (vertical-fit scale while folded)
  * @param {function}    env.isDestroyed       () => boolean
- * @param {function}    env.getFileId         () => Hush fileId | null (bookmark button)
+ * @param {function}    env.getFileId         () => Ennous fileId | null (bookmark button)
  * @param {function}    [env.onFilterChange]  () => void — the filter was changed by hand
  */
 export function createFoldLayer(scrollArea, env) {

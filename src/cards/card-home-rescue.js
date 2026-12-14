@@ -58,7 +58,7 @@ export async function keepEmptiedCardsHome(state, fileId) {
 /** Boot: act on every CARDS notebook whose last card leaves it. */
 export function watchEmptiedCardsHomes() {
   window.addEventListener(CARDS_EMPTIED_EVENT, (e) => {
-    const state = window.__hushState__;
+    const state = window.__ennousState__;
     const fileId = e.detail?.fileId;
     if (!state || !fileId) return;
     keepEmptiedCardsHome(state, fileId).catch((err) => console.error("Keeping the emptied CARDS notebook failed:", err));

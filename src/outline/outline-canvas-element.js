@@ -7,7 +7,7 @@
  * to drag an item, no Option-↑/↓ or ⌘[ / ⌘], no − / + for the type.
  * This is the component the canvas's outline layer
  * (notebook/ui/outline-layer.ts) lays over each outline instead — handed
- * over through `window.__hushOutlines`, as cards are, because the
+ * over through `window.__ennousOutlines`, as cards are, because the
  * notebook bundle doesn't import app modules.
  *
  * It is the pinned outline's panel again (editor/outline-pinned-editor.js):
@@ -196,5 +196,5 @@ export function createOutlineCanvasElement(o) {
 /** Boot wiring, from main.js: the canvas reaches the element through a
  *  window bridge, as it reaches cards (cards/cards-init.js). */
 export function initOutlineCanvas() {
-  window.__hushOutlines = { createOutlineElement: createOutlineCanvasElement };
+  window.__ennousOutlines = { createOutlineElement: createOutlineCanvasElement };
 }

@@ -1,5 +1,5 @@
 /**
- * Notebook bridge — manages the NotesCanvas lifecycle within Hush.
+ * Notebook bridge — manages the NotesCanvas lifecycle within Ennous.
  * Handles mounting/unmounting, loading/saving shapes, and autosave.
  */
 
@@ -134,7 +134,7 @@ async function _mountNotebookImpl(container, fileId, state) {
 
   // Dynamically import the NotesCanvas class (TypeScript, handled by Vite)
   const { NotesCanvas } = await import("./notes-canvas.ts");
-  // Pass notebook shortcuts from Hush settings
+  // Pass notebook shortcuts from Ennous settings
   const s = state.settings;
   const shortcuts = {
     shortcutNbSelect: s.shortcutNbSelect,
@@ -196,7 +196,7 @@ async function _mountNotebookImpl(container, fileId, state) {
     }
   }
 
-  // Apply notebook settings from Hush settings — globals first so a
+  // Apply notebook settings from Ennous settings — globals first so a
   // fresh notebook with no saved background picks up the user's default,
   // then overlay any per-notebook background overrides on top.
   if (snapshot?.background) _notebookBackground = { ...snapshot.background };
@@ -341,12 +341,12 @@ async function _mountNotebookImpl(container, fileId, state) {
   return canvasInstance;
 }
 
-// Hush style -> settings derivation lives in notebook-style-settings.js
+// Ennous style -> settings derivation lives in notebook-style-settings.js
 // (700-line cap); re-exported below so existing importers keep working.
 
 /**
- * Apply Hush settings to the active NotesCanvas.
- * Appearance, theme, and font are derived from the current Hush editor style
+ * Apply Ennous settings to the active NotesCanvas.
+ * Appearance, theme, and font are derived from the current Ennous editor style
  * so that switching styles in the editor carries over to notebooks.
  * Grid settings use their own dedicated notebook fields.
  */
@@ -506,7 +506,7 @@ async function _saveNotebookInner(opts) {
     if (mountSwapped()) return null;
     const local = parseLocalSentinel(fileId);
     if (local) {
-      // Local Sync notebook — pack the JSON envelope into a `.hushnote`
+      // Local Sync notebook — pack the JSON envelope into a `.ennousnote`
       // zip and overwrite the file on disk. No sync push.
       const { packNotebook } = await import("../sync/notebook-sync.js");
       const { writeFileBytes } = await import("../sync/local-sync.js");

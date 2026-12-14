@@ -18,7 +18,7 @@ import { docCaret } from "./inbox-preview-store.js";
 const GLOW_MS = 1400;
 
 const setFlash = StateEffect.define();
-const flashMark = Decoration.mark({ class: "hush-inbox-flash" });
+const flashMark = Decoration.mark({ class: "ennous-inbox-flash" });
 const flashField = StateField.define({
   create: () => Decoration.none,
   update(deco, tr) {

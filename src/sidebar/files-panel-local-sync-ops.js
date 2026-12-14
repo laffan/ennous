@@ -91,9 +91,9 @@ export function openLocalEntryMenu(anchorBtn, target, ctx) {
   }
 
   // Copy the entry (or, when the row is part of the local multi-
-  // selection, the whole batch) into the Hush tree — a destination
+  // selection, the whole batch) into the Ennous tree — a destination
   // picker chooses the folder; nothing on disk is touched.
-  add(copyToHushLabel(folder, relPath, isDir), () => copyToHush(folder, relPath, name, isDir, ctx));
+  add(copyToEnnousLabel(folder, relPath, isDir), () => copyToEnnous(folder, relPath, name, isDir, ctx));
 
   // Rename / Duplicate / Delete apply to every nested row; the mount root
   // is renamed/removed via Unlink (renaming the on-disk root would move
@@ -159,8 +159,8 @@ function newNotebook(folder, dir, ctx) {
     onConfirm: async (name) => {
       const base = (name || "Untitled").trim() || "Untitled";
       const { packNotebook } = await import("../sync/notebook-sync.js");
-      const bytes = await packNotebook('{"format":"hushnote","version":1,"shapes":[]}');
-      const rel = await writeFileBytes(folder.id, joinRel(dir, `${base}.hushnote`), Array.from(bytes), false);
+      const bytes = await packNotebook('{"format":"ennousnote","version":1,"shapes":[]}');
+      const rel = await writeFileBytes(folder.id, joinRel(dir, `${base}.ennousnote`), Array.from(bytes), false);
       afterMutation(folder, dir, ctx);
       if (rel) await openLocalEntry(ctx.state, folder.id, rel, rel.split("/").pop());
     },
@@ -174,7 +174,7 @@ function newStack(folder, dir, ctx) {
       const base = (name || "Untitled").trim() || "Untitled";
       const { encodeStackContent } = await import("../stack/stack-content.js");
       const content = encodeStackContent([], 0, {});
-      const rel = await createLocalFile(folder.id, joinRel(dir, `${base}.hushstack`), content);
+      const rel = await createLocalFile(folder.id, joinRel(dir, `${base}.ennousstack`), content);
       afterMutation(folder, dir, ctx);
       if (rel) await openLocalEntry(ctx.state, folder.id, rel, rel.split("/").pop());
     },
@@ -217,9 +217,9 @@ function renameEntry(folder, relPath, name, isDir, ctx) {
   });
 }
 
-/** Targets for a Copy to Hush launched from this row: the whole local
+/** Targets for a Copy to Ennous launched from this row: the whole local
  *  multi-selection when the clicked file is part of it, else the row. */
-function copyToHushTargets(folder, relPath, name, isDir) {
+function copyToEnnousTargets(folder, relPath, name, isDir) {
   if (!isDir) {
     const key = `${folder.id}:${relPath}`;
     if (localSelectionSize() > 1 && isLocalSelected(key)) {
@@ -231,14 +231,14 @@ function copyToHushTargets(folder, relPath, name, isDir) {
   return [{ folder, relPath, name, isDir }];
 }
 
-function copyToHushLabel(folder, relPath, isDir) {
-  const n = copyToHushTargets(folder, relPath, "", isDir).length;
-  return n > 1 ? `Copy ${n} items to Hush` : "Copy to Hush";
+function copyToEnnousLabel(folder, relPath, isDir) {
+  const n = copyToEnnousTargets(folder, relPath, "", isDir).length;
+  return n > 1 ? `Copy ${n} items to Ennous` : "Copy to Ennous";
 }
 
-async function copyToHush(folder, relPath, name, isDir, ctx) {
-  const { openCopyToHushModal } = await import("./files-panel-local-import.js");
-  openCopyToHushModal(ctx.state, copyToHushTargets(folder, relPath, name, isDir), {
+async function copyToEnnous(folder, relPath, name, isDir, ctx) {
+  const { openCopyToEnnousModal } = await import("./files-panel-local-import.js");
+  openCopyToEnnousModal(ctx.state, copyToEnnousTargets(folder, relPath, name, isDir), {
     onDone: () => { if (ctx.refreshFilesPanel) ctx.refreshFilesPanel(ctx.state); },
   });
 }

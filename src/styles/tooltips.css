@@ -3,7 +3,7 @@
    off — so `tooltips.js` paints its own bubble on press-and-hold (and on
    trackpad hover) and mounts it at body level. Desktop keeps the native
    tooltip and never mounts this. */
-.hush-painted-tooltip {
+.ennous-painted-tooltip {
   position: fixed;
   /* Above everything: a tooltip is transient and takes no pointer, and
      the menus it labels (the Zotero link menu, Courier) sit above the
@@ -25,6 +25,6 @@
   transition: opacity 0.12s ease-out;
 }
 
-.hush-painted-tooltip.visible {
+.ennous-painted-tooltip.visible {
   opacity: 1;
 }

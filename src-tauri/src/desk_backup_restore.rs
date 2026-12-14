@@ -62,7 +62,13 @@ fn open_zip(path: &Path) -> Result<zip::ZipArchive<fs::File>, BoxError> {
 }
 
 fn read_entry(zip: &mut zip::ZipArchive<fs::File>, name: &str) -> Result<Vec<u8>, BoxError> {
-    let mut entry = zip.by_name(name)?;
+    // A backup made under Hush keeps its sidecars in `desk/.hush/`.
+    let legacy = name.strip_prefix("desk/.ennous/").map(|rest| format!("desk/{}/{}", crate::legacy::SIDECAR_DIR, rest));
+    let name = match legacy {
+        Some(old) if zip.index_for_name(name).is_none() && zip.index_for_name(&old).is_some() => old,
+        _ => name.to_string(),
+    };
+    let mut entry = zip.by_name(&name)?;
     let mut buf = Vec::new();
     entry.read_to_end(&mut buf)?;
     Ok(buf)
@@ -71,8 +77,8 @@ fn read_entry(zip: &mut zip::ZipArchive<fs::File>, name: &str) -> Result<Vec<u8>
 impl DeskStore {
     pub fn backup_contents(&self, desk_id: &str, file: &str) -> Result<BackupContents, BoxError> {
         let mut zip = open_zip(&self.backup_path(desk_id, file)?)?;
-        let tree: TreeNode = serde_json::from_slice(&read_entry(&mut zip, "desk/.hush/tree.json")?)?;
-        let index: HashMap<String, String> = read_entry(&mut zip, "desk/.hush/index.json")
+        let tree: TreeNode = serde_json::from_slice(&read_entry(&mut zip, "desk/.ennous/tree.json")?)?;
+        let index: HashMap<String, String> = read_entry(&mut zip, "desk/.ennous/index.json")
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
             .and_then(|v| serde_json::from_value(v.get("files")?.clone()).ok())
@@ -89,7 +95,7 @@ impl DeskStore {
     /// gave it.
     pub fn backup_read_file(&self, desk_id: &str, file: &str, file_id: &str) -> Result<String, BoxError> {
         let mut zip = open_zip(&self.backup_path(desk_id, file)?)?;
-        let index: serde_json::Value = serde_json::from_slice(&read_entry(&mut zip, "desk/.hush/index.json")?)?;
+        let index: serde_json::Value = serde_json::from_slice(&read_entry(&mut zip, "desk/.ennous/index.json")?)?;
         let rel = index
             .get("files")
             .and_then(|f| f.get(file_id))
@@ -149,7 +155,7 @@ impl DeskStore {
                 drop_pdf_nodes(&mut tree);
             }
             crate::atomic::write_atomic_str(
-                &root.join(".hush").join("tree.json"),
+                &root.join(".ennous").join("tree.json"),
                 &serde_json::to_string_pretty(&tree)?,
             )?;
         }

@@ -38,17 +38,17 @@ struct WidgetSnapshot: Codable {
   let recentFiles: [WidgetFile]
 }
 
-enum HushWidgetStore {
-  /// Must match HushWidgetsPlugin.snapshotFileName (iOS) and
+enum EnnousWidgetStore {
+  /// Must match EnnousWidgetsPlugin.snapshotFileName (iOS) and
   /// SNAPSHOT_FILE_NAME in src-tauri/src/widgets.rs (macOS).
   static let snapshotFileName = "widgets.json"
 
-  /// The App Group the app writes into — `HushAppGroup` in this
+  /// The App Group the app writes into — `EnnousAppGroup` in this
   /// extension's Info.plist, filled in at build time (see
   /// widgets/README-WIDGETS.md), so the identifier is written in one
   /// place per platform.
   static var appGroup: String? {
-    let value = Bundle.main.object(forInfoDictionaryKey: "HushAppGroup") as? String
+    let value = Bundle.main.object(forInfoDictionaryKey: "EnnousAppGroup") as? String
     guard let value, !value.isEmpty, !value.hasPrefix("$(") else { return nil }
     return value
   }
@@ -65,18 +65,18 @@ enum HushWidgetStore {
   }
 }
 
-/// `hushwriter://widget?action=…` — the only thing a tap ever sends.
-enum HushLink {
+/// `ennouswriter://widget?action=…` — the only thing a tap ever sends.
+enum EnnousLink {
   private static func make(_ action: String, _ params: [(String, String)]) -> URL {
     var c = URLComponents()
-    c.scheme = "hushwriter"
+    c.scheme = "ennouswriter"
     c.host = "widget"
     c.queryItems = [URLQueryItem(name: "action", value: action)]
       + params.map { URLQueryItem(name: $0.0, value: $0.1) }
     // Every component is a fixed string or an id the app minted; a nil
     // here would be a programming error, and the app home is a safe
     // landing for it.
-    return c.url ?? URL(string: "hushwriter://widget")!
+    return c.url ?? URL(string: "ennouswriter://widget")!
   }
 
   static func openDesk(_ deskId: String) -> URL {
@@ -98,7 +98,7 @@ enum HushLink {
 
 /// SF Symbols standing in for the sidebar's glyphs: lines for a
 /// document, the dot grid for a notebook, three columns for a stack.
-enum HushGlyph {
+enum EnnousGlyph {
   static func symbol(for type: String) -> String {
     switch type {
     case "notebook": return "circle.grid.3x3"
@@ -115,7 +115,7 @@ enum HushGlyph {
 }
 
 /// Sample content for the widget gallery and for redacted placeholders.
-enum HushSample {
+enum EnnousSample {
   static let files: [WidgetFile] = [
     WidgetFile(id: "s1", name: "Chapter Three", type: "document", deskId: "d1", deskName: "Novel", openedAt: nil),
     WidgetFile(id: "s2", name: "Plot map", type: "notebook", deskId: "d1", deskName: "Novel", openedAt: nil),

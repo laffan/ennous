@@ -579,7 +579,7 @@ pub struct AppSettings {
     pub desk_sections: serde_json::Value,
     /// The To-do list (`todo/todo-store.js`): `[{ id, deskId, title,
     /// notes, done, doneAt, fileId, fileType, createdAt }]`, opaque JSON.
-    /// Each desk's share is also mirrored into its `.hushdesk` meta.
+    /// Each desk's share is also mirrored into its `.ennousdesk` meta.
     #[serde(default)]
     pub todos: serde_json::Value,
     /// The Desk Dashboard's sidebar (`sidebar/desk-dashboard-resize.js`):
@@ -781,7 +781,7 @@ pub struct AppSettings {
     /// (`doc:<id>` / `nb:<id>` / `pj:<id>`); a truthy entry puts that file
     /// in "file" mode (panes off-screen until **Show panes** clears it).
     /// Rides cross-device via the JS layer's `hiddenOwners` list in
-    /// `.hush/panes.json`; Local-Sync / project contexts stay per-device.
+    /// `.ennous/panes.json`; Local-Sync / project contexts stay per-device.
     #[serde(default)]
     pub panes_hidden_by_context: serde_json::Value,
 

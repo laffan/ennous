@@ -7,7 +7,7 @@
    on them.
 
    Text goes transparent; the visible redaction is painted by the
-   `hush-privacy-layer` (see editor/plugins/private-mode.js), which
+   `ennous-privacy-layer` (see editor/plugins/private-mode.js), which
    measures word rectangles instead of wrapping characters in spans —
    that is what keeps the document from re-wrapping (and growing
    several lines longer) the moment privacy comes on. Nothing here may
@@ -38,14 +38,14 @@ body.private-mode .footnote-marginalia {
    The blur-in is on the container, not on the bars: a few hundred
    individually filtered elements is a few hundred compositor layers,
    where one filter on the box that holds them is one pass. */
-.hush-privacy-layer {
+.ennous-privacy-layer {
   pointer-events: none;
   opacity: 0;
   filter: blur(8px);
   transition: opacity 200ms ease-out, filter 200ms ease-out;
 }
 
-.hush-privacy-layer.is-on {
+.ennous-privacy-layer.is-on {
   opacity: 1;
   /* `none`, not `blur(0)`: the resting state should carry no filter at
      all, so the steady case costs nothing and never depends on how an
@@ -55,28 +55,28 @@ body.private-mode .footnote-marginalia {
   filter: none;
 }
 
-.hush-privacy-bar {
+.ennous-privacy-bar {
   background: var(--private-box);
   opacity: 0.5;
   border-radius: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hush-privacy-layer { transition: none; }
+  .ennous-privacy-layer { transition: none; }
 }
 
 /* Bars over words Encourage Typing is fading (plugins/private-mode.js),
    in tenths of the fade: the bar's 0.5 scaled by what is left. */
-.hush-privacy-bar.hush-fade-0 { opacity: 0.00; }
-.hush-privacy-bar.hush-fade-1 { opacity: 0.05; }
-.hush-privacy-bar.hush-fade-2 { opacity: 0.10; }
-.hush-privacy-bar.hush-fade-3 { opacity: 0.15; }
-.hush-privacy-bar.hush-fade-4 { opacity: 0.20; }
-.hush-privacy-bar.hush-fade-5 { opacity: 0.25; }
-.hush-privacy-bar.hush-fade-6 { opacity: 0.30; }
-.hush-privacy-bar.hush-fade-7 { opacity: 0.35; }
-.hush-privacy-bar.hush-fade-8 { opacity: 0.40; }
-.hush-privacy-bar.hush-fade-9 { opacity: 0.45; }
+.ennous-privacy-bar.ennous-fade-0 { opacity: 0.00; }
+.ennous-privacy-bar.ennous-fade-1 { opacity: 0.05; }
+.ennous-privacy-bar.ennous-fade-2 { opacity: 0.10; }
+.ennous-privacy-bar.ennous-fade-3 { opacity: 0.15; }
+.ennous-privacy-bar.ennous-fade-4 { opacity: 0.20; }
+.ennous-privacy-bar.ennous-fade-5 { opacity: 0.25; }
+.ennous-privacy-bar.ennous-fade-6 { opacity: 0.30; }
+.ennous-privacy-bar.ennous-fade-7 { opacity: 0.35; }
+.ennous-privacy-bar.ennous-fade-8 { opacity: 0.40; }
+.ennous-privacy-bar.ennous-fade-9 { opacity: 0.45; }
 
 
 /* ===== Dummy Text Mode =====
@@ -103,12 +103,12 @@ body.dummy-mode .cm-content .cm-line span {
    Worst in a serif face, where the spread between `i` and `W` is
    widest. Higher specificity than the normalization above so the
    collapse wins. */
-body.dummy-mode .cm-content .cm-line span.hush-dummy-char {
+body.dummy-mode .cm-content .cm-line span.ennous-dummy-char {
   font-size: 0 !important;
   letter-spacing: 0 !important;
 }
 
-body.dummy-mode .cm-content .cm-line span.hush-dummy-char::after {
+body.dummy-mode .cm-content .cm-line span.ennous-dummy-char::after {
   content: attr(data-dummy);
   font-size: var(--font-size);
   line-height: var(--line-height);

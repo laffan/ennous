@@ -35,7 +35,7 @@ body.notebook-mode .column-resizer {
   display: none !important;
 }
 
-/* Notebook canvas resets — prevent Hush global styles from leaking in */
+/* Notebook canvas resets — prevent Ennous global styles from leaking in */
 #notebook-container * {
   -webkit-user-select: none;
   user-select: none;

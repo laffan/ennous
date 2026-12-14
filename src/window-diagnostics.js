@@ -6,7 +6,7 @@
  * View, handed a different display by Stage Manager, suspended in the app
  * switcher, or torn down entirely — and all of it happens with no console
  * attached and, quite often, no chance to run cleanup code afterwards.
- * When Hush comes back the only evidence left is what it wrote down
+ * When Ennous comes back the only evidence left is what it wrote down
  * (`activity-log.js`), so this module writes down the shape of the window
  * and the screen it is on, and every transition between shapes.
  *
@@ -28,7 +28,7 @@
  *    says the OS reclaimed the app; one that stops mid-sentence says it
  *    crashed. Those are different bugs and this is how they are told
  *    apart.
- *  - **The window registry** — the set of live Hush windows, whenever it
+ *  - **The window registry** — the set of live Ennous windows, whenever it
  *    changes.
  *
  * Nothing here is on a hot path: every listener does a handful of
@@ -249,7 +249,7 @@ export function installWindowDiagnostics({ label } = {}) {
   document.addEventListener("freeze", () => logLifecycle("frozen"));
   document.addEventListener("resume", () => logLifecycle("resumed"));
 
-  // The set of live Hush windows, whenever the registry revises it. The
+  // The set of live Ennous windows, whenever the registry revises it. The
   // event fires on every window, so each window's log carries its own
   // view of the group — which is exactly what you want when one of them
   // has stopped heartbeating.

@@ -4,7 +4,7 @@
  * or a placeholder for one).
  *
  * They are plain Markdown links in the document's text,
- * `[the words](hush-section://<target>)`, so they travel with it: undo,
+ * `[the words](ennous-section://<target>)`, so they travel with it: undo,
  * versions, sync and other windows need nothing of their own. `target`
  * is a document's fileId, or `placeholder/<placeholderId>` for a
  * document not written yet (project-overview/board/board-model.js keeps
@@ -21,12 +21,12 @@
  */
 import { Facet } from "@codemirror/state";
 
-export const SECTION_URL_PREFIX = "hush-section://";
+export const SECTION_URL_PREFIX = "ennous-section://";
 const PLACEHOLDER = "placeholder/";
 
-/** `[text](hush-section://target)` — the text without brackets or line
+/** `[text](ennous-section://target)` — the text without brackets or line
  *  breaks, the target without spaces or parentheses. */
-const SECTION_LINK_RE = /(?<!!)\[([^\[\]\n]+)\]\(hush-section:\/\/([^()\s]+)\)/g;
+const SECTION_LINK_RE = /(?<!!)\[([^\[\]\n]+)\]\(ennous-section:\/\/([^()\s]+)\)/g;
 
 /** True when this editor draws section links itself. */
 export const sectionLinksOwned = Facet.define({ combine: (values) => values.some(Boolean) });

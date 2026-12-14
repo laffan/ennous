@@ -510,7 +510,7 @@ export class StackComponent {
   /** Live (mounted) columns as `{ fileId, apply }`. The seam a sync pull
    *  uses to refresh column *contents* — the files behind the columns
    *  are ordinary docs and notebooks that sync on their own schedule,
-   *  quite separately from the `.hushstack` envelope. Only mounted
+   *  quite separately from the `.ennousstack` envelope. Only mounted
    *  columns appear: an off-screen one re-reads when it mounts anyway. */
   liveColumnSinks() {
     const out = [];

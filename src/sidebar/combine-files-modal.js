@@ -3,7 +3,7 @@
  *
  * Opened from the multi-select view when every selected item is a Doc.
  * Lets the user name the new document (becomes its H1 title), re-order
- * the source files before they become Hush tab sections, and optionally
+ * the source files before they become Ennous tab sections, and optionally
  * move the originals to Trash.
  *
  * Reuses the notebook-export-modal (`nxm-*`) shell; combine-specific bits

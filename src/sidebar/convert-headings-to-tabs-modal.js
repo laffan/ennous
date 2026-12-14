@@ -3,7 +3,7 @@
  *
  * Companion to the Split at Headings modal, but instead of breaking the
  * document into multiple files it rewrites the open document in place so
- * its headings at a chosen level become Hush `---Tab name---` markers.
+ * its headings at a chosen level become Ennous `---Tab name---` markers.
  * The level dropdown only offers heading levels that actually occur in
  * the doc; below it a live list previews the tabs that will be created.
  * A "Keep headings at the top of each tab" checkbox keeps the heading

@@ -41,49 +41,49 @@ import { createOutlineLayer } from "./ui/outline-layer";
 import { writeCanvasPasteboard } from "./graph-pasteboard";
 import { BOOKMARK_STAMP_CURSOR } from "../ui/bookmark-ui.js";
 
-/** Read the user's flag-colour map from Hush settings. Notebook text
+/** Read the user's flag-colour map from Ennous settings. Notebook text
  *  shapes mirror Docs by colouring `==FLAG==` highlights with the flag's
  *  configured hue; falling back to undefined just means the renderer
  *  uses its default highlight tint. */
-function getFlagColorsFromHush(): Record<string, string> | undefined {
+function getFlagColorsFromEnnous(): Record<string, string> | undefined {
   const appState = (window as unknown as {
-    __hushState__?: { settings?: { flagColors?: Record<string, string> } };
-  }).__hushState__;
+    __ennousState__?: { settings?: { flagColors?: Record<string, string> } };
+  }).__ennousState__;
   return appState?.settings?.flagColors;
 }
 
-/** Mirror Hush's `touchMode` setting into the render state so the
+/** Mirror Ennous's `touchMode` setting into the render state so the
  *  flowchart-edge delete dot only paints in Touch mode (mouse users
  *  already get the X on hover). */
-function getTouchModeFromHush(): boolean {
+function getTouchModeFromEnnous(): boolean {
   const appState = (window as unknown as {
-    __hushState__?: { settings?: { touchMode?: boolean } };
-  }).__hushState__;
+    __ennousState__?: { settings?: { touchMode?: boolean } };
+  }).__ennousState__;
   return !!appState?.settings?.touchMode;
 }
 
 /** A file's own file-level stickies (sticky-notes.js publishes the hook),
  *  drawn as mini notes on that file's Desktop thumbnail. Read per frame
  *  so a note edit shows without regenerating the cached thumbnail. */
-function getFileStickiesFromHush(kind: string, fileId: string): { text: string }[] {
+function getFileStickiesFromEnnous(kind: string, fileId: string): { text: string }[] {
   const fn = (window as unknown as {
-    __hushFileStickies?: (kind: string, fileId: string) => { text: string }[];
-  }).__hushFileStickies;
+    __ennousFileStickies?: (kind: string, fileId: string) => { text: string }[];
+  }).__ennousFileStickies;
   try { return fn ? fn(kind, fileId) || [] : []; } catch { return []; }
 }
 
 /** Desktop-pinned stickies for one project, in that Desktop's world
  *  coords. Same bridge the composite thumbnails read (sticky-notes.js
  *  publishes it); null target means this canvas paints none. */
-function getDesktopStickiesFromHush(projectId: string | null) {
+function getDesktopStickiesFromEnnous(projectId: string | null) {
   if (!projectId) return null;
   // When this project's own full-window Desktop is open, its notes are on
   // screen as real (editable) DOM in that view's sticky layer. Painting
   // them here as well would double them up.
-  if ((window as unknown as { __hushDesktopOpenId?: string }).__hushDesktopOpenId === projectId) return null;
+  if ((window as unknown as { __ennousDesktopOpenId?: string }).__ennousDesktopOpenId === projectId) return null;
   const fn = (window as unknown as {
-    __hushDesktopStickiesFor?: (id: string) => { text: string; wx: number; wy: number; w: number; h: number }[];
-  }).__hushDesktopStickiesFor;
+    __ennousDesktopStickiesFor?: (id: string) => { text: string; wx: number; wy: number; w: number; h: number }[];
+  }).__ennousDesktopStickiesFor;
   try { return fn ? fn(projectId) || null : null; } catch { return null; }
 }
 
@@ -671,7 +671,7 @@ export class NotesCanvas {
     }
     requestAnimationFrame(() => drawingChrome.relayout());
 
-    // Route Hush select-drag through the drawing engine's preview
+    // Route Ennous select-drag through the drawing engine's preview
     // pipeline for DrawShapes. Without this, dragging N selected
     // strokes spams per-frame setStrokePoints on the engine — each
     // call does a linear stroke lookup + tile rebake. The engine's
@@ -741,7 +741,7 @@ export class NotesCanvas {
     // dragged from a doc editor lands as a new text shape on this canvas.
     this._cleanupDropTarget = registerNotebookDropTarget(this._canvas, this.state);
 
-    // Build UI — no settings panel or file panel (Hush manages those)
+    // Build UI — no settings panel or file panel (Ennous manages those)
     const shelfCallbacks = {
       // Surface notebook panes inside the shelf so their text content
       // is searchable next to the canvas's own shapes. The list is read
@@ -751,7 +751,7 @@ export class NotesCanvas {
       onFocusPane: (id: string) => focusAndCenterPaneById(id),
       onScrollPaneToMatch: (id: string, from: number, to: number) => scrollPaneToMatch(id, from, to),
       initialWidth: (() => {
-        const appState = (window as unknown as { __hushState__?: { settings?: { notebookShelfWidth?: number } } }).__hushState__;
+        const appState = (window as unknown as { __ennousState__?: { settings?: { notebookShelfWidth?: number } } }).__ennousState__;
         return appState?.settings?.notebookShelfWidth;
       })(),
     };
@@ -841,7 +841,7 @@ export class NotesCanvas {
     // Shelf resize handle. Mounted to body so its fixed-position math is independent of the canvas container.
     const shelfResizer = createShelfResizer(this._shelfPanel as ShelfPanelEl, {
       onCommit: (w: number) => {
-        const appState = (window as unknown as { __hushState__?: { updateSettings?: (p: Record<string, unknown>) => void } }).__hushState__;
+        const appState = (window as unknown as { __ennousState__?: { updateSettings?: (p: Record<string, unknown>) => void } }).__ennousState__;
         if (appState && typeof appState.updateSettings === "function") {
           appState.updateSettings({ notebookShelfWidth: w });
         }
@@ -868,7 +868,7 @@ export class NotesCanvas {
     // emit this event — they're picked up the next time the shelf
     // rebuilds for any other reason (search input, shape change).
     if (typeof window !== "undefined") {
-      const appState = (window as unknown as { __hushState__?: { on(ev: string, fn: () => void): void; off(ev: string, fn: () => void): void } }).__hushState__;
+      const appState = (window as unknown as { __ennousState__?: { on(ev: string, fn: () => void): void; off(ev: string, fn: () => void): void } }).__ennousState__;
       if (appState && typeof appState.on === "function") {
         const handler = () => this.state.notify("shapes");
         appState.on("notebook-pane-changed", handler);
@@ -1051,7 +1051,7 @@ export class NotesCanvas {
     return this._drawingLayer?.hasActiveStroke() ?? false;
   }
 
-  /** Apply notebook settings from Hush settings */
+  /** Apply notebook settings from Ennous settings */
   applySettings(opts: {
     appearanceMode?: AppearanceMode;
     themeId?: string;
@@ -1162,18 +1162,18 @@ export class NotesCanvas {
   /**
    * Place the current selection on the system clipboard as a
    * `canvas-clipboard@1` envelope (text/plain JSON), so paste round-trips
-   * back into Hush or into Steiner. Synchronous setData via the copy
+   * back into Ennous or into Steiner. Synchronous setData via the copy
    * event is the reliable path on a non-editable canvas; the keydown
    * Cmd+C handler in input-handler.ts is a backstop with the same payload.
    * The event can only write text, so the native write follows it to add
-   * Hush's own pasteboard type for Woods Whisper (graph-pasteboard.ts).
+   * Ennous's own pasteboard type for Woods Whisper (graph-pasteboard.ts).
    */
   handleCopy(e: ClipboardEvent): boolean {
     const json = this.state.serializeSelection();
     if (!json) return false;
     if (!e.clipboardData) return false;
     e.clipboardData.setData("text/plain", json);
-    (window as unknown as { __hushNotebookClipboard?: string }).__hushNotebookClipboard = json;
+    (window as unknown as { __ennousNotebookClipboard?: string }).__ennousNotebookClipboard = json;
     e.preventDefault();
     void writeCanvasPasteboard(json);
     return true;
@@ -1302,12 +1302,12 @@ export class NotesCanvas {
         snapGrid: this.state.snapGuideVisible ? this.state.snapGridSize : null,
         reorderDragAreaId: this.state.reorderDragAreaId,
         reorderPreview: this.state.reorderPreview,
-        flagColors: getFlagColorsFromHush(),
+        flagColors: getFlagColorsFromEnnous(),
         outlinesAsDom: this.state.outlinesAsDom,
-        touchMode: getTouchModeFromHush(),
+        touchMode: getTouchModeFromEnnous(),
         desktopOutlineHover: this.state.desktopOutlineHover,
-        fileStickies: getFileStickiesFromHush,
-        desktopStickies: getDesktopStickiesFromHush(this.state.desktopStickyTarget),
+        fileStickies: getFileStickiesFromEnnous,
+        desktopStickies: getDesktopStickiesFromEnnous(this.state.desktopStickyTarget),
         splitChrome: {
           splits: this.state.splits,
           grab: this.state.grab,
@@ -1469,7 +1469,7 @@ export class NotesCanvas {
     for (const id of keep ?? images.keys()) {
       const shape = images.get(id);
       if (!shape) continue;
-      const cached = this._imageCache.get(id) as (HTMLImageElement & { _hushVariant?: string }) | undefined;
+      const cached = this._imageCache.get(id) as (HTMLImageElement & { _ennousVariant?: string }) | undefined;
       // Nothing to decode yet (a Desktop pane's placeholder, mid
       // hydration). Setting `src = ""` would resolve against the
       // document URL and load the page as an image — a broken element
@@ -1484,7 +1484,7 @@ export class NotesCanvas {
         const mp = this._imagePixels.get(id) ?? ASSUMED_MEGAPIXELS;
         if (inFlightMp > 0 && inFlightMp + mp > MAX_INFLIGHT_MEGAPIXELS) { queued = true; continue; }
         inFlightMp += mp;
-        const img = new Image() as HTMLImageElement & { _hushVariant?: string };
+        const img = new Image() as HTMLImageElement & { _ennousVariant?: string };
         // Repaint once the bytes decode — the loop is dirty-driven now,
         // so without this an async-loaded image wouldn't appear until the
         // next unrelated state change. The same handler is where the
@@ -1506,11 +1506,11 @@ export class NotesCanvas {
         img.addEventListener("load", done);
         img.addEventListener("error", done);
         img.src = src;
-        img._hushVariant = variant;
+        img._ennousVariant = variant;
         this._imageCache.set(id, img);
-      } else if (shape.dataUrlDark && cached._hushVariant !== variant) {
+      } else if (shape.dataUrlDark && cached._ennousVariant !== variant) {
         cached.src = variant === "dark" ? shape.dataUrlDark : shape.dataUrl;
-        cached._hushVariant = variant;
+        cached._ennousVariant = variant;
       }
     }
 

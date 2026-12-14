@@ -1,10 +1,10 @@
 // Renders a sample document through the same pipeline the export
-// command uses, writes it to /tmp/hush-sample.pdf, so the formal style
+// command uses, writes it to /tmp/ennous-sample.pdf, so the formal style
 // can be eyeballed without spinning up the whole app.
 //
 // Run with:  cargo run --release --example sample_doc
 
-use hush_lib::typst_export::{render_pdf, ExportRequest, ZoteroRef};
+use ennous_lib::typst_export::{render_pdf, ExportRequest, ZoteroRef};
 
 fn main() {
     let markdown = r#"# On Memory and Place
@@ -77,7 +77,7 @@ and some _emphasis_ for good measure.
     };
 
     let pdf = render_pdf(&req).expect("render failed");
-    let out_path = "/tmp/hush-sample.pdf";
+    let out_path = "/tmp/ennous-sample.pdf";
     std::fs::write(out_path, &pdf).expect("write failed");
     println!("wrote {} bytes to {}", pdf.len(), out_path);
 }

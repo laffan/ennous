@@ -1,9 +1,9 @@
 /* src/notebook/drawing/drawing-layer.ts
  *
- * Engine-backed drawing layer for Hush notebooks. Mounts the reference
+ * Engine-backed drawing layer for Ennous notebooks. Mounts the reference
  * stroke engine (`engine/stroke.js`) inside a CSS-transformed wrapper
  * so pan + zoom-out are GPU composites, and bridges the engine's
- * stroke data to Hush's `state.shapes[]` via the sync shim.
+ * stroke data to Ennous's `state.shapes[]` via the sync shim.
  *
  * This is step 4 of the integration. It doesn't wire a drawing-mode
  * UI — that's step 5+. For now the layer:
@@ -56,7 +56,7 @@ const MAX_DPR = 2;
 // 700-line cap.
 import { applySlotToEngine, renderSwatchToCanvas, renderDemoStrokeToCanvas, applyThemeAndRetint } from "./brush-runtime";
 
-/** Construction options. `state` is Hush's DrawingState (kept
+/** Construction options. `state` is Ennous's DrawingState (kept
  *  structural to avoid a circular import). */
 export function createDrawingLayer({
   container,
@@ -251,16 +251,16 @@ export function createDrawingLayer({
     onLongPress: region.onPenLongPress,
     // A brush PNG landed: the toolbar's previews redraw with it.
     onBrushAtlasLoaded: () => { for (const fn of atlasListeners) fn(); },
-    // Hush delta #33: a finger dragged instead of holding — sweep a
+    // Ennous delta #33: a finger dragged instead of holding — sweep a
     // rectangle marquee rather than a freehand loop.
     onFingerDragSelect: region.onFingerDragSelect,
-    // Hush delta #33: the pencil always draws — a pen contact hands
+    // Ennous delta #33: the pencil always draws — a pen contact hands
     // back the brush a finger gesture borrowed and starts the stroke.
     onPenResumeDraw: region.onPenResumeDraw,
-    // Hush delta #33: a bare finger tap deselects, the same as tapping
+    // Ennous delta #33: a bare finger tap deselects, the same as tapping
     // empty canvas under the Select tool or the Lasso sub-tool.
     onFingerTap: region.onFingerTap,
-    // Hush delta #41: dragged before its hold, a finger pans.
+    // Ennous delta #41: dragged before its hold, a finger pans.
     onFingerPan: region.onFingerPan,
     onStrokeAdded: (stroke: EngineStroke, _index: number) => {
       const shim = shimBox.current;
@@ -285,7 +285,7 @@ export function createDrawingLayer({
       }
       shim.onEngineStrokesRemoved(removed.map((r) => r.stroke.id));
       // Engine selection's bbox can outlive the strokes it points at
-      // (Hush's trash, Delete shortcut, etc.). Recompute against the
+      // (Ennous's trash, Delete shortcut, etc.). Recompute against the
       // current strokes list so handles drop when their target's gone.
       const sel = selectionBox.current;
       if (sel) sel.refreshBBox();
@@ -325,36 +325,36 @@ export function createDrawingLayer({
     },
     onExit: () => {
       // Escape pressed — selection engine already cleared itself.
-      // Mirror into Hush's state.selectedIds so anything that reads
-      // hush selection (selection toolbar, Cmd+G group, Delete, etc.)
+      // Mirror into Ennous's state.selectedIds so anything that reads
+      // ennous selection (selection toolbar, Cmd+G group, Delete, etc.)
       // sees the same state.
       state.selectedIds = new Set();
       state.notify("selectedIds");
       region.restoreTransientSubTool();
     },
-    // Hush delta #32: the polygon comes up here instead of the engine
-    // resolving it against strokes — Hush hit-tests every shape type
+    // Ennous delta #32: the polygon comes up here instead of the engine
+    // resolving it against strokes — Ennous hit-tests every shape type
     // (see region-select.ts) and the bridge pushes the stroke subset
     // back down for the bbox.
     onLassoRegion: region.onLassoRegion,
     onSelectionDeleted: () => {
       // engine.removeStrokes fires its own onStrokesRemoved callback,
       // which pushes to history + removes from state.shapes. Also
-      // clear state.selectedIds so Hush's selection toolbar hides.
+      // clear state.selectedIds so Ennous's selection toolbar hides.
       bridgeEngineSelectionToState();
       region.restoreTransientSubTool();
     },
-    // Engine-driven drag (pen-mode bbox grab). Hides Hush's own
+    // Engine-driven drag (pen-mode bbox grab). Hides Ennous's own
     // selection chrome for the duration, and carries the non-stroke
     // half of a mixed selection alongside the engine's stroke preview
     // — see region-select.ts.
     onDragStart: region.onEngineDragStart,
     onDragMove: region.onEngineDragMove,
     onDragEnd: region.onEngineDragEnd,
-    // Hush delta #35: a finger grabbed the selection and let go without
+    // Ennous delta #35: a finger grabbed the selection and let go without
     // dragging it — same tap, same dismissal as everywhere else.
     onRegionTap: region.onFingerTap,
-    onFingerPan: region.onFingerPan, // Hush delta #41
+    onFingerPan: region.onFingerPan, // Ennous delta #41
     onFingerHold: flashSelectHint,
     // A second finger promoted the burst into a pan / pinch before the
     // region resolved — give the user back the brush the gesture
@@ -362,26 +362,26 @@ export function createDrawingLayer({
     onRegionCancel: region.restoreTransientSubTool,
   });
 
-  /** Mirror the drawing engine's current selected ids into Hush's
+  /** Mirror the drawing engine's current selected ids into Ennous's
    *  state.selectedIds. Called on every engine-driven selection
    *  change (lasso complete, Escape, delete). Keeps Cmd+G, the
-   *  selection toolbar, drag-in-box selector, and hush-level move /
+   *  selection toolbar, drag-in-box selector, and ennous-level move /
    *  delete all consistent for drawing-mode selections.
    *
    *  Note this is one-way: engine → state. The reverse (state →
-   *  engine) isn't wired because Hush's select tool runs outside
+   *  engine) isn't wired because Ennous's select tool runs outside
    *  drawing mode, and the engine's selection isn't active there. */
   function bridgeEngineSelectionToState(): void {
     const engineIds = selectionEngine.getSelectedIds();
-    const hushIds = new Set<string>();
+    const ennousIds = new Set<string>();
     for (const eid of engineIds) {
-      const hid = shimBox.current?.getHushStrokeId(eid);
-      if (hid) hushIds.add(hid);
+      const hid = shimBox.current?.getEnnousStrokeId(eid);
+      if (hid) ennousIds.add(hid);
     }
     // Skip if the set hasn't changed — avoids a render flap when
     // selection-preserving ops fire this callback.
-    if (sameStringSet(hushIds, state.selectedIds)) return;
-    state.selectedIds = hushIds;
+    if (sameStringSet(ennousIds, state.selectedIds)) return;
+    state.selectedIds = ennousIds;
     state.notify("selectedIds");
   }
 
@@ -521,8 +521,8 @@ export function createDrawingLayer({
     resolveAutoColor: () => themeRef.foreground || "#111111",
     resolveHeadingColor: () => themeRef.headingColor || themeRef.foreground || "#111111",
     // Engine's coord space is wrapper-local (pointToLocal subtracts
-    // origin). Hush DrawShapes must live in world coords so every
-    // downstream Hush subsystem — box-select, getShapeBounds, file
+    // origin). Ennous DrawShapes must live in world coords so every
+    // downstream Ennous subsystem — box-select, getShapeBounds, file
     // I/O — can treat them like any other shape. Translate here at
     // the boundary.
     localToWorld: (p) => ({ x: p.x + anchor.originX, y: p.y + anchor.originY, pressure: p.pressure, t: p.t }),
@@ -530,8 +530,8 @@ export function createDrawingLayer({
   });
   shimBox.current = shim;
 
-  // Bridge Hush's selectedIds → engine selection so the bbox +
-  // handles appear for strokes selected via Hush's regular Select
+  // Bridge Ennous's selectedIds → engine selection so the bbox +
+  // handles appear for strokes selected via Ennous's regular Select
   // rectangle, not just the pen-mode lasso. Attached AFTER the shim
   // so a "shapes" notify flowing both listeners sees the shim update
   // engine.strokes first; the bridge's bbox recompute then lands on
@@ -589,7 +589,7 @@ export function createDrawingLayer({
     engineStrokeId: (hid: string) => shim.getEngineStrokeId(hid),
   });
 
-  // ----- hush select-drag integration -----
+  // ----- ennous select-drag integration -----
   //
   // Routes DrawShape moves through the engine's previewTransform — see
   // src/notebook/drawing/selection-drag.ts for the pause-shim, hide-
@@ -635,7 +635,7 @@ export function createDrawingLayer({
   const renderDemoStroke = (c: HTMLCanvasElement, slot: DrawingSlot) => renderDemoStrokeToCanvas(strokeEngine, themeRef, c, slot);
 
 
-  // Drawing undo / redo route through Hush's snapshot stack so 2- and
+  // Drawing undo / redo route through Ennous's snapshot stack so 2- and
   // 3-finger gesture taps, ⌘Z, and any non-drawing notebook action all
   // share one history. The shim's isDiffing flag keeps engine
   // callbacks from re-recording during the resulting state→engine

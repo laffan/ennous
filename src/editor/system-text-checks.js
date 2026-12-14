@@ -17,7 +17,7 @@
  * attributes are phone-text-input.js's.
  *
  * Off when Settings → Editor → System spelling & grammar is unticked
- * (`settings.systemTextChecks`), and stood down while Hush's own
+ * (`settings.systemTextChecks`), and stood down while Ennous's own
  * Spellcheck or Proofread mode is on, so two sets of underlines never
  * sit on one word.
  *

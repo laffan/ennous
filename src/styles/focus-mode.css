@@ -141,13 +141,13 @@ body.focus-mode-active .wall-clock:not(:hover):not(.alarm-soon) {
    sentence mask (card-element.js), so the card is lit or faded as a
    whole. A card in an inactive pane is already faded with the pane, and
    opacity multiplies; it stands down there. */
-body.focus-mode-active .hush-card-doc:not(:focus-within) {
+body.focus-mode-active .ennous-card-doc:not(:focus-within) {
   opacity: var(--focus-mode-opacity, 0.5);
   filter: grayscale(1);
   transition: opacity 0.15s ease;
 }
 
-body.focus-mode-active .floating-pane:not(.active) .hush-card-doc {
+body.focus-mode-active .floating-pane:not(.active) .ennous-card-doc {
   opacity: 1;
 }
 

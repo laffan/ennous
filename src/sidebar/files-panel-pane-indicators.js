@@ -18,7 +18,7 @@
  */
 import { getPanesForContext, contextIdForFile } from "../pane/pane-manager.js";
 
-// tree-node type → the kind key `window.__hushFileStickies` expects.
+// tree-node type → the kind key `window.__ennousFileStickies` expects.
 const STICKY_KIND = { document: "doc", notebook: "notebook", pdf: "pdf", stack: "stack" };
 
 /** File Stickies attached to this file, read live from the sticky
@@ -27,7 +27,7 @@ const STICKY_KIND = { document: "doc", notebook: "notebook", pdf: "pdf", stack: 
 function stickiesForFile(itemType, fileId) {
   const kind = STICKY_KIND[itemType];
   if (!kind || !fileId) return [];
-  const fn = typeof window !== "undefined" ? window.__hushFileStickies : null;
+  const fn = typeof window !== "undefined" ? window.__ennousFileStickies : null;
   if (typeof fn !== "function") return [];
   try { return fn(kind, fileId) || []; } catch (_) { return []; }
 }

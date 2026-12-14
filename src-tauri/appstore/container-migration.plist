@@ -5,10 +5,12 @@
 
   The first time the sandboxed app launches, macOS moves what is listed
   under Move from the user's home into the app's container
-  (~/Library/Containers/com.hushwriter.app/Data/...), so someone who ran
+  (~/Library/Containers/io.natelaffan.ennouswriter/Data/...), so someone who ran
   the direct-download build keeps their desks, settings, snapshots and
-  logs. Hush keeps all of that in one folder, Application Support/
-  com.hush.app (get_data_dir in src-tauri/src/lib.rs).
+  logs. Ennous keeps all of that in one folder, Application Support/
+  io.natelaffan.ennouswriter (get_data_dir in src-tauri/src/lib.rs).
+  Under the name Hush that folder was Application Support/com.hush.app;
+  it is listed too, and get_data_dir renames it on first launch.
 
   Bundled into Contents/Resources by tauri.appstore.conf.json.
   Apple documents the format at "Migrating your app's files to its App
@@ -22,6 +24,7 @@
 <dict>
 	<key>Move</key>
 	<array>
+		<string>${ApplicationSupport}/io.natelaffan.ennouswriter</string>
 		<string>${ApplicationSupport}/com.hush.app</string>
 	</array>
 </dict>

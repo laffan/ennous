@@ -14,7 +14,7 @@
  * the page left behind; with that selection cleared, a picked emoji went
  * nowhere. So on iOS the collapse waits a tick and is skipped when the
  * document itself no longer has focus — the picker, or the app going to
- * the background — and still runs when focus moved on inside Hush.
+ * the background — and still runs when focus moved on inside Ennous.
  */
 import { EditorView } from "@codemirror/view";
 import { isIOS } from "../settings/settings-ui.js";

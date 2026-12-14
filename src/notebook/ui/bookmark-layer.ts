@@ -9,7 +9,7 @@
  *  - click the ribbon: the shared colour palette, with Copy link and
  *    Delete under it
  *  - click the name: rename it in place
- *  - ⌘-drag either: a `[Name](hush-nb://…)` link, into a Doc
+ *  - ⌘-drag either: a `[Name](ennous-nb://…)` link, into a Doc
  *
  * The layer sits above the canvas and the ink but under the toolbar,
  * shelf and floating panes. It passes every pointer through except on
@@ -36,7 +36,7 @@ const INSET_Y = 1 + 3;
 interface Marker { el: HTMLElement; icon: HTMLElement; label: HTMLElement; bm: NotebookBookmark; renaming: boolean }
 
 function cmdHeld(e: PointerEvent): boolean {
-  return e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+  return e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
 }
 
 export function createBookmarkLayer(state: DrawingState): HTMLElement {

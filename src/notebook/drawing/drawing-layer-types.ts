@@ -77,7 +77,7 @@ export interface DrawingLayer {
   /** Call `fn` whenever a brush PNG finishes loading — every preview
    *  drawn before then was drawn without it. Returns an unsubscribe. */
   onBrushAtlasLoaded(fn: () => void): () => void;
-  /** Drawing-mode undo / redo. Separate from Hush's notebook undo
+  /** Drawing-mode undo / redo. Separate from Ennous's notebook undo
    *  stack for now — see INTEGRATION-PLAN.md → shortcuts. */
   undo(): void;
   redo(): void;
@@ -93,7 +93,7 @@ export interface DrawingLayer {
    *  its current transform, positioned so world coords line up. Used by
    *  the export path. */
   blitDoneCanvasAtWorldOrigin(ctx: CanvasRenderingContext2D): void;
-  /** Render ONLY the strokes matching the given hush shape ids into
+  /** Render ONLY the strokes matching the given ennous shape ids into
    *  `ctx` (whose transform must already map world coords → target
    *  pixels), in canonical z-order. Unlike the done-canvas blits this
    *  re-renders each stroke through the atlas, so nothing that overlaps
@@ -103,7 +103,7 @@ export interface DrawingLayer {
    *  engine's stored colours — the dual light/dark raster path. */
   renderStrokesTo(
     ctx: CanvasRenderingContext2D,
-    hushIds: Iterable<string>,
+    ennousIds: Iterable<string>,
     colorOverrides?: { foreground: string; headingColor: string },
   ): void;
   /** Render every stroke the done canvas would show (all layers that
@@ -120,15 +120,15 @@ export interface DrawingLayer {
    *  events mid-stroke. */
   hasActiveStroke(): boolean;
 
-  // ----- hush select-drag integration -----
+  // ----- ennous select-drag integration -----
   //
-  // For DrawShape selections, Hush's select-drag routes move updates
+  // For DrawShape selections, Ennous's select-drag routes move updates
   // through the engine's previewTransform so dragging N strokes is
   // ~free (one GPU preview per frame, no setStrokePoints churn).
-  /** Hand the engine the DrawShapes a Hush-side drag is moving. Returns
+  /** Hand the engine the DrawShapes an Ennous-side drag is moving. Returns
    *  the ids it adopted into its preview transform, which the caller
    *  then leaves untouched for the duration of the drag. */
-  beginSelectionDrag(hushIds: Iterable<string>): Set<string> | null;
+  beginSelectionDrag(ennousIds: Iterable<string>): Set<string> | null;
   updateSelectionDrag(totalDx: number, totalDy: number): void;
   endSelectionDrag(): void;
 

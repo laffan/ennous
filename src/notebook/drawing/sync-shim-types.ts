@@ -18,7 +18,7 @@ export interface EngineStroke {
   size: number;
   brush: string;                       // engine uses `brush`; we map to `brushId` at the boundary
   mode: "normal" | "highlighter";
-  /** Hush delta #38 — highlighter strokes with this set bake into the
+  /** Ennous delta #38 — highlighter strokes with this set bake into the
    *  multiply-blended target. Absent on strokes predating the switch. */
   blend?: boolean;
   layerId: number;
@@ -74,19 +74,19 @@ export interface EngineAdapter {
   rebuildPocketStash(): void;
 }
 
-/** Minimum state surface we need from Hush's DrawingState. Kept as
+/** Minimum state surface we need from Ennous's DrawingState. Kept as
  *  a structural type so we don't import the whole class here. */
 export interface ShimState {
   shapes: Shape[];
   layers: Layer[];
   activeLayerId: string;
   /** Mutable; the drawing layer bridges engine-side selection
-   *  changes into this set so hush-level ops (Cmd+G, selection
+   *  changes into this set so ennous-level ops (Cmd+G, selection
    *  toolbar, Delete) see the same selection. */
   selectedIds: Set<string>;
   /** Outer tool (the bottom-toolbar selection: select / pen / text /
    *  drag-area / brainstorm). Drawing-layer reads this so it can keep
-   *  the engine bbox in sync when Hush selects strokes outside pen
+   *  the engine bbox in sync when Ennous selects strokes outside pen
    *  mode (the rectangular-select case). */
   tool: string;
   /** Current drawing sub-tool. The long-press → lasso handoff flips
@@ -95,7 +95,7 @@ export interface ShimState {
   drawingSubTool: "draw" | "erase" | "slice" | "select";
   /** True while the drawing engine is mid-transform on its own bbox.
    *  Set by drawing-layer's onDragStart hook; cleared on onDragEnd.
-   *  Hush hides its group highlight + selection toolbar while this
+   *  Ennous hides its group highlight + selection toolbar while this
    *  is true so the engine bbox is the only chrome moving during the
    *  gesture. */
   strokeEngineDragging: boolean;
@@ -118,7 +118,7 @@ export interface ShimState {
   addEventListener(type: string, listener: (e: CustomEvent) => void): void;
   removeEventListener(type: string, listener: (e: CustomEvent) => void): void;
   notify(key: string): void;
-  /** Hush's snapshot-based undo manager. Drawing-mode actions feed
+  /** Ennous's snapshot-based undo manager. Drawing-mode actions feed
    *  into this so 2-finger taps, ⌘Z, and engine-driven mutations all
    *  share one history. */
   recordHistory(): void;

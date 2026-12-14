@@ -1,7 +1,7 @@
 /**
  * The outlines on a canvas, as a Doc draws them: one DOM outline each —
  * the Doc's own outline editor and footer (`outline/outline-canvas-element.js`),
- * handed over through the `window.__hushOutlines` bridge because the
+ * handed over through the `window.__ennousOutlines` bridge because the
  * notebook bundle doesn't import app modules — laid over the canvas at
  * the shape's world position and scaled with the zoom. The canvas stops
  * painting outlines while this layer is up (`DrawingState.outlinesAsDom`);
@@ -51,11 +51,11 @@ interface OutlinesBridge {
 }
 
 function bridge(): OutlinesBridge | null {
-  return (window as unknown as { __hushOutlines?: OutlinesBridge }).__hushOutlines || null;
+  return (window as unknown as { __ennousOutlines?: OutlinesBridge }).__ennousOutlines || null;
 }
 
 function appState(): unknown {
-  return (window as unknown as { __hushState__?: unknown }).__hushState__ || null;
+  return (window as unknown as { __ennousState__?: unknown }).__ennousState__ || null;
 }
 
 /** How far outside the view an outline is still kept built. */

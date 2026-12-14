@@ -1,4 +1,4 @@
-//! Two-install soak test: two independent Hush data dirs sharing one
+//! Two-install soak test: two independent Ennous data dirs sharing one
 //! desk folder, standing in for two devices on either side of a
 //! perfectly-synced iCloud/Dropbox folder. Everything a handoff relies
 //! on runs against the same bytes both installs see: adoption, edits,

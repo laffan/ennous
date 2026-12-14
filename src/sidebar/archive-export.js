@@ -30,7 +30,7 @@ export async function exportArchive(state, archiveNodeId) {
       const bytes = new Uint8Array(await invoke("desk_archive_folder_zip", { deskId }));
       const file = new File([bytes], fileName, { type: "application/zip" });
       if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-        window.alert("This device can't share files from Hush.");
+        window.alert("This device can't share files from Ennous.");
         return;
       }
       await navigator.share({ files: [file] });

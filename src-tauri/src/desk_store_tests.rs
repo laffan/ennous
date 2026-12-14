@@ -76,7 +76,7 @@ fn one_desks_save_failure_does_not_abort_the_rest() {
         .expect_err("the failing desk must still be reported");
     assert!(err.to_string().contains("broken"), "unexpected error: {}", err);
     // School — after the failing desk in iteration order — was written.
-    assert!(dir.path().join("desks/school/.hush/tree.json").exists());
+    assert!(dir.path().join("desks/school/.ennous/tree.json").exists());
     assert_eq!(store.read_by_id("f-cities").unwrap().0, "cities essay");
 }
 
@@ -87,7 +87,7 @@ fn places_staged_files_at_computed_paths() {
     store.stage_new("f1").unwrap();
     store.write_by_id("f1", "# Hello").unwrap();
     store.stage_new("f2").unwrap();
-    store.write_by_id("f2", r#"{"format":"hushnote","version":1,"shapes":[]}"#).unwrap();
+    store.write_by_id("f2", r#"{"format":"ennousnote","version":1,"shapes":[]}"#).unwrap();
 
     let tree = vec![desk_with(vec![
         node("n1", "document", "Hello", Some("f1"), Vec::new()),
@@ -98,13 +98,13 @@ fn places_staged_files_at_computed_paths() {
     let doc = dir.path().join("desks/d1/Hello.md");
     assert!(doc.exists());
     assert_eq!(fs::read_to_string(&doc).unwrap(), "# Hello");
-    let nb = dir.path().join("desks/d1/Sketch.hushnote");
+    let nb = dir.path().join("desks/d1/Sketch.ennousnote");
     assert!(nb.exists());
     assert!(fs::read(&nb).unwrap().starts_with(b"PK"));
     // Staging is empty; reads round-trip through the index.
     assert!(store.staged_ids().is_empty());
     let (content, _, name) = store.read_by_id("f2").unwrap();
-    assert!(content.contains("hushnote"));
+    assert!(content.contains("ennousnote"));
     assert_eq!(name, "Sketch");
     // Specials exist as real directories.
     assert!(dir.path().join("desks/d1/Inbox").is_dir());
@@ -172,7 +172,7 @@ fn cross_desk_move_and_desk_retirement() {
     assert!(dir.path().join("desks/d2/Doc.md").exists());
     // A desk merely *missing* from a saved forest is not a deleted desk —
     // it's indistinguishable from a stale tree, so its folder stays put.
-    assert!(dir.path().join("desks/d1/.hush/tree.json").exists());
+    assert!(dir.path().join("desks/d1/.ennous/tree.json").exists());
 
     // Deletion is explicit, and retires rather than wipes.
     store.retire_desk("d1").unwrap();
@@ -198,7 +198,7 @@ fn vanished_nodes_park_files_in_orphans() {
     let tree2 = vec![desk_with(Vec::new())];
     store.save_forest(&tree2).unwrap();
     assert!(!dir.path().join("desks/d1/Doc.md").exists());
-    let orphan = dir.path().join("desks/d1/.hush/orphans/Doc.md");
+    let orphan = dir.path().join("desks/d1/.ennous/orphans/Doc.md");
     assert!(orphan.exists());
     assert_eq!(fs::read_to_string(&orphan).unwrap(), "keep me");
 }
@@ -320,7 +320,7 @@ fn migrates_flat_store_end_to_end() {
     fs::write(files.join("f1.json"), entry.to_string()).unwrap();
     let nb = serde_json::json!({
         "id": "f2", "name": "Untitled",
-        "content": r#"{"format":"hushnote","version":1,"shapes":[]}"#, "modified": 6
+        "content": r#"{"format":"ennousnote","version":1,"shapes":[]}"#, "modified": 6
     });
     fs::write(files.join("f2.json"), nb.to_string()).unwrap();
     fs::write(files.join("images").join("cow.png"), b"pngbytes").unwrap();
@@ -359,7 +359,7 @@ fn migrates_flat_store_end_to_end() {
         fs::read_to_string(data.join("desks/d1/Inbox/Doc.md")).unwrap(),
         "# Hi"
     );
-    assert!(data.join("desks/d1/Sketch.hushnote").exists());
+    assert!(data.join("desks/d1/Sketch.ennousnote").exists());
     assert_eq!(
         fs::read(data.join("desks/d1/Images/cow.png")).unwrap(),
         b"pngbytes"
@@ -400,7 +400,7 @@ fn proofread_flag_survives_forest_round_trip() {
     let dir = tempfile::tempdir().unwrap();
     let store = DeskStore::new(dir.path());
     store.stage_new("nb1").unwrap();
-    store.write_by_id("nb1", "{\"format\":\"hushnote\",\"version\":1,\"shapes\":[]}").unwrap();
+    store.write_by_id("nb1", "{\"format\":\"ennousnote\",\"version\":1,\"shapes\":[]}").unwrap();
     let mut nb = node("n1", "notebook", "Paper-Proof", Some("nb1"), vec![]);
     nb.proofread = true;
     let desk = node("d1", "desk", "Personal", None, vec![nb]);

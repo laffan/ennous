@@ -93,7 +93,7 @@
 }
 
 /* Zotero link menu — the Cmd+click tooltip on `[Title](zotero://…)`
-   links: "Open in Zotero" / "Open in Hush" / "Import PDF". */
+   links: "Open in Zotero" / "Open in Ennous" / "Import PDF". */
 .zotero-link-menu {
   position: fixed;
   z-index: 1000;

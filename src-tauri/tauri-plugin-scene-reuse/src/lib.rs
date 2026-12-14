@@ -2,7 +2,7 @@
 //!
 //! Pure registration: there are no commands. The Swift half marks every
 //! UIScene as willing to handle incoming external events, so iPadOS
-//! delivers a `hushwriter://` open to a window that is already on screen
+//! delivers a `ennouswriter://` open to a window that is already on screen
 //! instead of spawning a fresh scene for it. No-op on every non-iOS
 //! target, so registering it unconditionally is safe.
 

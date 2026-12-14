@@ -109,10 +109,10 @@ function pickZenSource(state) {
   // (book-view.js, reader.zenSource) — the one being written in, else,
   // after a doc pane of its own, the page on screen. Never the main
   // editor or a stack hidden under it.
-  const book = typeof window !== "undefined" && window.__hushBookViewId
-    ? window.__hushBookZen?.() || null : null;
+  const book = typeof window !== "undefined" && window.__ennousBookViewId
+    ? window.__ennousBookZen?.() || null : null;
   if (book?.focused) return { kind: "book", book };
-  if (typeof window !== "undefined" && window.__hushBookViewId) {
+  if (typeof window !== "undefined" && window.__ennousBookViewId) {
     const pane = panes.get(getActivePaneId());
     if (pane && pane.fileType === "document" && pane.editor?.view) return { kind: "pane", pane };
     return book ? { kind: "book", book } : null;
@@ -428,7 +428,7 @@ export function enterZenFocus(state) {
     ),
     extensions: [
       ...extensions,
-      // Replace the raw `---hush-separator---` line with the dashed
+      // Replace the raw `---ennous-separator---` line with the dashed
       // block widget so project-view zens look like the main editor.
       // The separator filter rides along so accidental keystrokes can't
       // delete or duplicate one inside Zen.

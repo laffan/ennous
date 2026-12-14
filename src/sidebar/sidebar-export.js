@@ -13,12 +13,12 @@ export async function exportCurrentFile(state, opts = {}) {
     content = state.editor.getContent();
     // For project view, strip separator markers for clean export
     if (state.currentProjectId) {
-      content = content.replace(/\n---hush-separator---\n/g, "\n\n");
+      content = content.replace(/\n---ennous-separator---\n/g, "\n\n");
     }
   }
   const name = state.currentProjectId
     ? (findNode(state.fileTree, state.currentProjectId)?.name || "project-export")
-    : (state._deriveName(content) || "hush-export");
+    : (state._deriveName(content) || "ennous-export");
 
   const { collectImageRefs } = await import("../state/state-images.js");
   const images = collectImageRefs(state, content);

@@ -4,11 +4,11 @@
  * CodeMirror writes `autocorrect="off"`, `autocapitalize="off"` and
  * `writingsuggestions="false"` onto every content element by default.
  * On iOS those are what drive the keyboard's QuickType bar — the row of
- * word predictions above the keys — so an iPhone writing in Hush got no
+ * word predictions above the keys — so an iPhone writing in Ennous got no
  * suggestions, no autocorrect and no capital at the start of a sentence:
  * a keyboard that felt broken next to every other text field on the
  * phone. On a phone the on-screen keyboard is the only one there is, so
- * the editor gives those back. `spellcheck` stays off: Hush has its own
+ * the editor gives those back. `spellcheck` stays off: Ennous has its own
  * Spellcheck mode, and two sets of red underlines would fight.
  *
  * Phone only. On the Mac `autocorrect` reaches the system's automatic

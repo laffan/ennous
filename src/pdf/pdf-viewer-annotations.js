@@ -59,20 +59,20 @@ export async function extractEmbedded(pdfDoc, attKey, fileId, current) {
   const raw = await extractPdfAnnotations(pdfDoc, { parentKey: attKey || "" });
   if (fileId) await z.saveExtractedAnnotations(fileId, raw);
   const fromApi = current
-    .filter((a) => !a._raw?.data?.hushEmbedded)
+    .filter((a) => !a._raw?.data?.ennousEmbedded)
     .map((a) => ({ ...a, embedded: false }));
   return { list: z.mergeAnnotationLists(fromApi, z.normalizeAnnotations(raw)), count: raw.length };
 }
 
 // Shelf width — dragged by its left edge, persisted app-wide as
-// `pdfAnnotShelfWidth` (read through `window.__hushState__`, as the
+// `pdfAnnotShelfWidth` (read through `window.__ennousState__`, as the
 // notebook shelf does, since the viewer is built without the app state).
 const SHELF_WIDTH_DEFAULT = 280;
 const SHELF_WIDTH_MIN = 200;
 const SHELF_WIDTH_MAX_FRAC = 0.6;
 
 function storedShelfWidth() {
-  const w = Number(window.__hushState__?.settings?.pdfAnnotShelfWidth);
+  const w = Number(window.__ennousState__?.settings?.pdfAnnotShelfWidth);
   return Number.isFinite(w) && w > 0 ? w : SHELF_WIDTH_DEFAULT;
 }
 
@@ -177,7 +177,7 @@ export function createAnnotationLayer(scrollArea, body, viewer) {
       shelfResize.removeEventListener("pointermove", onMove);
       shelfResize.removeEventListener("pointerup", onUp);
       shelfResize.removeEventListener("pointercancel", onUp);
-      window.__hushState__?.updateSettings?.({ pdfAnnotShelfWidth: Math.round(width) });
+      window.__ennousState__?.updateSettings?.({ pdfAnnotShelfWidth: Math.round(width) });
     };
     shelfResize.addEventListener("pointermove", onMove);
     shelfResize.addEventListener("pointerup", onUp);

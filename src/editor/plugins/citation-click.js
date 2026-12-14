@@ -1,6 +1,6 @@
 /**
  * ⌘-click on a citation: open the Zotero link menu ("Open in Zotero" /
- * "Open in Hush" / "Download to Hush") and leave the pill rendered.
+ * "Open in Ennous" / "Download to Ennous") and leave the pill rendered.
  *
  * A plain click inside a citation reveals its raw markdown so the
  * citekey and deep link can be edited; a ⌘-click is a request for the
@@ -44,7 +44,7 @@ function hasModifier(e) {
   // dispatched on `window`, so the document-level `_modifierHeld` tracker
   // never sees it) — mirrors link-decorator + the notebook canvas.
   return e.metaKey || e.ctrlKey || _modifierHeld ||
-    (typeof window !== "undefined" && !!window.__hushCmdHeld);
+    (typeof window !== "undefined" && !!window.__ennousCmdHeld);
 }
 
 /** `{ doc, from, to, until }` — the citation a ⌘-click just opened, in

@@ -273,7 +273,7 @@ function buildCommands(state) {
         (await import("./project-overview/project-overview.js")).openProjectOverview(s, target.projectId, { focusKey: target.focusKey });
       } },
     { id: "open-book-view", section: "Project Overview", label: "Open Book View", keywords: "book read reader spread pages", icon: icons.project, shortcutKey: null, ctx: "shared",
-      hiddenIf: (s) => !currentBookTarget(s) || typeof window !== "undefined" && !!window.__hushBookViewId,
+      hiddenIf: (s) => !currentBookTarget(s) || typeof window !== "undefined" && !!window.__ennousBookViewId,
       action: async (s) => {
         const id = currentBookTarget(s);
         if (id) (await import("./book/book-view.js")).openBookView(s, id);
@@ -445,7 +445,7 @@ function buildCommands(state) {
       action: (s) => s.emit("show-history-panel") },
     { id: "export", section: "Document", label: "Export", icon: icons.export, shortcutKey: null, ctx: "shared",
       action: (s) => s.emit("export-current-file") },
-    { id: "export-hushproject", section: "Document", label: "Export Project (.hushproject)", icon: icons.export, shortcutKey: null, ctx: "doc",
+    { id: "export-ennousproject", section: "Document", label: "Export Project (.ennousproject)", icon: icons.export, shortcutKey: null, ctx: "doc",
       hiddenIf: (s) => !s.currentProjectId,
       action: (s) => import("./project/project-export.js").then((m) => m.exportCurrentProject(s)) },
     { id: "fullscreen", section: "View", label: "Toggle fullscreen", icon: icons.expand, shortcutKey: "shortcutOpenFullscreen", ctx: "shared",
@@ -490,7 +490,7 @@ function buildCommands(state) {
     { id: "focus", section: "Writing", label: "Focus mode", icon: icons.focus, shortcutKey: "shortcutToggleFocus", ctx: "doc",
       action: (s) => s.toggleFocus() },
     { id: "zen", section: "Writing", label: "Zen Focus", icon: icons.focus, shortcutKey: "shortcutZenFocus", ctx: "shared",
-      hiddenIf: (s) => !hasOpenFile(s) && !window.__hushBookViewId, action: (s) => s.toggleZenFocus() },
+      hiddenIf: (s) => !hasOpenFile(s) && !window.__ennousBookViewId, action: (s) => s.toggleZenFocus() },
     // Sentence mode only for now; word / paragraph are planned but not yet
     // surfaced. Shown only when there's a live selection to break apart.
     // Three start configs: explode (all in margins), or seed the column

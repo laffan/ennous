@@ -41,7 +41,7 @@ export async function backupActiveDeskNow(state) {
   if (!desk) return;
   const target = await ensureTarget(desk, {
     title: `Back up "${desk.name}"`,
-    message: "Choose where this desk's backups go. After this one, Hush backs it up every hour while it changes.",
+    message: "Choose where this desk's backups go. After this one, Ennous backs it up every hour while it changes.",
     confirmLabel: "Back Up",
   });
   if (target) await backupDeskNow(state, desk.id);

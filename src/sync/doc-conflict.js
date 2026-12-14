@@ -227,7 +227,7 @@ async function ask(state, fileId, name, theirs, theirsHash) {
         // ask again after a while.
         state.runtime.docConflict = { fileId, until: Date.now() + HOLD_MS, kept: state.runtime.docConflict?.kept ?? null };
         logActivity("files", "info", `Left the conflict in "${name}" for later`, { fileId });
-        void toast(`“${name}” isn't saved over the other device's version until you choose — Hush will ask again`);
+        void toast(`“${name}” isn't saved over the other device's version until you choose — Ennous will ask again`);
         done();
       },
     });

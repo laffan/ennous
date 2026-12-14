@@ -1,5 +1,5 @@
 /* ============================================================
- * HUSH FORK DELTA LOG (vs. temp-drawing-demo reference):
+ * ENNOUS FORK DELTA LOG (vs. temp-drawing-demo reference):
  *   1. createStrokeEngine({ pointToLocal }) — optional resolver for
  *      world-space pointer coords (CSS-transformed wrapper hosts).
  *   2. createStrokeEngine({ getDpr }) — optional DPR provider for
@@ -9,10 +9,10 @@
  *   6. Public `fullRebake()` method on the returned API so a sync
  *      shim can batch-load without side-door access via resize().
  *   8. `isStrokeHidden` also excludes strokes with `pocketed === true`
- *      so the hush pocket tray's offscreen thumbnail is the only
+ *      so the ennous pocket tray's offscreen thumbnail is the only
  *      rendering of a pocketed stroke.
  *  11. Configurable long-press: `state.longPressMs` + `setLongPressMs()`
- *      so Hush's Lasso flyout slider can drive the hold-to-lasso delay.
+ *      so Ennous's Lasso flyout slider can drive the hold-to-lasso delay.
  *  14. Theme-tracking colour flags: `state.colorIsAuto` / `colorIsHeading`
  *      + `setColorAutoSource(source)`. Freshly-drawn strokes inherit the
  *      matching flag so theme switches can retint them.
@@ -183,12 +183,12 @@ const isIOS =
 
 const LONG_PRESS_MS_DEFAULT = 500;
 const LONG_PRESS_MOVE_THRESHOLD_2 = 16; // 4px
-// Hush delta #33: finger drift (CLIENT px, squared) that promotes a
+// Ennous delta #33: finger drift (CLIENT px, squared) that promotes a
 // pencil-only finger contact into a rectangle marquee. 8 px matches the
 // tap tolerance the gesture recogniser uses, so a still finger waiting
 // on the hold-to-lasso timer isn't stolen by hand tremor.
 const FINGER_DRAG_THRESHOLD_2 = 64; // (8 CSS px)^2
-// Hush delta #41: how long a finger must stay put before it selects
+// Ennous delta #41: how long a finger must stay put before it selects
 // rather than pans. Shorter than the pen's hold-to-lasso: the finger
 // has nothing else to do while it waits.
 const FINGER_HOLD_MS = 400;
@@ -198,27 +198,27 @@ export function createStrokeEngine({
   doneCanvas,
   previewCanvas,
   liveCanvas,
-  hlCanvas,              // Hush delta #38: optional highlighter bake target
-  hlBlitCanvas,          // Hush delta #38: that target's swap spare
-  hlHost,                // Hush delta #38: the multiply-blended wrapper the
+  hlCanvas,              // Ennous delta #38: optional highlighter bake target
+  hlBlitCanvas,          // Ennous delta #38: that target's swap spare
+  hlHost,                // Ennous delta #38: the multiply-blended wrapper the
                          //   two live in; the live canvas is reparented into
                          //   it while a highlighter slot is active
   eraserCursor,
   getRect,               // () => DOMRect-ish (cached by the app)
-  pointToLocal,          // Hush delta #1: optional (clientPt) => localPt for world-space hosts
-  getDpr,                // Hush delta #2: optional () => number; defaults to window.devicePixelRatio
-  brushUrl,              // Hush delta #3: optional brush-PNG resolver passed to createAtlasCache
-  blitCanvas,            // Hush delta #29: optional ATTACHED helper canvas for readback-free shifts
+  pointToLocal,          // Ennous delta #1: optional (clientPt) => localPt for world-space hosts
+  getDpr,                // Ennous delta #2: optional () => number; defaults to window.devicePixelRatio
+  brushUrl,              // Ennous delta #3: optional brush-PNG resolver passed to createAtlasCache
+  blitCanvas,            // Ennous delta #29: optional ATTACHED helper canvas for readback-free shifts
   onLongPress,
-  onFingerDragSelect,    // Hush delta #33: ({ pointerId, point }) — a pencil-only
+  onFingerDragSelect,    // Ennous delta #33: ({ pointerId, point }) — a pencil-only
                          //   finger dragged instead of holding; host starts a marquee
-  onPenResumeDraw,       // Hush delta #33: () => boolean — pen touched down while a
+  onPenResumeDraw,       // Ennous delta #33: () => boolean — pen touched down while a
                          //   finger-started select was live; host flips back to the
                          //   brush synchronously and returns true to let this
                          //   contact draw
-  onFingerTap,           // Hush delta #33: () => void — a pencil-only finger landed and
+  onFingerTap,           // Ennous delta #33: () => void — a pencil-only finger landed and
                          //   lifted without drifting or holding long enough to lasso
-  onFingerPan,           // Hush delta #41: ({ phase: 'start'|'move'|'end', pointerId,
+  onFingerPan,           // Ennous delta #41: ({ phase: 'start'|'move'|'end', pointerId,
                          //   clientX, clientY }) — a pencil-only finger dragged before
                          //   its hold fired; the host pans the camera
   onStrokeAdded,
@@ -228,7 +228,7 @@ export function createStrokeEngine({
   onBrushAtlasLoaded,
   onLayersChanged,
 }) {
-  // Hush delta #1: when the pointer target lives inside a CSS-transformed
+  // Ennous delta #1: when the pointer target lives inside a CSS-transformed
   // wrapper (our case — Pivot B), raw clientX/clientY minus the element's
   // rect gives post-transform screen px, not the world/local px the
   // engine wants to record on stroke points. `pointToLocal` lets the
@@ -238,7 +238,7 @@ export function createStrokeEngine({
     const r = getRect();
     return { x: p.x - r.left, y: p.y - r.top };
   });
-  // Hush delta #2: `getDpr` lets the host cap device-pixel ratio —
+  // Ennous delta #2: `getDpr` lets the host cap device-pixel ratio —
   // necessary on iPad where our world-sized canvases can blow past
   // Safari's per-canvas memory limit at native retina. Reference default
   // is unchanged.
@@ -255,7 +255,7 @@ export function createStrokeEngine({
   const state = {
     tool: 'draw',
     color: '#111111',
-    // Theme-tracking flags for the active paint colour. Hush sets these
+    // Theme-tracking flags for the active paint colour. Ennous sets these
     // alongside setColor() when the active brush slot uses an "auto" or
     // "heading" sentinel; new strokes carry the matching flag forward
     // so theme changes can retint them later (see drawing-layer's
@@ -266,9 +266,9 @@ export function createStrokeEngine({
     eraserSize: 16,           // dedicated eraser thickness (CSS px radius)
     brush: BRUSH_DEFS[0].id,  // id of the default brush for new strokes
     mode: 'normal',           // stroke composite mode for new strokes (see STROKE_MODES)
-    blend: false,             // Hush delta #38: highlighter strokes drawn from here
+    blend: false,             // Ennous delta #38: highlighter strokes drawn from here
                               //   bake into the multiply-blended target
-    blendDefault: false,      // Hush delta #38: what a stroke with no `blend` of its
+    blendDefault: false,      // Ennous delta #38: what a stroke with no `blend` of its
                               //   own does — set per notebook by the host
     strokes: [],              // ordered list of committed strokes (bottom→top by layer)
     active: null,             // in-progress stroke
@@ -285,13 +285,13 @@ export function createStrokeEngine({
     longPressTimer: 0,
     longPressAnchor: null,
     longPressPointer: null,
-    longPressMs: LONG_PRESS_MS_DEFAULT,  // Hush delta #11: configurable via setLongPressMs()
-    pencilOnly: false,        // Hush delta #18: when true, only pointerType="pen" can start a stroke
-    straightLine: false,      // Hush delta #37: when true, a draw stroke keeps only its
+    longPressMs: LONG_PRESS_MS_DEFAULT,  // Ennous delta #11: configurable via setLongPressMs()
+    pencilOnly: false,        // Ennous delta #18: when true, only pointerType="pen" can start a stroke
+    straightLine: false,      // Ennous delta #37: when true, a draw stroke keeps only its
                               // anchor + the live point, so a drag reads as a ruled A→B line
-    fingerHoldPointer: null,  // Hush delta #19: pointerId of a finger waiting on the long-press timer
-    fingerHoldClient: null,   // Hush delta #33: that finger's landing point in client px
-    fingerPanPointer: null,   // Hush delta #41: pointerId of a finger that is panning
+    fingerHoldPointer: null,  // Ennous delta #19: pointerId of a finger waiting on the long-press timer
+    fingerHoldClient: null,   // Ennous delta #33: that finger's landing point in client px
+    fingerPanPointer: null,   // Ennous delta #41: pointerId of a finger that is panning
                               // (pencil-only mode lets fingers hold-to-select without drawing)
     previewingIds: null,      // Set<id> currently rendered to previewCanvas
     previewingTiles: null,    // tile keys currently held out of doneCanvas
@@ -313,7 +313,7 @@ export function createStrokeEngine({
   const previewCtx = previewCanvas.getContext('2d');
   const liveCtx = liveCanvas.getContext('2d');
   const hlCtx = hlCanvas ? hlCanvas.getContext('2d') : null;
-  // Hush delta #38: the live canvas moves between the ordinary wrapper and
+  // Ennous delta #38: the live canvas moves between the ordinary wrapper and
   // the multiply-blended highlight wrapper so an in-progress highlighter
   // stroke reads exactly like the baked one — otherwise it paints as flat
   // slab ink for the length of the drag and snaps to the blended look on
@@ -345,14 +345,14 @@ export function createStrokeEngine({
     }
     setHighlightHostActive();
   }
-  // Hush delta #31: the done target swaps between doneCanvas and
+  // Ennous delta #31: the done target swaps between doneCanvas and
   // blitCanvas at each re-anchor, so anything touching "the done
   // canvas" after engine construction resolves it via
   // renderer.getDoneCtx() / getSpareCtx() — the captured `doneCtx`
   // is only the INITIAL binding handed to the renderer.
   let cssWidth = 0, cssHeight = 0, dpr = 1;
 
-  /** Hush delta #39: the live and preview overlays are backed lazily.
+  /** Ennous delta #39: the live and preview overlays are backed lazily.
    *
    *  Each is a world-sized canvas — 67 MB at 4096² — and each is empty
    *  except while a stroke is in flight (live) or a selection is
@@ -423,7 +423,7 @@ export function createStrokeEngine({
     // the sizing pass only once something has painted into them.
     const lazyOverlays = [previewCanvas, liveCanvas].filter((c) => c.width > 1);
     for (const canvas of [doneCanvas, ...(blitCanvas ? [blitCanvas] : []), ...lazyOverlays, ...hlBackedCanvases]) {
-      // Hush delta #27: skip the backing-store write when the pixel
+      // Ennous delta #27: skip the backing-store write when the pixel
       // size is unchanged — assigning canvas.width always clears the
       // canvas AND can reallocate the backing (multi-hundred-MB
       // IOSurface churn on iPad at 4096² × three stage canvases; a
@@ -447,7 +447,7 @@ export function createStrokeEngine({
     // Rebake from the stored stroke list so resizing or first-paint matches.
     renderer.fullRebake();
     // Preview/live are transient; clear them — but only when they can
-    // hold pixels (Hush delta #28: a full-surface clear costs ~250 ms
+    // hold pixels (Ennous delta #28: a full-surface clear costs ~250 ms
     // commit-side on iPad-class WebKit; when the backing was just
     // reallocated the canvases are already blank, and when it wasn't,
     // empty overlays have nothing to clear).
@@ -460,7 +460,7 @@ export function createStrokeEngine({
 
   // --------- wire up subsystems ---------
   const atlas = createAtlasCache({
-    brushUrl,            // Hush delta #3: pass-through of the bundler-resolved URL.
+    brushUrl,            // Ennous delta #3: pass-through of the bundler-resolved URL.
     onAtlasReady(brushId) {
       // When a PNG lands, repaint existing strokes that use this brush, and
       // notify the UI so thumbnails can refresh.
@@ -472,7 +472,7 @@ export function createStrokeEngine({
   });
 
   function isStrokeHidden(s) {
-    // Hush delta #8: pocketed strokes are rendered in the pocket tray
+    // Ennous delta #8: pocketed strokes are rendered in the pocket tray
     // via an offscreen blit, not in the world-space done canvas. Hide
     // them here so they don't double up. Custom `pocketed` field is
     // set by the sync shim when state.shapes[i].pocketed changes.
@@ -488,7 +488,7 @@ export function createStrokeEngine({
   const renderer = createRenderer({
     doneCtx,
     hlCtx,
-    // Hush delta #38: the highlight pair is 1x1 until the first
+    // Ennous delta #38: the highlight pair is 1x1 until the first
     // highlighter stroke needs it. Sizing it here (rather than in the
     // host's own pass) keeps the "backed" decision and the backing write
     // in one place, and re-uses the DPR / transform the stage canvases
@@ -514,16 +514,16 @@ export function createStrokeEngine({
     getTintedAtlas: (brushId, color, diameter) => atlas.getTintedAtlas(brushId, color, diameter),
     options: OPTIONS,
     isVisible: (s) => !isStrokeHidden(s),
-    // Hush delta #38: a stroke's own switch, else the notebook's default
+    // Ennous delta #38: a stroke's own switch, else the notebook's default
     // (strokes drawn before the switch existed carry nothing).
     isBlended: (s) => (s.blend === undefined ? state.blendDefault : !!s.blend),
     hlBlitCanvas,
-    // Hush delta #26: the streamline cache must never serve the active
+    // Ennous delta #26: the streamline cache must never serve the active
     // stroke — its points array grows (and its last point mutates) in
     // place while the array identity stays stable, which is exactly the
     // case identity keying can't see.
     isActive: (s) => s === state.active,
-    // Hush delta #29: attached helper for readback-free done-canvas
+    // Ennous delta #29: attached helper for readback-free done-canvas
     // shifts — see shiftDoneCanvas in stroke-render.js.
     blitCanvas,
   });
@@ -580,7 +580,7 @@ export function createStrokeEngine({
     else if (raw > 0 && raw !== 0.5 && raw < 1) pressure = min(1, raw * 1.25);
     else pressure = 0.5;
     const local = toLocal({ x: e.clientX, y: e.clientY });
-    // Hush delta #21: capture the event timestamp per point so the
+    // Ennous delta #21: capture the event timestamp per point so the
     // ML Kit ink recognizer sees real pen velocity. Only deltas
     // within a stroke are meaningful (timeStamp is page-relative).
     return { x: local.x, y: local.y, pressure, t: e.timeStamp };
@@ -601,10 +601,10 @@ export function createStrokeEngine({
       const pid = state.longPressPointer;
       const anchor = state.longPressAnchor;
       state.suppressedPointerId = pid;
-      // Hush delta #41: a finger held still selects — the marquee (or
+      // Ennous delta #41: a finger held still selects — the marquee (or
       // the move of a live selection) a dragged finger used to start.
       if (onFingerPan && onFingerDragSelect && state.fingerHoldPointer === pid) {
-        // Hush delta #42: pass the finger's client point along.
+        // Ennous delta #42: pass the finger's client point along.
         const client = state.fingerHoldClient;
         state.fingerHoldPointer = null;
         state.fingerHoldClient = null;
@@ -637,7 +637,7 @@ export function createStrokeEngine({
   // --------- pointer handlers ---------
   function onPointerDown(e) {
     if (state.tool !== 'draw' && state.tool !== 'erase' && state.tool !== 'slice') {
-      // Hush delta #33: the finger marquee / hold-lasso borrows select
+      // Ennous delta #33: the finger marquee / hold-lasso borrows select
       // mode from whatever brush the user was on. Putting the pencil
       // down is unambiguously "I want to keep drawing", so hand the
       // brush back and let this very contact start the stroke —
@@ -652,8 +652,8 @@ export function createStrokeEngine({
       const L = activeLayer();
       if (L && (L.locked || L.hidden)) return;
     }
-    // Hush delta #18: pencil-only mode rejects every non-pen contact
-    // for *drawing*. Hush delta #19: fingers can still hold-to-select
+    // Ennous delta #18: pencil-only mode rejects every non-pen contact
+    // for *drawing*. Ennous delta #19: fingers can still hold-to-select
     // — we arm the long-press timer on a finger contact without
     // seeding an active stroke. A drift or release before the timer
     // fires drops the gesture; on timeout the existing onLongPress
@@ -749,7 +749,7 @@ export function createStrokeEngine({
   function extendStroke(p) {
     const a = state.active;
     if (!a) return;
-    // Hush delta #37: straight-line mode. The stroke is pinned to two
+    // Ennous delta #37: straight-line mode. The stroke is pinned to two
     // points — where the pen went down and where it is now — so the live
     // preview is the line the release will commit. Erase and slice are
     // path-following operations and keep their full sample trail.
@@ -792,12 +792,12 @@ export function createStrokeEngine({
 
   function onPointerMove(e) {
     if (e.pointerId === state.suppressedPointerId) return;
-    // Hush delta #41: a panning finger only moves the camera.
+    // Ennous delta #41: a panning finger only moves the camera.
     if (state.fingerPanPointer !== null && e.pointerId === state.fingerPanPointer) {
       onFingerPan({ phase: 'move', pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
       return;
     }
-    // Hush delta #19 / #33: a finger waiting on the hold-to-lasso timer
+    // Ennous delta #19 / #33: a finger waiting on the hold-to-lasso timer
     // has drifted. Held still it becomes a freehand lasso; dragged it
     // becomes a rectangle marquee (`onFingerDragSelect`) so the user can
     // sweep a selection without putting the pencil down. Hosts that
@@ -813,7 +813,7 @@ export function createStrokeEngine({
           cancelLongPress();
           state.fingerHoldPointer = null;
           state.fingerHoldClient = null;
-          // Hush delta #41: dragged before the hold fired — a pan.
+          // Ennous delta #41: dragged before the hold fired — a pan.
           if (onFingerPan) {
             state.fingerPanPointer = pid;
             onFingerPan({ phase: 'start', pointerId: pid, clientX: c.x, clientY: c.y });
@@ -911,7 +911,7 @@ export function createStrokeEngine({
       eraserCursor.setAttribute('visibility', 'hidden');
       return;
     }
-    // Hush delta #19 / #33: finger lifted before the long-press fired
+    // Ennous delta #19 / #33: finger lifted before the long-press fired
     // and without drifting far enough to sweep a marquee — that's a
     // tap, which clears the selection (`onFingerTap`). Don't fall
     // through to the stroke commit branch; there's no active stroke.
@@ -1016,7 +1016,7 @@ export function createStrokeEngine({
     if (entries.length && onStrokesTransformed) onStrokesTransformed(entries);
   }
 
-  // Hush delta #20: shift every stored stroke's points by (dx, dy)
+  // Ennous delta #20: shift every stored stroke's points by (dx, dy)
   // in engine-local coords. The host calls this when it re-anchors
   // the wrapper world-origin so the canvas backing follows the
   // camera; the world positions stay constant because the host also
@@ -1041,7 +1041,7 @@ export function createStrokeEngine({
         pts[i].x += dx;
         pts[i].y += dy;
       }
-      // Hush delta #26: the streamline cache keys on points-array
+      // Ennous delta #26: the streamline cache keys on points-array
       // identity, and the in-place shift above is exactly the case
       // identity keying can't see. Streamlining is translation-
       // invariant, so shift the cached streamline points alongside —
@@ -1078,7 +1078,7 @@ export function createStrokeEngine({
       state.longPressAnchor.x += dx;
       state.longPressAnchor.y += dy;
     }
-    // Hush delta #28: only clear the live / preview overlays when they
+    // Ennous delta #28: only clear the live / preview overlays when they
     // can actually hold pixels (an active stroke / a live preview
     // transform). Each full-surface clear on a world-sized canvas costs
     // ~a quarter second at COMMIT time on iPad-class WebKit (the JS
@@ -1127,7 +1127,7 @@ export function createStrokeEngine({
     // recogniser when a second finger lands to promote the burst into a
     // multi-touch gesture.
     cancelActiveStroke() {
-      // Hush delta #35: hand back the pointer capture the first contact
+      // Ennous delta #35: hand back the pointer capture the first contact
       // took, not just the stroke state.
       //
       // Both pointerdown paths call `svg.setPointerCapture()` — the
@@ -1144,14 +1144,14 @@ export function createStrokeEngine({
       // SVG is non-capturing and the canvas's own touch handlers run.
       releaseCapture(state.fingerHoldPointer);
       releaseCapture(state.activePointerId);
-      // Hush delta #41: a one-finger pan gives way to the gesture.
+      // Ennous delta #41: a one-finger pan gives way to the gesture.
       if (state.fingerPanPointer !== null) {
         const pid = state.fingerPanPointer;
         releaseCapture(pid);
         state.fingerPanPointer = null;
         onFingerPan && onFingerPan({ phase: 'end', pointerId: pid, clientX: 0, clientY: 0 });
       }
-      // Hush delta #19: a second finger landing also kills any
+      // Ennous delta #19: a second finger landing also kills any
       // pending finger-hold so the multi-touch gesture (pan / pinch /
       // tap) wins over the lasso handoff.
       if (state.fingerHoldPointer !== null) {
@@ -1196,7 +1196,7 @@ export function createStrokeEngine({
       state.mode = mode;
       syncLiveBlendHost();
     },
-    /** Hush delta #38: whether highlighter strokes drawn from here bake
+    /** Ennous delta #38: whether highlighter strokes drawn from here bake
      *  into the multiply-blended target. */
     setBlend(on) {
       const next = !!on;
@@ -1205,7 +1205,7 @@ export function createStrokeEngine({
       syncLiveBlendHost();
     },
     getBlend() { return state.blend; },
-    /** Hush delta #38: what a stroke with no `blend` of its own does.
+    /** Ennous delta #38: what a stroke with no `blend` of its own does.
      *  Changing it moves strokes between the two bake targets, so the
      *  whole canvas has to be repainted. */
     setHighlightBlendDefault(on) {
@@ -1222,20 +1222,20 @@ export function createStrokeEngine({
     setStreamline(v) { OPTIONS.streamline = +v; },
     setSmoothing(v) { OPTIONS.smoothing = +v; },
     setSpacing(v) { OPTIONS.spacing = +v; },
-    // Hush delta #11: long-press-to-lasso delay, in ms. Configurable so
-    // the hush UI can expose a slider for users who want the select
+    // Ennous delta #11: long-press-to-lasso delay, in ms. Configurable so
+    // the ennous UI can expose a slider for users who want the select
     // gesture to fire faster or require a more deliberate hold.
     setLongPressMs(ms) {
       const n = +ms;
       if (!Number.isFinite(n) || n <= 0) return;
       state.longPressMs = n;
     },
-    // Hush delta #18: when on, only pointerType="pen" (and mouse, for
+    // Ennous delta #18: when on, only pointerType="pen" (and mouse, for
     // desktop) can start a stroke. Wired by the tauri-plugin-pencil
     // iOS bridge so finger-touches don't draw on iPadOS.
     setPencilOnly(on) { state.pencilOnly = !!on; },
-    // Hush delta #37: straight-line mode for the draw tool. Per brush
-    // slot on the Hush side, so this flips whenever the active slot
+    // Ennous delta #37: straight-line mode for the draw tool. Per brush
+    // slot on the Ennous side, so this flips whenever the active slot
     // changes (`applySlotToEngine`). Erase and slice ignore it — both
     // act along the path the pointer actually travelled.
     setStraightLine(on) { state.straightLine = !!on; },
@@ -1264,12 +1264,12 @@ export function createStrokeEngine({
 
     // --- queries ---
     getStrokes() { return state.strokes; },
-    // Hush delta #31: the done target swaps between two canvases at
+    // Ennous delta #31: the done target swaps between two canvases at
     // each re-anchor — hosts reading "the done canvas" (pocket blit,
     // export) must resolve it per call instead of capturing an element.
     getDoneCanvas() { return renderer.getDoneCanvas(); },
     getStrokeNode() { return null; },  // no per-stroke DOM node
-    // Hush delta #23: true while a stroke is being drawn. The autosave
+    // Ennous delta #23: true while a stroke is being drawn. The autosave
     // pipeline defers file writes while the pen is down so the IPC
     // marshal can't starve pointer events mid-stroke.
     hasActiveStroke() { return !!state.active; },
@@ -1306,7 +1306,7 @@ export function createStrokeEngine({
       renderer.rebakeTiles(dirty);
       if (onStrokesRemoved) onStrokesRemoved(removed);
     },
-    // Hush delta #22: optional `opts.skipRebake` suppresses the
+    // Ennous delta #22: optional `opts.skipRebake` suppresses the
     // per-insert tile rebake. A bulk load inserts N strokes and every
     // rebake walks the whole stroke list (and repaints tiles that
     // later inserts will repaint again) — quadratic in N. The sync
@@ -1396,7 +1396,7 @@ export function createStrokeEngine({
       state.previewingTiles = null;
     },
 
-    // Hush delta #6: public rebake — expose the renderer's fullRebake
+    // Ennous delta #6: public rebake — expose the renderer's fullRebake
     // so the sync shim can batch-load a notebook full of strokes with a
     // single repaint at the end, instead of triggering a rebake per
     // insert. See INTEGRATION-PLAN.md.
@@ -1404,11 +1404,11 @@ export function createStrokeEngine({
       renderer.fullRebake();
     },
 
-    // Hush delta #20 — hoisted to a named function above so the
+    // Ennous delta #20 — hoisted to a named function above so the
     // delta #25 blit-forward path can compose with it.
     translateAllStrokePoints,
 
-    // Hush delta #25: blit-forward re-anchor for the same-canvas-size
+    // Ennous delta #25: blit-forward re-anchor for the same-canvas-size
     // case (pan at fixed zoom — the overwhelmingly common re-anchor).
     // The old done canvas already holds almost everything the new one
     // needs, so instead of repainting every visible stroke (the felt
@@ -1447,7 +1447,7 @@ export function createStrokeEngine({
       renderer.rebakeRects(strips);
     },
 
-    // Hush delta #20: render a single stroke into an arbitrary ctx.
+    // Ennous delta #20: render a single stroke into an arbitrary ctx.
     // Used by the host to repaint pocketed strokes (which are excluded
     // from the done canvas via delta #8) into the pocket stash after
     // a re-anchor has invalidated stash pixel positions.

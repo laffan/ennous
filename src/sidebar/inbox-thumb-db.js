@@ -12,11 +12,11 @@
  * kept, the oldest dropped first.
  */
 
-const DB_NAME = "hush-inbox-thumbs";
+const DB_NAME = "ennous-inbox-thumbs";
 const STORE = "thumbs";
 const MAX = 60;
-const OLD_PREFIX = "hush.inbox.thumb.";
-const OLD_INDEX = "hush.inbox.thumbs";
+const OLD_PREFIX = "ennous.inbox.thumb.";
+const OLD_INDEX = "ennous.inbox.thumbs";
 
 /** fileId → { light, dark, at } */
 const cache = new Map();

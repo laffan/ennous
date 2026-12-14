@@ -1,6 +1,6 @@
 /* src/notebook/drawing/selection-drag.ts
  *
- * Hush ↔ engine selection-drag bridge extracted from drawing-layer.ts.
+ * Ennous ↔ engine selection-drag bridge extracted from drawing-layer.ts.
  *
  * Naive drag is "update N DrawShape.points per frame, fire shapes
  * notify, diff, call setStrokePoints N times, rebake N tiles" — that
@@ -11,8 +11,8 @@
  * let the shim rebridge points on release.
  *
  * The shim has to pause for the duration so per-frame state.shapes
- * point updates from Hush's drag handler don't re-enter the engine,
- * and the engine's bbox + handles hide so Hush owns the visible
+ * point updates from Ennous's drag handler don't re-enter the engine,
+ * and the engine's bbox + handles hide so Ennous owns the visible
  * feedback while the gesture runs. The try / finally ladder keeps
  * the shim from staying paused if previewTransform / commitTransform
  * throws.
@@ -29,17 +29,17 @@ interface SelectionEngineLike {
 }
 
 interface ShimLike {
-  getEngineStrokeId(hushId: string): number | undefined;
+  getEngineStrokeId(ennousId: string): number | undefined;
   pauseForDrag(): void;
   resumeForDrag(): void;
 }
 
 export interface SelectionDragController {
-  /** Returns the hush ids the engine adopted into its preview (null when
+  /** Returns the ennous ids the engine adopted into its preview (null when
    *  none mapped or the preview failed). The caller holds those shapes
    *  still in `state.shapes` for the drag — the engine is rendering them
    *  at the live offset and bakes the total on release. */
-  begin(hushIds: Iterable<string>): Set<string> | null;
+  begin(ennousIds: Iterable<string>): Set<string> | null;
   update(totalDx: number, totalDy: number): void;
   end(): void;
 }
@@ -54,10 +54,10 @@ export function createSelectionDragController(opts: {
   let dragTotalDx = 0;
   let dragTotalDy = 0;
 
-  function begin(hushIds: Iterable<string>): Set<string> | null {
+  function begin(ennousIds: Iterable<string>): Set<string> | null {
     const ids = new Set<number>();
     const adopted = new Set<string>();
-    for (const hid of hushIds) {
+    for (const hid of ennousIds) {
       const eid = shim.getEngineStrokeId(hid);
       if (eid !== undefined) { ids.add(eid); adopted.add(hid); }
     }

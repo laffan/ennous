@@ -14,7 +14,7 @@
 //!    images inside are never touched — no base64 pass on the way in, no
 //!    re-encode on the way out — because a wikilink can only live in a
 //!    text shape's body. A proofread notebook is fifty full-page rasters;
-//!    reading one through `hushnote::unpack` costs all fifty.
+//!    reading one through `ennousnote::unpack` costs all fifty.
 //!  - Every file gets a plain substring pretest before anything is parsed.
 //!    Most renames touch nothing, and that case should cost one read.
 //!
@@ -24,7 +24,7 @@
 //! no escaping.
 
 use crate::desk_store::DeskStore;
-use crate::hushnote;
+use crate::ennousnote;
 use serde_json::Value;
 
 /// Rewrite `[[old]]` → `[[new]]` in one markdown body. `None` when
@@ -112,9 +112,9 @@ pub fn rename_across_library(store: &DeskStore, old: &str, new: &str) -> Vec<Str
                     Ok(b) => b,
                     Err(_) => continue,
                 };
-                let Ok(data) = hushnote::read_data_json(&bytes) else { continue };
+                let Ok(data) = ennousnote::read_data_json(&bytes) else { continue };
                 let Some(next) = rewrite_notebook_data(&data, old, new) else { continue };
-                let Ok(packed) = hushnote::replace_data_json(&bytes, &next) else { continue };
+                let Ok(packed) = ennousnote::replace_data_json(&bytes, &next) else { continue };
                 let abs = store.abs_path(&desk_id, &rel);
                 if crate::atomic::write_atomic(&abs, &packed).is_ok() {
                     crate::desk_recovery::note_desk_edit(&desk_id);
@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn rewrites_text_shapes_only() {
-        let data = r#"{"format":"hushnote","version":1,"shapes":[
+        let data = r#"{"format":"ennousnote","version":1,"shapes":[
             {"type":"text","text":"go to [[Old]]"},
             {"type":"image","dataUrl":"images/img_1.png","text":"[[Old]]"}
         ]}"#;
@@ -180,7 +180,7 @@ mod tests {
 
     #[test]
     fn notebook_without_the_target_is_left_unwritten() {
-        let data = r#"{"format":"hushnote","version":1,"shapes":[{"type":"text","text":"[[Other]]"}]}"#;
+        let data = r#"{"format":"ennousnote","version":1,"shapes":[{"type":"text","text":"[[Other]]"}]}"#;
         assert!(rewrite_notebook_data(data, "Old", "New").is_none());
     }
 }

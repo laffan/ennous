@@ -1,10 +1,10 @@
 //! Content-hash cache for external-rename pairing.
 //!
-//! A rename done outside Hush (Finder, another install on the far side
+//! A rename done outside Ennous (Finder, another install on the far side
 //! of a synced folder) reaches the reconciler as a *remove + add* — the
 //! path is the only identity the filesystem offers. To keep the fileId
 //! (and with it version history, open panes, recents) across such a
-//! rename, each desk carries `.hush/hashes.json`: fileId → the FNV-1a
+//! rename, each desk carries `.ennous/hashes.json`: fileId → the FNV-1a
 //! hash of the file's on-disk bytes, plus the mtime the hash was taken
 //! at. The reconciler pairs a vanished index entry with an added file of
 //! identical hash and kind, and treats the pair as a rename.
@@ -61,7 +61,7 @@ struct HashFile {
 
 impl DeskStore {
     fn hashes_path(&self, desk_id: &str) -> PathBuf {
-        self.desk_dir(desk_id).join(".hush").join("hashes.json")
+        self.desk_dir(desk_id).join(".ennous").join("hashes.json")
     }
 
     pub fn load_hashes(&self, desk_id: &str) -> HashMap<String, HashEntry> {

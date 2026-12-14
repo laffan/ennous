@@ -17,7 +17,7 @@
 //!   folder is without going through Internal and back — a local desk is
 //!   named by its folder, so a rename is the only way to rename one.
 //! - **Adopt** registers an existing desk folder (it must carry
-//!   `.hushdesk` + `.hush/tree.json`) — the handoff seam: any Hush
+//!   `.ennousdesk` + `.ennous/tree.json`) — the handoff seam: any Ennous
 //!   install can open a desk another install produced.
 //!
 //! Paths are per-device state (roots.json never travels). The map is
@@ -123,7 +123,7 @@ pub(crate) fn save_entries(desks_dir: &Path, map: &HashMap<String, RootEntry>) -
     for entry in map.values() {
         crate::scoped_access::remember(Path::new(entry.path()));
     }
-    let payload = serde_json::json!({ "format": "hush-desk-roots", "version": 2, "roots": map });
+    let payload = serde_json::json!({ "format": "ennous-desk-roots", "version": 2, "roots": map });
     crate::atomic::write_atomic_str(
         &roots_path(desks_dir),
         &serde_json::to_string_pretty(&payload)?,
@@ -185,14 +185,14 @@ impl DeskStore {
         }
         let data_dir = self.desks_dir.parent().unwrap_or(&self.desks_dir);
         if target.starts_with(data_dir) {
-            return Err("target must live outside Hush's app data".into());
+            return Err("target must live outside Ennous's app data".into());
         }
         let mut roots = load_entries(&self.desks_dir);
         if roots.contains_key(desk_id) {
             return Err("desk is already local".into());
         }
         let src = self.desks_dir.join(desk_id);
-        if !src.join(".hush").join("tree.json").exists() {
+        if !src.join(".ennous").join("tree.json").exists() {
             return Err(format!("no internal desk folder for {}", desk_id).into());
         }
         if target.exists() {
@@ -239,7 +239,7 @@ impl DeskStore {
         Ok(dst)
     }
 
-    /// Register an existing desk folder produced by any Hush install.
+    /// Register an existing desk folder produced by any Ennous install.
     /// Returns the adopted desk's id — **the id the folder carries**,
     /// never a fresh one. `bookmark` is the iOS security-scoped bookmark
     /// for the folder, when there is one.
@@ -261,7 +261,7 @@ impl DeskStore {
             crate::desk_identity::FolderDesk::Desk(id) => id,
             crate::desk_identity::FolderDesk::Pending(why) => return Err(why.into()),
             crate::desk_identity::FolderDesk::Plain => {
-                return Err("not a desk folder (no .hushdesk)".into())
+                return Err("not a desk folder (no .ennousdesk)".into())
             }
         };
         // Bring roots.json in line with the folders first, so a stale
@@ -291,7 +291,7 @@ impl DeskStore {
             self.append_to_order(&desk_id)?;
             return Ok(desk_id);
         }
-        if self.desks_dir.join(&desk_id).join(".hush").join("tree.json").exists() {
+        if self.desks_dir.join(&desk_id).join(".ennous").join("tree.json").exists() {
             return Err(format!("desk {} is already registered", desk_id).into());
         }
         // Belt and braces: one folder is one desk, so any other id still
@@ -364,7 +364,7 @@ impl DeskStore {
         }
         let data_dir = self.desks_dir.parent().unwrap_or(&self.desks_dir);
         if path.starts_with(data_dir) {
-            return Err("folder must live outside Hush's app data".into());
+            return Err("folder must live outside Ennous's app data".into());
         }
         let mut roots = load_entries(&self.desks_dir);
         if roots.values().any(|e| Path::new(e.path()) == path) {
@@ -399,22 +399,22 @@ impl DeskStore {
         // between the two writes. Any failure from here on rolls the
         // partial sidecars back so a re-pick starts clean.
         let init = || -> Result<(), BoxError> {
-            let hush_dir = path.join(".hush");
-            fs::create_dir_all(&hush_dir)?;
+            let ennous_dir = path.join(".ennous");
+            fs::create_dir_all(&ennous_dir)?;
             write_atomic_str(
-                &hush_dir.join("tree.json"),
+                &ennous_dir.join("tree.json"),
                 &serde_json::to_string_pretty(&desk)?,
             )?;
             write_atomic_str(
-                &hush_dir.join("index.json"),
+                &ennous_dir.join("index.json"),
                 &serde_json::to_string_pretty(&serde_json::json!({
-                    "format": "hush-index", "version": 1, "files": index,
+                    "format": "ennous-index", "version": 1, "files": index,
                 }))?,
             )?;
             write_atomic_str(
-                &path.join(".hushdesk"),
+                &path.join(".ennousdesk"),
                 &serde_json::to_string_pretty(&serde_json::json!({
-                    "format": "hush-desk",
+                    "format": "ennous-desk",
                     "version": 1,
                     "id": desk_id,
                     "name": name,
@@ -424,8 +424,8 @@ impl DeskStore {
             Ok(())
         };
         if let Err(e) = init() {
-            let _ = fs::remove_file(path.join(".hushdesk"));
-            let _ = fs::remove_dir_all(path.join(".hush"));
+            let _ = fs::remove_file(path.join(".ennousdesk"));
+            let _ = fs::remove_dir_all(path.join(".ennous"));
             return Err(e);
         }
 
@@ -446,7 +446,7 @@ impl DeskStore {
 #[serde(rename_all = "camelCase")]
 pub struct OpenOutcome {
     pub desk_id: String,
-    /// True when the folder was already a Hush desk and kept its id.
+    /// True when the folder was already an Ennous desk and kept its id.
     pub adopted: bool,
     /// Files the desk holds as a result — absorbed from the folder, or
     /// carried in by the desk it already was.

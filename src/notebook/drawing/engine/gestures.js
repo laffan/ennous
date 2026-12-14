@@ -1,5 +1,5 @@
 /* ============================================================
- * HUSH FORK DELTA LOG (vs. temp-drawing-demo reference):
+ * ENNOUS FORK DELTA LOG (vs. temp-drawing-demo reference):
  *   5. createGestures({ pointToLocal }) — optional resolver used by
  *      clientToLocal. Same contract as stroke.js delta #1.
  *  10. Two-finger drag is now a pan gesture. When two fingers are
@@ -72,7 +72,7 @@
  * iPadOS Safari reports these in CSS pixels for touch contacts.
  * ============================================================ */
 
-// Hush delta #13: SIMULTANEITY_MS bumped from 180→350 ms (and now to
+// Ennous delta #13: SIMULTANEITY_MS bumped from 180→350 ms (and now to
 // 600 ms for the inter-landing window only — the gestureMode trigger
 // no longer requires it, see header).
 const SIMULTANEITY_MS = 600;       // max time between the first and last contact landing.
@@ -82,7 +82,7 @@ const SIMULTANEITY_MS = 600;       // max time between the first and last contac
                                    // (the user saw a tiny line drawn instead of an undo).
 const TAP_MAX_MS = 280;            // max duration from down to up for a tap
 const MOVE_TOLERANCE_2 = 64;       // (8 CSS px)^2 — any contact that drifts more is not a tap
-// Hush delta #10: promotion threshold from "candidate tap" into "pan".
+// Ennous delta #10: promotion threshold from "candidate tap" into "pan".
 // Slightly above MOVE_TOLERANCE_2 so a two-finger tap with a bit of
 // shake still lands as an undo.
 const PAN_START_2 = 144;           // (12 CSS px)^2
@@ -94,7 +94,7 @@ const PINCH_START = 12;
 // the pinch callbacks — a two-finger twist with constant spread is a
 // rotation gesture, and the notebook's rotation handler lives behind
 // onPinchMove's angle parameter. ~7°: below natural pan wobble stays
-// inert, a deliberate twist engages quickly. (Hush delta #24.)
+// inert, a deliberate twist engages quickly. (Ennous delta #24.)
 const PINCH_ANGLE_START = 0.12;
 const MIN_PAIR_DIST = 25;          // min distance between two fingertips (prevents accidental doubles)
 const MAX_PAIR_DIST = 320;         // max distance (rejects spread palm contacts)
@@ -111,23 +111,23 @@ const STALE_ENTRY_MS = 5000;
 
 export function createGestures({
   getRect,
-  pointToLocal,    // Hush delta #5: optional (clientPt) => localPt; mirror of stroke.js delta #1
+  pointToLocal,    // Ennous delta #5: optional (clientPt) => localPt; mirror of stroke.js delta #1
   strokeEngine,
   selectionEngine,
   onUndo,
   onRedo,
-  onGestureStart,  // Hush delta #36: () => void — the burst has been recognised as a
+  onGestureStart,  // Ennous delta #36: () => void — the burst has been recognised as a
                    //   gesture, ahead of any pan / pinch start. Lets the host reset its
                    //   own gesture frame per burst instead of trusting matched end calls.
-  onPanStart,      // Hush delta #10: () => void — two-finger drift crossed PAN_START_2
-  onPanMove,       // Hush delta #10: (dx, dy) => void — midpoint delta from pan-start, in client px
-  onPanEnd,        // Hush delta #10: () => void — every touch has lifted after a pan
-  onPinchStart,    // Hush delta #12/#24: (mid, dist, angle) => void — spread drifted past
+  onPanStart,      // Ennous delta #10: () => void — two-finger drift crossed PAN_START_2
+  onPanMove,       // Ennous delta #10: (dx, dy) => void — midpoint delta from pan-start, in client px
+  onPanEnd,        // Ennous delta #10: () => void — every touch has lifted after a pan
+  onPinchStart,    // Ennous delta #12/#24: (mid, dist, angle) => void — spread drifted past
                    //   PINCH_START or pair angle past PINCH_ANGLE_START. dist + angle are
                    //   the engage-frame baseline (already rebaselined — ratio from ~1).
-  onPinchMove,     // Hush delta #12/#24: (mid, dist, angle) => void — current midpoint,
+  onPinchMove,     // Ennous delta #12/#24: (mid, dist, angle) => void — current midpoint,
                    //   spread (client px), and pair angle (radians)
-  onPinchEnd,      // Hush delta #12: () => void — every touch has lifted after a pinch
+  onPinchEnd,      // Ennous delta #12: () => void — every touch has lifted after a pinch
 }) {
   const toLocal = pointToLocal || ((p) => {
     const r = getRect();
@@ -155,11 +155,11 @@ export function createGestures({
   // Spread distance baseline. Latched at the first coherent two-finger
   // frame for the engage-threshold check, then REBASELINED to the
   // engage-frame spread when pinching flips on — onPinchStart reports
-  // that rebaselined value so callers ratio from ~1 (Hush delta #24).
+  // that rebaselined value so callers ratio from ~1 (Ennous delta #24).
   let pinchStartDist = 0;
   // Finger-pair angle baseline, latched alongside pinchStartDist.
   let pinchStartAngle = 0;
-  // Pending rAF id for the coalesced pan/pinch flush (Hush delta #24).
+  // Pending rAF id for the coalesced pan/pinch flush (Ennous delta #24).
   let flushRaf = 0;
 
   function now() { return performance.now(); }
@@ -234,7 +234,7 @@ export function createGestures({
   /** Angle (radians) of the segment between the first two active
    *  contacts. `active` is a Map, so iteration order — and therefore
    *  the segment's direction — is stable for the life of the burst.
-   *  Returns 0 if fewer than 2 fingers down. (Hush delta #24.) */
+   *  Returns 0 if fewer than 2 fingers down. (Ennous delta #24.) */
   function pairAngleClient() {
     if (active.size < 2) return 0;
     const it = active.values();
@@ -394,7 +394,7 @@ export function createGestures({
     if ((e.width || 0) > MAX_CONTACT_SIZE || (e.height || 0) > MAX_CONTACT_SIZE) {
       rec.tooBig = true;
     }
-    // Hush delta #24: pan / pinch promotion + move callbacks are
+    // Ennous delta #24: pan / pinch promotion + move callbacks are
     // deferred to one rAF flush per frame rather than firing here.
     // Each finger's pointermoves arrive as separate events, so an
     // in-event evaluation pairs one finger's fresh position with the
@@ -409,7 +409,7 @@ export function createGestures({
   }
 
   /** Per-frame pan/pinch evaluation over coherent finger positions.
-   *  (Hush delta #24 — see onPointerMove.) */
+   *  (Ennous delta #24 — see onPointerMove.) */
   function flushGesture() {
     flushRaf = 0;
     if (!gestureMode || active.size < 2) return;

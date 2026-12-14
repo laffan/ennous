@@ -1,7 +1,7 @@
 /**
  * The cards on a canvas: one DOM card each — the very component a Doc
  * shows (`cards/card-element.js`), handed over through the
- * `window.__hushCards` bridge because the notebook bundle doesn't import
+ * `window.__ennousCards` bridge because the notebook bundle doesn't import
  * app modules — laid over the canvas at the card's world position and
  * scaled with the zoom, so a card is a thing on the page rather than a
  * label over it.
@@ -57,11 +57,11 @@ interface CardsBridge {
 }
 
 function bridge(): CardsBridge | null {
-  return (window as unknown as { __hushCards?: CardsBridge }).__hushCards || null;
+  return (window as unknown as { __ennousCards?: CardsBridge }).__ennousCards || null;
 }
 
 function appState(): unknown {
-  return (window as unknown as { __hushState__?: unknown }).__hushState__ || null;
+  return (window as unknown as { __ennousState__?: unknown }).__ennousState__ || null;
 }
 
 /** How far outside the view a card is still kept built. */

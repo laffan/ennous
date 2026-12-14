@@ -238,7 +238,7 @@ function deskRowHtml(d, activeId, canArchive, isLocal = false, iconSlot = false,
     : "";
   const pinHtml = pinSlot ? `<span class="desk-switcher-row-pin">${localGlyph}</span>` : "";
   // A local desk is named by its folder, so renaming one renames the
-  // folder too — which is something iOS won't let Hush do from in here
+  // folder too — which is something iOS won't let Ennous do from in here
   // (it grants a scope for the folder, not for its parent). The pencil
   // is dropped there rather than shown about to fail; Move Local Folder
   // is the way to put the desk somewhere with the right name.

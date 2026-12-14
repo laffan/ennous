@@ -1,5 +1,5 @@
 {
-  "name": "hush",
+  "name": "ennous",
   "version": "0.3.0",
   "private": true,
   "type": "module",
@@ -20,7 +20,7 @@
     "build:macos:widgets": "bash scripts/macos-build-widgets.sh",
     "build:macos:appstore": "bash scripts/macos-appstore.sh",
     "build:ios": "bash scripts/ios-deploy.sh",
-    "build:ios:export": "tauri ios build --debug && ios-deploy --bundle src-tauri/gen/apple/build/arm64/Hush.ipa"
+    "build:ios:export": "tauri ios build --debug && ios-deploy --bundle src-tauri/gen/apple/build/arm64/Ennous.ipa"
   },
   "dependencies": {
     "@codemirror/commands": "^6.10.3",

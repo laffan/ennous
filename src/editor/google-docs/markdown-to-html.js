@@ -5,25 +5,25 @@
  *   <h1>–<h6>  <p>  <ul>/<ol>  <li>  <strong>  <em>  <s>  <mark>
  *   <a href>   <blockquote>   <code>/<pre>   <hr>   <br>
  *
- * Hush-specific syntax is normalised on the way out:
+ * Ennous-specific syntax is normalised on the way out:
  *   - %%comments%% (single- and multi-line) are stripped.
  *   - ==highlight== becomes <mark style="background-color:#fff475">.
  *   - ![image]() and [^footnote] pass through as plain text for now —
  *     Phase 2 territory.
  *
- * Only the markdown subset Hush actually emits is supported. This is not
+ * Only the markdown subset Ennous actually emits is supported. This is not
  * a general-purpose markdown engine; it's a one-way exporter.
  */
 
 import { stripCommentSyntax } from "../comment-syntax.js";
 
 // Google Docs imports CSS margins faithfully, so a small space-after on
-// each block reproduces Hush's blank-line-between-paragraphs rhythm.
+// each block reproduces Ennous's blank-line-between-paragraphs rhythm.
 // `margin:0` (the previous value) collapsed paragraphs flush against one
 // another on push — the user saw no spacing between paragraphs.
 const BLOCK_SPACE = "10pt";
 // One Google Docs indent level ≈ 36pt (0.5in). Google Docs has no native
-// "Block quote" format, so a once-indented paragraph *is* Hush's `> `
+// "Block quote" format, so a once-indented paragraph *is* Ennous's `> `
 // block quote on the Google side (and the pull path reads it back the
 // same way — see `html-to-markdown.js` / `docs-walker.js`).
 const QUOTE_INDENT = "36pt";
@@ -181,7 +181,7 @@ function renderBlock(block) {
       // stack on top of the previous block's space-after.
       return `<h${block.level} style="margin:0 0 ${BLOCK_SPACE} 0">${renderInline(block.text)}</h${block.level}>`;
     case "paragraph":
-      // A space-after on every paragraph reproduces the blank line Hush
+      // A space-after on every paragraph reproduces the blank line Ennous
       // shows between paragraphs. `margin:0` (the old value) collapsed
       // them flush together on push.
       return `<p style="margin:0 0 ${BLOCK_SPACE} 0">${renderInline(block.text.replace(/\s*\n\s*/g, " "))}</p>`;
@@ -201,7 +201,7 @@ function renderBlock(block) {
       // copies that bypass the tab pipeline (e.g. "Copy as Google Doc").
       // Render as a clearly-labelled paragraph so the user can spot and
       // delete it manually if needed.
-      return `<p style="margin:0" data-hush-tab-marker="${escapeAttr(block.name)}"><strong>—— ${escapeHtml(block.name)} ——</strong></p>`;
+      return `<p style="margin:0" data-ennous-tab-marker="${escapeAttr(block.name)}"><strong>—— ${escapeHtml(block.name)} ——</strong></p>`;
   }
   return "";
 }

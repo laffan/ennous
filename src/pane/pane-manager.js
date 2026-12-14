@@ -123,8 +123,8 @@ export function initPaneManager(state) {
  *  (openProjectOverview calls clearActiveFile), so while one is up its
  *  own `po:` context owns pane visibility. */
 function getCurrentContext() {
-  if (typeof window !== "undefined" && window.__hushBookViewId) return "bk:" + window.__hushBookViewId;
-  const overviewId = typeof window !== "undefined" ? window.__hushProjectOverviewId : null;
+  if (typeof window !== "undefined" && window.__ennousBookViewId) return "bk:" + window.__ennousBookViewId;
+  const overviewId = typeof window !== "undefined" ? window.__ennousProjectOverviewId : null;
   if (overviewId) return "po:" + overviewId;
   if (appState.currentStackFileId) return "st:" + appState.currentStackFileId;
   if (appState.currentPdfFileId) return "pdf:" + appState.currentPdfFileId;

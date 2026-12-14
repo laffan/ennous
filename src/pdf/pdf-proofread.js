@@ -4,7 +4,7 @@
  * The chosen pages (a range picker runs first; the default is all of
  * them) are rasterised once, at import time, into an `ImageShape` each,
  * laid out in a single vertical column with a fixed gutter between
- * pages. The result is an ordinary `.hushnote`: the pages are shapes on
+ * pages. The result is an ordinary `.ennousnote`: the pages are shapes on
  * a locked bottom layer, the annotation layer above it is a normal
  * notebook layer, and every notebook tool — ink, text, drag boxes,
  * splits, grabs — works on it without knowing it came from a PDF.

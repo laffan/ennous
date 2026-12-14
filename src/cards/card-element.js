@@ -119,23 +119,23 @@ const overLimitGuard = EditorState.transactionFilter.of((tr) => {
  */
 export function createCardElement(o) {
   const el = document.createElement("div");
-  el.className = `hush-card hush-card-${o.surface}`;
+  el.className = `ennous-card ennous-card-${o.surface}`;
   el.innerHTML = `
-    <div class="hush-card-header">
-      <span class="hush-card-grip">${ICONS.grip}</span>
-      <span class="hush-card-title"></span>
-      <button type="button" class="hush-card-btn hush-card-color" data-act="color" data-tooltip="Background colour" aria-label="Background colour"><span class="hush-card-swatch"></span></button>
-      ${o.surface === "doc" ? `<button type="button" class="hush-card-btn hush-card-pin" data-act="pin" data-tooltip="Pin in view" aria-label="Pin in view">${ICONS.pin}</button>` : ""}
-      ${o.hideInsert ? "" : `<button type="button" class="hush-card-btn" data-act="insert" data-tooltip="Insert at cursor" aria-label="Insert at cursor">${ICONS.insert}</button>`}
-      ${o.hideDelete ? "" : `<button type="button" class="hush-card-btn" data-act="delete" data-tooltip="Delete card" aria-label="Delete card">${ICONS.delete}</button>`}
+    <div class="ennous-card-header">
+      <span class="ennous-card-grip">${ICONS.grip}</span>
+      <span class="ennous-card-title"></span>
+      <button type="button" class="ennous-card-btn ennous-card-color" data-act="color" data-tooltip="Background colour" aria-label="Background colour"><span class="ennous-card-swatch"></span></button>
+      ${o.surface === "doc" ? `<button type="button" class="ennous-card-btn ennous-card-pin" data-act="pin" data-tooltip="Pin in view" aria-label="Pin in view">${ICONS.pin}</button>` : ""}
+      ${o.hideInsert ? "" : `<button type="button" class="ennous-card-btn" data-act="insert" data-tooltip="Insert at cursor" aria-label="Insert at cursor">${ICONS.insert}</button>`}
+      ${o.hideDelete ? "" : `<button type="button" class="ennous-card-btn" data-act="delete" data-tooltip="Delete card" aria-label="Delete card">${ICONS.delete}</button>`}
     </div>
-    <div class="hush-card-body"></div>
-    <div class="hush-card-resize" aria-hidden="true"></div>`;
-  const header = el.querySelector(".hush-card-header");
-  const titleEl = el.querySelector(".hush-card-title");
-  const bodyEl = el.querySelector(".hush-card-body");
-  const grip = el.querySelector(".hush-card-resize");
-  const pinBtn = el.querySelector(".hush-card-pin");
+    <div class="ennous-card-body"></div>
+    <div class="ennous-card-resize" aria-hidden="true"></div>`;
+  const header = el.querySelector(".ennous-card-header");
+  const titleEl = el.querySelector(".ennous-card-title");
+  const bodyEl = el.querySelector(".ennous-card-body");
+  const grip = el.querySelector(".ennous-card-resize");
+  const pinBtn = el.querySelector(".ennous-card-pin");
   const insertBtn = el.querySelector('[data-act="insert"]');
 
   let meta = { ...(o.meta || {}) };
@@ -247,9 +247,9 @@ export function createCardElement(o) {
   // handle keep their own presses. Taken at capture, ahead of the editor.
   el.addEventListener("pointerdown", (e) => {
     if (!o.onHeaderDown || e.button !== 0 || meta.collapsed) return;
-    if (!(e.metaKey || e.ctrlKey || window.__hushCmdHeld)) return;
+    if (!(e.metaKey || e.ctrlKey || window.__ennousCmdHeld)) return;
     const t = e.target instanceof Element ? e.target : null;
-    if (!t || t.closest("[data-act], .hush-card-resize, .hush-card-header, .cm-link-rendered, a")) return;
+    if (!t || t.closest("[data-act], .ennous-card-resize, .ennous-card-header, .cm-link-rendered, a")) return;
     e.preventDefault();
     e.stopPropagation();
     o.onHeaderDown(e);
@@ -370,7 +370,7 @@ export function createCardElement(o) {
  *  (card-drag-feedback.js). Mounted on <body>. */
 export function createInsertMark() {
   const mark = document.createElement("div");
-  mark.className = "hush-card-insert-mark";
+  mark.className = "ennous-card-insert-mark";
   mark.innerHTML = ICONS.mark;
   document.body.appendChild(mark);
   return mark;
@@ -385,17 +385,17 @@ export function placeInsertMark(mark, coords) {
  *  colour, the body as plain text. */
 export function cardGhost(body, meta) {
   const el = document.createElement("div");
-  el.className = "hush-card hush-card-ghost";
+  el.className = "ennous-card ennous-card-ghost";
   el.style.width = `${cardSize(meta).width}px`;
   if (meta?.bgColor) { el.style.setProperty("--card-accent", meta.bgColor); el.classList.add("has-color"); }
   if (meta?.collapsed) el.classList.add("collapsed");
   if (cardWordCount(body) > CARD_MAX_WORDS) el.classList.add("over-limit");
   const header = document.createElement("div");
-  header.className = "hush-card-header";
-  header.innerHTML = `<span class="hush-card-grip">${ICONS.grip}</span><span class="hush-card-title"></span>`;
-  header.querySelector(".hush-card-title").textContent = cardTitle(body);
+  header.className = "ennous-card-header";
+  header.innerHTML = `<span class="ennous-card-grip">${ICONS.grip}</span><span class="ennous-card-title"></span>`;
+  header.querySelector(".ennous-card-title").textContent = cardTitle(body);
   const text = document.createElement("div");
-  text.className = "hush-card-body hush-card-ghost-text";
+  text.className = "ennous-card-body ennous-card-ghost-text";
   text.textContent = body;
   el.append(header, text);
   return el;

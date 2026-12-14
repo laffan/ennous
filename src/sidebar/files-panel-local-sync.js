@@ -329,7 +329,7 @@ async function populateLocalSyncChildren(container, folder, relPath, state, hide
 }
 
 // Strip the trailing extension for display only — the row's icon already
-// signals the file kind, so the suffix (".md", ".hushnote", …) is noise.
+// signals the file kind, so the suffix (".md", ".ennousnote", …) is noise.
 // All operations still use the real on-disk `entry.name`. Leading-dot
 // names ("file.gitignore" style dotfiles) keep their full name.
 function localDisplayName(name) {
@@ -500,7 +500,7 @@ function attachLocalSyncFileDrag(rowEl, folder, descriptor, relPath, state, refr
       // "open in main editor" — the drag replaces that action.
       rowEl.dataset.dragConsumed = "1";
 
-      const cmdHeld = ev.metaKey || ev.ctrlKey || (typeof window !== "undefined" && window.__hushCmdHeld);
+      const cmdHeld = ev.metaKey || ev.ctrlKey || (typeof window !== "undefined" && window.__ennousCmdHeld);
       const panelOverlay = document.getElementById("panel-overlay");
       const rect = panelOverlay?.getBoundingClientRect();
       const beyondRight = rect && ev.clientX > rect.right;

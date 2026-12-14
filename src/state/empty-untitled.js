@@ -1,7 +1,7 @@
 /**
  * The "empty Untitled" hygiene pass.
  *
- * Hush spins up a fresh doc slot in several places (a new window with no
+ * Ennous spins up a fresh doc slot in several places (a new window with no
  * file to restore, a desk with nothing in it), and when the user never
  * types into one it's pure noise: a placeholder-named, contentless doc
  * that then competes to be the "last file" on the next launch. Such docs

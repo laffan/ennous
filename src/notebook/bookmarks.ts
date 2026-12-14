@@ -21,7 +21,7 @@
  * content: it rides the undo checkpoint, the envelope's `bookmarks`
  * field, pane / stack mirroring, and Splits and Grabs carry it with the
  * page it sits on (`translateBookmarks`, called from state-splits.ts).
- * A Doc links to one as `hush-nb://<fileId>/<bookmarkId>`
+ * A Doc links to one as `ennous-nb://<fileId>/<bookmarkId>`
  * (bookmark-link.ts); `bookmark-links.js` follows the link.
  */
 
@@ -100,7 +100,7 @@ export function deleteBookmark(state: DrawingState, id: string): void {
   commit(state, state.bookmarks.filter((b) => b.id !== id));
 }
 
-/** `[Name](hush-nb://…)`, or null on a canvas with no file of its own. */
+/** `[Name](ennous-nb://…)`, or null on a canvas with no file of its own. */
 export function bookmarkLinkText(state: DrawingState, bm: NotebookBookmark): string | null {
   return state.hostFileId ? notebookBookmarkLink(state.hostFileId, bm) : null;
 }

@@ -6,7 +6,7 @@
  * editor's caret stays where it was, greyed and faded and not blinking,
  * rather than vanishing or carrying on at full colour. It's the caret's
  * half of the two-state colouring the line indicator already has
- * (`line-indicator.js`, `hush-line-ind-muted`): every surface shows
+ * (`line-indicator.js`, `ennous-line-ind-muted`): every surface shows
  * where its caret sits, and only the one that will take the next key
  * shows it lit.
  *

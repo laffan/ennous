@@ -1,5 +1,5 @@
 /**
- * Materialize a .hushproject envelope (the normalized descriptor produced by
+ * Materialize a .ennousproject envelope (the normalized descriptor produced by
  * project/project-pack.js#unpackProject) into a real project subtree.
  *
  * Mirrors the file-creation pattern used by convertDocToProject: each child

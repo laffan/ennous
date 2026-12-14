@@ -174,40 +174,40 @@ export function openColorPicker(input, anchorEl) {
   let alpha = Number.isFinite(startAlpha) ? clamp(startAlpha, 0, 1) : 1;
 
   const el = document.createElement("div");
-  el.className = "hush-colorpick";
+  el.className = "ennous-colorpick";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", "Colour picker");
   el.innerHTML = `
-    <div class="hush-colorpick-hue" tabindex="0" role="slider"
+    <div class="ennous-colorpick-hue" tabindex="0" role="slider"
          aria-label="Hue" aria-valuemin="0" aria-valuemax="360">
-      <div class="hush-colorpick-hue-thumb"></div>
+      <div class="ennous-colorpick-hue-thumb"></div>
     </div>
-    <div class="hush-colorpick-alpha" tabindex="0" role="slider"
+    <div class="ennous-colorpick-alpha" tabindex="0" role="slider"
          aria-label="Opacity" aria-valuemin="0" aria-valuemax="100">
-      <div class="hush-colorpick-alpha-ramp"></div>
-      <div class="hush-colorpick-alpha-thumb"></div>
+      <div class="ennous-colorpick-alpha-ramp"></div>
+      <div class="ennous-colorpick-alpha-thumb"></div>
     </div>
-    <div class="hush-colorpick-field" tabindex="0" role="application"
+    <div class="ennous-colorpick-field" tabindex="0" role="application"
          aria-label="Saturation and brightness">
-      <div class="hush-colorpick-field-thumb"></div>
+      <div class="ennous-colorpick-field-thumb"></div>
     </div>
-    <div class="hush-colorpick-foot">
-      <span class="hush-colorpick-swatch"></span>
-      <input class="hush-colorpick-hex" type="text" spellcheck="false"
+    <div class="ennous-colorpick-foot">
+      <span class="ennous-colorpick-swatch"></span>
+      <input class="ennous-colorpick-hex" type="text" spellcheck="false"
              autocomplete="off" aria-label="Hex colour" maxlength="9" />
     </div>`;
   document.body.appendChild(el);
 
-  const hueBar = el.querySelector(".hush-colorpick-hue");
-  const hueThumb = el.querySelector(".hush-colorpick-hue-thumb");
-  const alphaBar = el.querySelector(".hush-colorpick-alpha");
-  const alphaRamp = el.querySelector(".hush-colorpick-alpha-ramp");
-  const alphaThumb = el.querySelector(".hush-colorpick-alpha-thumb");
+  const hueBar = el.querySelector(".ennous-colorpick-hue");
+  const hueThumb = el.querySelector(".ennous-colorpick-hue-thumb");
+  const alphaBar = el.querySelector(".ennous-colorpick-alpha");
+  const alphaRamp = el.querySelector(".ennous-colorpick-alpha-ramp");
+  const alphaThumb = el.querySelector(".ennous-colorpick-alpha-thumb");
   if (!allowAlpha) alphaBar.remove();
-  const field = el.querySelector(".hush-colorpick-field");
-  const fieldThumb = el.querySelector(".hush-colorpick-field-thumb");
-  const swatch = el.querySelector(".hush-colorpick-swatch");
-  const hexInput = el.querySelector(".hush-colorpick-hex");
+  const field = el.querySelector(".ennous-colorpick-field");
+  const fieldThumb = el.querySelector(".ennous-colorpick-field-thumb");
+  const swatch = el.querySelector(".ennous-colorpick-swatch");
+  const hexInput = el.querySelector(".ennous-colorpick-hex");
 
   // Every drag frame runs the host's live preview (which re-applies the
   // draft style), so writes are coalesced onto one rAF rather than
@@ -446,10 +446,10 @@ function enhanceAll(root) {
 }
 
 function enhance(input) {
-  if (input.dataset.hushColorPicker) return;
-  input.dataset.hushColorPicker = "1";
+  if (input.dataset.ennousColorPicker) return;
+  input.dataset.ennousColorPicker = "1";
   const well = document.createElement("span");
-  well.className = "hush-color-well";
+  well.className = "ennous-color-well";
   input.parentNode.insertBefore(well, input);
   well.appendChild(input);
   // The native input paints the swatch but has no alpha channel to paint
@@ -463,7 +463,7 @@ function enhance(input) {
   input.addEventListener("input", syncWellAlpha);
   input.addEventListener("change", syncWellAlpha);
   const hit = document.createElement("span");
-  hit.className = "hush-color-well-hit";
+  hit.className = "ennous-color-well-hit";
   hit.setAttribute("role", "button");
   hit.tabIndex = 0;
   const label = input.closest(".style-editor-color-row, .style-editor-row")

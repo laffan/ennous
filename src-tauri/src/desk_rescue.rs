@@ -14,7 +14,7 @@
 //! sidebar but can't be opened — the tail end of the cross-desk
 //! contamination this release fixes, and of any interrupted move. The
 //! bytes are usually still on disk in one of two places: a retired desk
-//! folder under `desks/.deleted/`, or a desk's own `.hush/orphans/`.
+//! folder under `desks/.deleted/`, or a desk's own `.ennous/orphans/`.
 //! `recover_desk_files` walks the live forest for unresolvable ids, hunts
 //! for their content in both, and copies it back to where the tree says it
 //! belongs — re-indexing as it goes. Nothing is deleted or overwritten:
@@ -99,7 +99,7 @@ impl DeskStore {
 
     /// Every place a lost file's bytes might still be: fileId → absolute
     /// path, gathered from retired desk folders (via the index each one
-    /// carries) and from every live desk's `.hush/orphans/`.
+    /// carries) and from every live desk's `.ennous/orphans/`.
     fn rescue_pool(&self) -> HashMap<String, PathBuf> {
         let mut pool: HashMap<String, PathBuf> = HashMap::new();
         for (_, folder) in self.retired_desks() {
@@ -174,10 +174,10 @@ impl DeskStore {
 
             // Files sitting in the desk's own orphans bin whose id the
             // tree still references get folded back in the same way.
-            let orphan_dir = self.desk_dir(&desk.id).join(".hush").join("orphans");
+            let orphan_dir = self.desk_dir(&desk.id).join(".ennous").join("orphans");
             if orphan_dir.is_dir() {
                 report.notes.push(format!(
-                    "{} — {} file(s) parked in .hush/orphans",
+                    "{} — {} file(s) parked in .ennous/orphans",
                     desk.name,
                     fs::read_dir(&orphan_dir).map(|r| r.count()).unwrap_or(0)
                 ));
@@ -246,7 +246,8 @@ pub fn restore_retired_desk(desks_dir: &Path, folder_name: &str) -> Result<Strin
     if !src.is_dir() {
         return Err(format!("no retired desk folder named {}", folder_name).into());
     }
-    let desk_id = fs::read_to_string(src.join(".hushdesk"))
+    crate::legacy::migrate_desk_folder(&src);
+    let desk_id = fs::read_to_string(src.join(".ennousdesk"))
         .ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .and_then(|v| v.get("id")?.as_str().map(str::to_string))
@@ -288,11 +289,12 @@ pub fn list_retired_desks(desks_dir: &Path) -> Vec<serde_json::Value> {
         if !path.is_dir() {
             continue;
         }
-        let meta: serde_json::Value = fs::read_to_string(path.join(".hushdesk"))
+        crate::legacy::migrate_desk_folder(&path);
+        let meta: serde_json::Value = fs::read_to_string(path.join(".ennousdesk"))
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_else(|| serde_json::json!({}));
-        let files = fs::read_to_string(path.join(".hush/index.json"))
+        let files = fs::read_to_string(path.join(".ennous/index.json"))
             .ok()
             .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
             .and_then(|v| v.get("files").map(|f| f.as_object().map(|o| o.len())))
@@ -310,7 +312,8 @@ pub fn list_retired_desks(desks_dir: &Path) -> Vec<serde_json::Value> {
 
 /// fileId → relative path, read out of a retired desk folder's own index.
 fn retired_index(folder: &Path) -> HashMap<String, String> {
-    fs::read_to_string(folder.join(".hush").join("index.json"))
+    crate::legacy::migrate_desk_folder(folder);
+    fs::read_to_string(folder.join(".ennous").join("index.json"))
         .ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .and_then(|v| serde_json::from_value(v.get("files")?.clone()).ok())

@@ -2,7 +2,7 @@
  * Keep the caret on screen when a keyboard shortcut moves it.
  *
  * CodeMirror's own motion commands ask to be scrolled into view; most
- * of Hush's don't — sentence jumps and selects, paragraph moves, the
+ * of Ennous's don't — sentence jumps and selects, paragraph moves, the
  * parenthetical ⌘L, heading hops — so the caret could walk right off
  * the bottom of the window while the page stayed where it was. Rather
  * than chase every dispatch (and every one added later), this watches

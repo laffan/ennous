@@ -86,8 +86,8 @@ const probeName = (tag, kind) => `${PREFIX} ${tag} ${kind}`;
  *  *other* device appended into this file. `run` is the sender's start
  *  time — that's what tells this run's probes from a previous run's
  *  leftovers. */
-const marker = (tag, label, run) => `hush-sync-test ${tag} ${label} run${run}`;
-const MARK_RE = /hush-sync-test (\S+) (v\d+|reply) run(\d+)/g;
+const marker = (tag, label, run) => `ennous-sync-test ${tag} ${label} run${run}`;
+const MARK_RE = /ennous-sync-test (\S+) (v\d+|reply) run(\d+)/g;
 
 /** What each device has written into a probe: tag → { top, labels, run }.
  *  Edits **append**, so a finished probe carries the owner's whole
@@ -262,7 +262,7 @@ export async function runSyncTest(state, { newDesk = false } = {}) {
     _running = false;
     try {
       const { emit } = await import("@tauri-apps/api/event");
-      await emit("hush-sync-test-done");
+      await emit("ennous-sync-test-done");
     } catch (_) {}
   }
 }

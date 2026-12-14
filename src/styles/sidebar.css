@@ -427,16 +427,16 @@ body.typing-fade .sidebar-grip-chevron {
   display: block;
 }
 .sidebar-sync-dot.visible { opacity: 0.45; }
-.sidebar-sync-dot.pulse { animation: hush-sync-dot-pulse 0.8s ease-out; }
+.sidebar-sync-dot.pulse { animation: ennous-sync-dot-pulse 0.8s ease-out; }
 .sidebar-sync-dot.pulse svg {
-  animation: hush-sync-rotate 0.8s ease-out;
+  animation: ennous-sync-rotate 0.8s ease-out;
 }
-@keyframes hush-sync-dot-pulse {
+@keyframes ennous-sync-dot-pulse {
   0%   { opacity: 0.45; }
   35%  { opacity: 1; }
   100% { opacity: 0.45; }
 }
-@keyframes hush-sync-rotate {
+@keyframes ennous-sync-rotate {
   0%   { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }

@@ -1,5 +1,5 @@
 /**
- * Hush style → NotesCanvas settings derivation — extracted from
+ * Ennous style → NotesCanvas settings derivation — extracted from
  * notebook-bridge.js (700-line cap). Pure functions over AppState:
  * theme mapping, appearance resolution, style colour/background/image
  * overrides. Consumed by the bridge's applyNotebookSettings and by
@@ -9,10 +9,10 @@
 import { resolveBackgroundLayersList } from "../sidebar/styles-panel-shared.js";
 import { isMidnightActive, effectiveAppearanceSetting, MIDNIGHT_COLORS } from "../midnight/midnight-mode.js";
 
-// Map Hush camelCase theme IDs to notebook kebab-case IDs.
+// Map Ennous camelCase theme IDs to notebook kebab-case IDs.
 // Keys that are identical (amy, barf, bespin, cobalt, dracula, clouds) are
 // still listed for clarity.
-const HUSH_TO_NOTEBOOK_THEME = {
+const ENNOUS_TO_NOTEBOOK_THEME = {
   ayuLight: "ayu-light",
   clouds: "clouds",
   noctisLilac: "noctis-lilac",
@@ -32,8 +32,8 @@ const HUSH_TO_NOTEBOOK_THEME = {
 };
 
 /**
- * Resolve the notebook theme ID from the current Hush style settings.
- * Uses the active Hush theme (respecting appearance + styles) and maps
+ * Resolve the notebook theme ID from the current Ennous style settings.
+ * Uses the active Ennous theme (respecting appearance + styles) and maps
  * it to the corresponding notebook canvas theme.
  */
 export function resolveNotebookTheme(state) {
@@ -46,24 +46,24 @@ export function resolveNotebookTheme(state) {
   }
 
   // Check if an active style overrides the theme
-  let hushThemeId = appearance === "dark" ? s.darkTheme : s.lightTheme;
+  let ennousThemeId = appearance === "dark" ? s.darkTheme : s.lightTheme;
   if (s.activeStyleId && s.styles) {
     const style = s.styles.find(st => st.id === s.activeStyleId);
     if (style) {
       if (style.lightThemeId || style.darkThemeId) {
         const resolved = appearance === "dark" ? style.darkThemeId : style.lightThemeId;
-        if (resolved) hushThemeId = resolved;
+        if (resolved) ennousThemeId = resolved;
       } else if (style.themeId) {
-        hushThemeId = style.themeId;
+        ennousThemeId = style.themeId;
       }
     }
   }
 
-  return HUSH_TO_NOTEBOOK_THEME[hushThemeId] || "default";
+  return ENNOUS_TO_NOTEBOOK_THEME[ennousThemeId] || "default";
 }
 
 /**
- * Compute the NotesCanvas settings bundle derived from the current Hush
+ * Compute the NotesCanvas settings bundle derived from the current Ennous
  * editor style. Exported so notebook panes can adopt the same style.
  * When `lockedStyleId` is provided, the pane's notebook uses that style
  * instead of whichever style is currently session-active.
@@ -78,7 +78,7 @@ export function computeNotebookSettings(state, lockedStyleId) {
     }
   }
 
-  // Derive appearance from Hush settings (midnight mode is always dark)
+  // Derive appearance from Ennous settings (midnight mode is always dark)
   const midnight = isMidnightActive(s);
   let appearance = effectiveAppearanceSetting(s) || "dark";
   if (appearance === "auto") {

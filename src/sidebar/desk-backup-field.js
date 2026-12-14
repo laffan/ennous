@@ -4,7 +4,7 @@
  * The field sits under the desk name in the New desk prompt
  * (new-desk-flow.js): a checkbox, on by default, that reveals the backup
  * folder and a Browse button. The folder starts as the last one chosen,
- * else Documents/Hush Backups (desk_backup.rs#default_backup_folder).
+ * else Documents/Ennous Backups (desk_backup.rs#default_backup_folder).
  *
  * The prompt is the same field on its own, for the places a desk needs
  * its backups set without a name to ask for: a local desk just made
@@ -67,7 +67,7 @@ export function createBackupField({ checked = true, target = null } = {}) {
   };
 }
 
-/** "~/Documents/Hush Backups" for a path under the home folder, and
+/** "~/Documents/Ennous Backups" for a path under the home folder, and
  *  only its last two folders when it is long — the end of a path is the
  *  part that says which folder it is. */
 function shortPath(path) {

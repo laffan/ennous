@@ -1,5 +1,5 @@
 /**
- * Pure, dependency-free helpers for Hush's Google-Docs comment syntax.
+ * Pure, dependency-free helpers for Ennous's Google-Docs comment syntax.
  *
  * A Google Doc comment is an annotation anchored to a *range* of text. We
  * represent it in markdown as an anchored span plus a footnote-style
@@ -17,7 +17,7 @@
  * Drive API), and a bare `resolved` token marks a comment the user has
  * resolved locally — applied to Google on the next push.
  *
- * Comment content sync is pull-only (Hush imports comments, never edits
+ * Comment content sync is pull-only (Ennous imports comments, never edits
  * their text in Google), so the authoritative range always lives in
  * Google's own comment anchor — pushing the document body never has to
  * recompute it. On push we strip the scaffolding and keep the commented

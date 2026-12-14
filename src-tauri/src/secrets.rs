@@ -1,7 +1,7 @@
 //! Credentials kept in the system keychain rather than in settings.json.
 //!
 //! On macOS and iOS the Zotero API key lives in the keychain (a generic
-//! password, service `com.hushwriter.app`). `AppSettings` still carries
+//! password, service `io.natelaffan.ennouswriter`). `AppSettings` still carries
 //! it in memory, so the frontend and every command see the same field as
 //! before; only the copy on disk changes (`settings.rs`, `load` and
 //! `save`). A key found in an older settings.json moves to the keychain
@@ -76,7 +76,11 @@ fn keychain_refused(error: &str) {
 }
 
 #[cfg(target_vendor = "apple")]
-const SERVICE: &str = "com.hushwriter.app";
+const SERVICE: &str = "io.natelaffan.ennouswriter";
+/// The service name while the app was called Hush. Read once when the
+/// current service has no entry, and copied across.
+#[cfg(target_vendor = "apple")]
+const LEGACY_SERVICE: &str = "com.hushwriter.app";
 
 /// True where secrets go to the keychain.
 pub fn available() -> bool {
@@ -117,7 +121,7 @@ fn cache() -> &'static std::sync::Mutex<std::collections::HashMap<String, Option
 
 #[cfg(target_vendor = "apple")]
 mod imp {
-    use super::SERVICE;
+    use super::{LEGACY_SERVICE, SERVICE};
     use security_framework::passwords::{delete_generic_password, get_generic_password, set_generic_password};
 
     // errSecItemNotFound: asking for, or deleting, an entry that isn't there.
@@ -127,7 +131,7 @@ mod imp {
     pub fn get(account: &str) -> Result<Option<String>, String> {
         match get_generic_password(SERVICE, account) {
             Ok(bytes) => Ok(String::from_utf8(bytes).ok().filter(|s| !s.is_empty())),
-            Err(e) if e.code() == NOT_FOUND => Ok(None),
+            Err(e) if e.code() == NOT_FOUND => Ok(legacy_get(account)),
             Err(e) => {
                 crate::activity_log::note_detail(
                     "keychain",
@@ -138,6 +142,15 @@ mod imp {
                 Err(e.to_string())
             }
         }
+    }
+
+    /// An entry saved under the Hush service name, copied to the current
+    /// one. Any failure reads as "no entry".
+    fn legacy_get(account: &str) -> Option<String> {
+        let bytes = get_generic_password(LEGACY_SERVICE, account).ok()?;
+        let value = String::from_utf8(bytes).ok().filter(|s| !s.is_empty())?;
+        let _ = set_generic_password(SERVICE, account, value.as_bytes());
+        Some(value)
     }
 
     pub fn set(account: &str, value: Option<&str>) -> Result<(), String> {

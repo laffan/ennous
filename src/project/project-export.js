@@ -1,5 +1,5 @@
 /**
- * Project export — writes the active project out as a .hushproject zip,
+ * Project export — writes the active project out as a .ennousproject zip,
  * bundling its docs, notebooks (and their images), and stacks into one
  * self-contained envelope. Mirrors stack-export.js, but the payload is
  * binary (the zip bytes) rather than JSON text.
@@ -63,10 +63,10 @@ export async function exportCurrentProject(state) {
 
   const descriptor = await collectProjectDescriptor(state, node);
   const bytes = await packProject(descriptor);
-  const fileName = `${sanitizeName(node.name)}.hushproject`;
+  const fileName = `${sanitizeName(node.name)}.ennousproject`;
 
   if (!IS_TAURI) {
-    const blob = new Blob([bytes], { type: "application/x-hushproject" });
+    const blob = new Blob([bytes], { type: "application/x-ennousproject" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = fileName; a.click();
@@ -75,9 +75,9 @@ export async function exportCurrentProject(state) {
   }
 
   if (isIOS()) {
-    const file = new File([bytes], fileName, { type: "application/x-hushproject" });
+    const file = new File([bytes], fileName, { type: "application/x-ennousproject" });
     if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-      console.error("Web Share API cannot share a .hushproject on this device");
+      console.error("Web Share API cannot share a .ennousproject on this device");
       return;
     }
     try { await navigator.share({ files: [file] }); }
@@ -92,7 +92,7 @@ export async function exportCurrentProject(state) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const filePath = await save({
       defaultPath: fileName,
-      filters: [{ name: "Hush Project", extensions: ["hushproject"] }],
+      filters: [{ name: "Ennous Project", extensions: ["ennousproject"] }],
     });
     if (!filePath) return;
     const { writeFile } = await import("@tauri-apps/plugin-fs");

@@ -4,7 +4,7 @@ import { getShapeBounds } from "../utils";
 import { h, clearChildren } from "./dom-helpers";
 import { icon } from "./icons";
 import {
-  buildLabel, renderLabelInline, allFlagHexes, getHushFlagColors,
+  buildLabel, renderLabelInline, allFlagHexes, getEnnousFlagColors,
   getDesktopSearchText, appendWithSearchHighlight, findContentMatches, buildSnippet,
   getDesktopStickies, revealDesktopSticky,
 } from "./shelf-label";
@@ -179,7 +179,7 @@ export function createShelfPanel(
       }
       // Bubble up: collect all flag colours from text children so the
       // drag-area row shows flag dots even when its own label has none.
-      const _flagColors = getHushFlagColors();
+      const _flagColors = getEnnousFlagColors();
       const daFlagHexes: string[] = [];
       const _seen = new Set<string>();
       for (const child of textChildren) {
@@ -525,7 +525,7 @@ export function createShelfPanel(
     const fg = theme.foreground;
     const muted = theme.variant === "dark" ? "rgba(255,255,255,0.4)" : "#999";
     const subtleBorder = theme.variant === "dark" ? "rgba(255,255,255,0.04)" : "#f8f9fa";
-    const flagColors = getHushFlagColors();
+    const flagColors = getEnnousFlagColors();
     const flagHexes = allFlagHexes(node.excerpt || node.label, flagColors);
     if (!flagHexes.length && node.flagHexes) flagHexes.push(...node.flagHexes);
     const isSelected = state.selectedIds.has(node.shapeId);

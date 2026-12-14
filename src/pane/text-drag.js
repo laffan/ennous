@@ -599,7 +599,7 @@ function loadImageDimensions(dataUrl) {
 async function getAppState() {
   // The main-process AppState instance is exposed on window by main.js.
   // If it isn't there (first seconds of startup), bail out.
-  return typeof window !== "undefined" ? window.__hushState__ || null : null;
+  return typeof window !== "undefined" ? window.__ennousState__ || null : null;
 }
 
 async function saveDataUrlAsImageNode(state, rawName, dataUrl) {

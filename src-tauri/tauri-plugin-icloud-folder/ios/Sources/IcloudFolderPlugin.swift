@@ -3,7 +3,7 @@ import Tauri
 import UIKit
 import UniformTypeIdentifiers
 
-// iCloud-folder plugin — proof-of-concept for granting Hush durable,
+// iCloud-folder plugin — proof-of-concept for granting Ennous durable,
 // read/write access to an *arbitrary* user-picked folder on iOS
 // (typically an iCloud Drive location).
 //

@@ -15,7 +15,7 @@ import WebKit
 // These key commands sit on each window's root view controller, in the
 // responder chain ahead of the menu, and their action is found on the
 // WKWebView (the content view's ancestor) through the extension below.
-// It calls `window.__hushHistoryKey` (src/history-keys.js), which
+// It calls `window.__ennousHistoryKey` (src/history-keys.js), which
 // dispatches the ⌘Z keydown the press would have produced, so every
 // surface's own handling — the canvas, CodeMirror, a text field — runs
 // as it does on the Mac. The Edit menu's own Undo item, chosen with the
@@ -31,9 +31,9 @@ enum HistoryKeys {
         guard !attached.contains(key) else { return }
         attached.insert(key)
         let undo = UIKeyCommand(input: "z", modifierFlags: .command,
-                                action: #selector(WKWebView.hushHistoryUndo(_:)))
+                                action: #selector(WKWebView.ennousHistoryUndo(_:)))
         let redo = UIKeyCommand(input: "z", modifierFlags: [.command, .shift],
-                                action: #selector(WKWebView.hushHistoryRedo(_:)))
+                                action: #selector(WKWebView.ennousHistoryRedo(_:)))
         for command in [undo, redo] {
             command.wantsPriorityOverSystemBehavior = true
             root.addKeyCommand(command)
@@ -43,12 +43,12 @@ enum HistoryKeys {
 }
 
 extension WKWebView {
-    @objc func hushHistoryUndo(_ sender: UIKeyCommand) { hushSendHistoryKey("undo") }
-    @objc func hushHistoryRedo(_ sender: UIKeyCommand) { hushSendHistoryKey("redo") }
+    @objc func ennousHistoryUndo(_ sender: UIKeyCommand) { ennousSendHistoryKey("undo") }
+    @objc func ennousHistoryRedo(_ sender: UIKeyCommand) { ennousSendHistoryKey("redo") }
 
-    private func hushSendHistoryKey(_ direction: String) {
+    private func ennousSendHistoryKey(_ direction: String) {
         evaluateJavaScript(
-            "window.__hushHistoryKey ? (window.__hushHistoryKey('\(direction)'), true) : false"
+            "window.__ennousHistoryKey ? (window.__ennousHistoryKey('\(direction)'), true) : false"
         ) { result, error in
             if let error = error {
                 NSLog("[HistoryKeys] \(direction) failed: \(error)")

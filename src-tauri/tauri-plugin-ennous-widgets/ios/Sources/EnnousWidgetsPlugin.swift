@@ -10,7 +10,7 @@ import WidgetKit
 // app builds (src/widgets/widget-snapshot.js) and sends here through the
 // Rust command `publish_widget_snapshot`. This plugin writes it into the
 // App Group container the app and the extension share, then asks
-// WidgetKit to redraw every Hush widget from it.
+// WidgetKit to redraw every Ennous widget from it.
 //
 // Without the App Group entitlement (a build that hasn't run
 // `npm run ios:add-widgets`, or one whose signature lost the group),
@@ -19,9 +19,9 @@ import WidgetKit
 // Activity Log is how a lost entitlement first went unnoticed. The app
 // logs it and carries on, so the plugin is still safe in every build.
 
-class HushWidgetsPlugin: Plugin {
+class EnnousWidgetsPlugin: Plugin {
   /// File name inside the group container. The extension reads the same
-  /// name (widgets/Sources/HushWidgetsData.swift, `snapshotFileName`).
+  /// name (widgets/Sources/EnnousWidgetsData.swift, `snapshotFileName`).
   static let snapshotFileName = "widgets.json"
 
   @objc public func publish(_ invoke: Invoke) throws {
@@ -38,7 +38,7 @@ class HushWidgetsPlugin: Plugin {
         "No App Group container for \(args.appGroup) — the app isn't signed with that App Group entitlement")
       return
     }
-    let url = dir.appendingPathComponent(HushWidgetsPlugin.snapshotFileName)
+    let url = dir.appendingPathComponent(EnnousWidgetsPlugin.snapshotFileName)
     guard let data = args.json.data(using: .utf8) else {
       invoke.reject("Widget snapshot is not UTF-8")
       return
@@ -60,7 +60,7 @@ class HushWidgetsPlugin: Plugin {
   }
 }
 
-@_cdecl("init_plugin_hush_widgets")
+@_cdecl("init_plugin_ennous_widgets")
 func initPlugin() -> Plugin {
-  return HushWidgetsPlugin()
+  return EnnousWidgetsPlugin()
 }

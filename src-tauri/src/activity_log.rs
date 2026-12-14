@@ -2,7 +2,7 @@
 //! what the app did and which subsystem did it.
 //!
 //! This is the developer-console equivalent the app never had: a browser
-//! console dies with its webview, and Hush routinely runs several webviews
+//! console dies with its webview, and Ennous routinely runs several webviews
 //! (main window, secondary windows, the settings window) plus Rust-side
 //! work that no console ever sees. When a desk quietly reshapes itself
 //! between launches there was no record of which pass touched it.

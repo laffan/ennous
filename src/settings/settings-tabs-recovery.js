@@ -4,7 +4,7 @@
  * While a **local** desk (one operating from a user-picked folder —
  * iCloud Drive, Dropbox, any synced directory) is being edited, a
  * background scheduler in Rust (desk_recovery.rs) zips the whole desk
- * folder every 30 minutes — content, `.hushdesk` identity, `.hush/`
+ * folder every 30 minutes — content, `.ennousdesk` identity, `.ennous/`
  * index, tree and per-file version history — keeping the newest 16
  * snapshots per desk. This tab lists them, newest first.
  *
@@ -36,7 +36,7 @@ export function renderRecoverySubTab() {
     <div class="settings-section">
       <h2>Desk Recovery</h2>
       <p class="settings-help">
-        While a Local desk is being edited, Hush automatically archives the
+        While a Local desk is being edited, Ennous automatically archives the
         whole desk every 30 minutes (keeping the newest 16 snapshots per
         desk). Each snapshot carries everything — documents, notebooks,
         images, and the desk's per-file version history — so a desk that a

@@ -36,7 +36,7 @@ export async function sendCardToHome(state, body, meta, containerId = state.getI
   }
   const { makeCardShape, cardIndexOf } = await import("../notebook/card-shape.ts");
   const shape = makeCardShape(body, meta, gridOrigin());
-  const envelope = { format: "hushnote", version: 1, shapes: [shape] };
+  const envelope = { format: "ennousnote", version: 1, shapes: [shape] };
   const made = await state.createNotebook(CARDS_HOME_NAME, containerId, {
     openImmediately: false,
     initialContent: JSON.stringify(envelope),

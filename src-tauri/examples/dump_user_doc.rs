@@ -2,7 +2,7 @@
 // pipeline so we can read the generated Typst source straight off
 // disk and see exactly what tripped the compiler.
 
-use hush_lib::typst_export::{
+use ennous_lib::typst_export::{
     markdown::{to_typst, CitationMode},
     styles, ExportRequest, ZoteroRef,
 };
@@ -54,7 +54,7 @@ fn main() {
         }],
         images: vec![],
     };
-    match hush_lib::typst_export::render_pdf(&req) {
+    match ennous_lib::typst_export::render_pdf(&req) {
         Ok(b) => {
             std::fs::write("/tmp/userdoc-rendered.pdf", &b).unwrap();
             println!("rendered {} bytes of PDF → /tmp/userdoc-rendered.pdf", b.len());

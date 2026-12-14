@@ -67,13 +67,13 @@ async function show(state, shownRow) {
   if (!row) return;
   preview?.el.remove();
   const el = cardGhost(card.body, card.meta);
-  el.classList.add("hush-card-preview");
+  el.classList.add("ennous-card-preview");
   document.documentElement.appendChild(el);
   place(el, row);
   preview = { el, item, row, card };
   el.addEventListener("pointerenter", () => clearTimeout(hideTimer));
   el.addEventListener("pointerleave", () => { if (!dragging) scheduleHide(); });
-  el.querySelector(".hush-card-header")?.addEventListener("pointerdown", (e) => startDrag(state, e));
+  el.querySelector(".ennous-card-header")?.addEventListener("pointerdown", (e) => startDrag(state, e));
 }
 
 /** Carry the previewed card by its header. */
@@ -133,7 +133,7 @@ let installed = false;
  *  element, which is what `pointerover` reports. */
 function rowAt(x, y) {
   for (const el of document.elementsFromPoint(x, y)) {
-    if (el.closest?.(".hush-card-preview")) return hovered?.row || null; // on the preview: keep it
+    if (el.closest?.(".ennous-card-preview")) return hovered?.row || null; // on the preview: keep it
     const row = el.closest?.(".tree-card-row");
     if (row) return row;
   }
@@ -179,6 +179,6 @@ export function attachCardPreview(root, state) {
   }, { passive: true });
   // Dragging the row itself, or clicking it, puts the preview away.
   document.addEventListener("pointerdown", (e) => {
-    if (e.target instanceof Element && rowAt(e.clientX, e.clientY) && !e.target.closest(".hush-card-preview")) { hovered = null; hide(); }
+    if (e.target instanceof Element && rowAt(e.clientX, e.clientY) && !e.target.closest(".ennous-card-preview")) { hovered = null; hide(); }
   }, true);
 }

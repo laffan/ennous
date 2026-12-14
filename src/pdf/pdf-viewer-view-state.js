@@ -3,7 +3,7 @@
  * was left — on switching to another file and back, and between
  * sessions.
  *
- * The record (localStorage `hush_pdf_views`, keyed by fileId) has two
+ * The record (localStorage `ennous_pdf_views`, keyed by fileId) has two
  * halves:
  *
  *  - **The PDF's own**, shared by every viewer showing it: the reading
@@ -19,15 +19,15 @@
  *    overwrite.
  *
  * A PDF the main viewer has never shown opens in the layout last chosen
- * there (`hush_pdf_view_prefs`); without one, a portrait viewer (an iPad
+ * there (`ennous_pdf_view_prefs`); without one, a portrait viewer (an iPad
  * upright) starts in vertical fit, since the horizontal default fits
  * pages to the height and crops them there. Nothing here is synced: it
  * is how this device reads, like the shelf width.
  */
 import { sanitizeCrop } from "./pdf-viewer-crop.js";
 
-const VIEWS_KEY = "hush_pdf_views";
-const PREFS_KEY = "hush_pdf_view_prefs";
+const VIEWS_KEY = "ennous_pdf_views";
+const PREFS_KEY = "ennous_pdf_view_prefs";
 /** Records kept; the least recently used go first. */
 const MAX_VIEWS = 400;
 

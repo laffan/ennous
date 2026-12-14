@@ -359,8 +359,8 @@ export function createProofScrollWheel(state: DrawingState): ProofScrollWheel {
 
   function readSavedPos(): { x: number; y: number } | null {
     const app = (window as unknown as {
-      __hushState__?: { settings?: { notebookProofWheelX?: number | null; notebookProofWheelY?: number | null } };
-    }).__hushState__;
+      __ennousState__?: { settings?: { notebookProofWheelX?: number | null; notebookProofWheelY?: number | null } };
+    }).__ennousState__;
     const x = app?.settings?.notebookProofWheelX;
     const y = app?.settings?.notebookProofWheelY;
     return typeof x === "number" && typeof y === "number" ? { x, y } : null;
@@ -368,8 +368,8 @@ export function createProofScrollWheel(state: DrawingState): ProofScrollWheel {
 
   function savePos() {
     const app = (window as unknown as {
-      __hushState__?: { updateSettings?: (p: Record<string, unknown>) => void };
-    }).__hushState__;
+      __ennousState__?: { updateSettings?: (p: Record<string, unknown>) => void };
+    }).__ennousState__;
     app?.updateSettings?.({
       notebookProofWheelX: custom ? Math.round(custom.x) : null,
       notebookProofWheelY: custom ? Math.round(custom.y) : null,

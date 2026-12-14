@@ -85,7 +85,7 @@ export function createRenderer({ doneCtx, hlCtx, clearCtx, getStrokes, getTinted
   const visible = isVisible || (() => true);
   const activeFn = isActive || (() => false);
 
-  // Hush delta #38: TWO bake targets. `multiply` inside a canvas can only
+  // Ennous delta #38: TWO bake targets. `multiply` inside a canvas can only
   // see ink already on that canvas — which is why the highlighter's own
   // composite (see STROKE_MODES) gives it an even density and a proper
   // multiply against other strokes, and nothing at all against a
@@ -135,7 +135,7 @@ export function createRenderer({ doneCtx, hlCtx, clearCtx, getStrokes, getTinted
     }
   }
 
-  // Hush delta #26: per-stroke streamline cache. getStrokePoints used to
+  // Ennous delta #26: per-stroke streamline cache. getStrokePoints used to
   // be recomputed from scratch on EVERY render of every stroke — on a
   // full rebake of a dense notebook that pass alone costs milliseconds
   // and allocates two objects per point (GC pressure, worst on iPad
@@ -228,7 +228,7 @@ export function createRenderer({ doneCtx, hlCtx, clearCtx, getStrokes, getTinted
   function renderStroke(ctx, stroke, xform) {
     const streamPts = streamPtsFor(stroke);
     const brushId = stroke.brush || BRUSH_DEFS[0].id;
-    // Hush delta #40: stamp from the mip level that fits this stroke's
+    // Ennous delta #40: stamp from the mip level that fits this stroke's
     // full-pressure diameter in the target's device pixels — the bake
     // targets carry the DPR in their transform, an export ctx its own
     // scale — so the brush texture is never minified by more than ~2×.
@@ -393,7 +393,7 @@ export function createRenderer({ doneCtx, hlCtx, clearCtx, getStrokes, getTinted
     repaintAll();
   }
 
-  // Hush delta #25 (support): clear + repaint exact CSS-px rects on the
+  // Ennous delta #25 (support): clear + repaint exact CSS-px rects on the
   // done canvas. Like rebakeTiles, but takes literal rects instead of
   // tile keys — the re-anchor's exposed edge strips are typically a
   // 200-400 px band, and snapping that outward to 512-px tile
@@ -437,13 +437,13 @@ export function createRenderer({ doneCtx, hlCtx, clearCtx, getStrokes, getTinted
     }
   }
 
-  // Hush delta #25 (support): slide the done canvas's pixels by (dx, dy)
+  // Ennous delta #25 (support): slide the done canvas's pixels by (dx, dy)
   // CSS px. Used by the blit-forward re-anchor — on a same-size re-anchor
   // the old backing already holds almost everything the new one needs, so
   // the pixels are copied across and only the newly exposed edge strips
   // get repainted.
   //
-  // Hush delta #31 (preferred path): SWAP double buffer. On-device
+  // Ennous delta #31 (preferred path): SWAP double buffer. On-device
   // measurement pinned the irreducible re-anchor cost to WebKit
   // uploading the full dirty region of a VISIBLE canvas at commit
   // (~235 ms for 4096² at ~280 MB/s) — writes to the ~1%-opacity

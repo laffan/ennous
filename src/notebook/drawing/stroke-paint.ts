@@ -27,7 +27,7 @@ import type { EngineStroke } from "./sync-shim";
 import type { AnchorState } from "./re-anchor";
 
 /** The slice of the stroke engine these helpers touch. `renderStrokeTo`
- *  is Hush delta #20 and postdates the inferred engine surface, hence
+ *  is Ennous delta #20 and postdates the inferred engine surface, hence
  *  the structural type rather than the engine's own. */
 export interface StrokePaintEngine {
   getStrokes(): EngineStroke[];
@@ -40,14 +40,14 @@ export interface StrokePaintOptions {
   /** Live canvas anchor — the drawing layer re-anchors it as the camera
    *  moves, so it's read per call rather than captured. */
   anchor: AnchorState;
-  /** hush shape id → engine stroke id, via the sync shim. */
-  engineStrokeId(hushId: string): number | undefined;
+  /** ennous shape id → engine stroke id, via the sync shim. */
+  engineStrokeId(ennousId: string): number | undefined;
 }
 
 export interface StrokePaint {
   renderStrokesTo(
     ctx: CanvasRenderingContext2D,
-    hushIds: Iterable<string>,
+    ennousIds: Iterable<string>,
     colorOverrides?: { foreground: string; headingColor: string },
   ): void;
   renderAllStrokesTo(ctx: CanvasRenderingContext2D): void;
@@ -56,7 +56,7 @@ export interface StrokePaint {
 export function createStrokePaint(opts: StrokePaintOptions): StrokePaint {
   const { engine, anchor, engineStrokeId } = opts;
 
-  /** Render just the strokes matching `hushIds`, in the engine's
+  /** Render just the strokes matching `ennousIds`, in the engine's
    *  canonical order so z-stacking matches the done canvas.
    *
    *  `colorOverrides` retints theme-tracking strokes (colorIsAuto /
@@ -64,11 +64,11 @@ export function createStrokePaint(opts: StrokePaintOptions): StrokePaint {
    *  engine's stored colours — the dual light/dark raster path. */
   function renderStrokesTo(
     ctx: CanvasRenderingContext2D,
-    hushIds: Iterable<string>,
+    ennousIds: Iterable<string>,
     colorOverrides?: { foreground: string; headingColor: string },
   ): void {
     const wanted = new Set<number>();
-    for (const hid of hushIds) {
+    for (const hid of ennousIds) {
       const eid = engineStrokeId(hid);
       if (eid !== undefined) wanted.add(eid);
     }

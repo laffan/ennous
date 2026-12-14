@@ -1,7 +1,7 @@
 //! Disk-wins reconciliation for desk folders.
 //!
 //! A local desk's folder can be mutated by anything — Finder, another
-//! app, another Hush install on the far side of iCloud/Dropbox/Syncthing.
+//! app, another Ennous install on the far side of iCloud/Dropbox/Syncthing.
 //! `reconcile_desk_from_disk` makes the tree follow the folder:
 //!
 //! - a recognised file on disk with no index entry ⇒ a new tree node,
@@ -10,7 +10,7 @@
 //!   plain folders for the rest);
 //! - an index entry whose file vanished ⇒ node + entry dropped, but
 //!   **only once the absence has persisted** — see below (the file's
-//!   snapshots in `.hush/versions/` remain the recovery path);
+//!   snapshots in `.ennous/versions/` remain the recovery path);
 //! - everything else is left exactly as the tree says.
 //!
 //! **Absent is not deleted.** Inside a provider-synced folder, "not in
@@ -38,7 +38,7 @@
 //! A provider-level *rename* also arrives as remove + add — the
 //! filesystem offers no identity but the path. The reconciler pairs a
 //! vanished index entry with an added file of identical content hash
-//! and kind (via the `.hush/hashes.json` cache — see `desk_hashes`) and
+//! and kind (via the `.ennous/hashes.json` cache — see `desk_hashes`) and
 //! treats the pair as a rename: same fileId, so version history, panes,
 //! and recents survive. Images are excluded (their fileId *is* the
 //! filename); an unpairable vanish/add falls back to remove + add.
@@ -574,12 +574,12 @@ pub(crate) fn kind_for_rel(rel: &str) -> Option<String> {
     let ext = Path::new(rel)
         .extension()
         .and_then(|e| e.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
+        .map(crate::legacy::current_ext)
+        .unwrap_or_default();
     let kind = match ext.as_str() {
         "md" | "markdown" | "txt" => "document",
-        "hushnote" => "notebook",
-        "hushstack" => "stack",
+        "ennousnote" => "notebook",
+        "ennousstack" => "stack",
         "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "bmp" | "heic" | "heif" | "avif"
         | "tif" | "tiff" => "image",
         _ => return None,

@@ -14,7 +14,7 @@
 import { captureScene } from "./inbox-notebook-scene.js";
 import { getThumb, putThumb, deleteThumb, loadThumbs } from "./inbox-thumb-db.js";
 
-const CARETS_KEY = "hush.inbox.carets";
+const CARETS_KEY = "ennous.inbox.carets";
 const MAX_CARETS = 400;
 
 function read(key, fallback) {

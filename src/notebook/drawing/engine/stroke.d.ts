@@ -15,20 +15,20 @@ export function createStrokeEngine(opts: {
   getDpr?: () => number;
   brushUrl?: (id: string) => string | null;
   blitCanvas?: HTMLCanvasElement;
-  /** Hush delta #38 — the highlighter bake target, its swap spare, and
+  /** Ennous delta #38 — the highlighter bake target, its swap spare, and
    *  the multiply-blended wrapper both live in. */
   hlCanvas?: HTMLCanvasElement;
   hlBlitCanvas?: HTMLCanvasElement;
   hlHost?: HTMLElement;
-  /** Hush delta #33 — a pencil-only finger dragged instead of holding;
+  /** Ennous delta #33 — a pencil-only finger dragged instead of holding;
    *  the host promotes the contact into a rectangle marquee. */
   onFingerDragSelect?: (evt: { pointerId: number; point: { x: number; y: number } }) => void;
-  /** Hush delta #33 — pen touched down during a finger-started select;
+  /** Ennous delta #33 — pen touched down during a finger-started select;
    *  return true after restoring the brush to let the contact draw. */
   onPenResumeDraw?: () => boolean;
-  /** Hush delta #33 — a finger tapped without drifting or holding. */
+  /** Ennous delta #33 — a finger tapped without drifting or holding. */
   onFingerTap?: () => void;
-  /** Hush delta #41 — a pencil-only finger dragged before its hold
+  /** Ennous delta #41 — a pencil-only finger dragged before its hold
    *  fired: the host pans. Held still, the finger goes to
    *  `onFingerDragSelect` instead. */
   onFingerPan?: (evt: { phase: "start" | "move" | "end"; pointerId: number; clientX: number; clientY: number }) => void;
@@ -52,11 +52,11 @@ export function createStrokeEngine(opts: {
   getEraserSize(): number;
   setBrush(id: string): void;
   setMode(m: string): void;
-  /** Hush delta #38 — highlighter strokes drawn from here composite
+  /** Ennous delta #38 — highlighter strokes drawn from here composite
    *  `multiply` against the page under them. */
   setBlend(on: boolean): void;
   getBlend(): boolean;
-  /** Hush delta #38 — what a highlighter stroke with no `blend` of its
+  /** Ennous delta #38 — what a highlighter stroke with no `blend` of its
    *  own does. Per notebook; changing it repaints. */
   setHighlightBlendDefault(on: boolean): void;
   getBrushList(): { id: string; name: string }[];
@@ -66,7 +66,7 @@ export function createStrokeEngine(opts: {
   setSmoothing(v: number): void;
   setSpacing(v: number): void;
   setLongPressMs(ms: number): void;
-  /** Hush delta #37 — ruled-line capture for the draw tool. */
+  /** Ennous delta #37 — ruled-line capture for the draw tool. */
   setStraightLine(on: boolean): void;
   renderBrushSwatch(
     brushId: string,

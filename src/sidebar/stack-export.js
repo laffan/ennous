@@ -1,5 +1,5 @@
 /**
- * Stack export — writes the active stack out as a .hushstack file.
+ * Stack export — writes the active stack out as a .ennousstack file.
  *
  * Stacks have no other meaningful serialisation (column layout, scroll
  * positions, view state, etc. only round-trip through the JSON envelope),
@@ -27,10 +27,10 @@ export async function exportCurrentStack(state) {
   });
 
   const name = deriveStackName(state) || "stack-export";
-  const fileName = `${name}.hushstack`;
+  const fileName = `${name}.ennousstack`;
 
   if (!IS_TAURI) {
-    const blob = new Blob([content], { type: "application/x-hushstack" });
+    const blob = new Blob([content], { type: "application/x-ennousstack" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -41,9 +41,9 @@ export async function exportCurrentStack(state) {
   }
 
   if (isIOS()) {
-    const file = new File([content], fileName, { type: "application/x-hushstack" });
+    const file = new File([content], fileName, { type: "application/x-ennousstack" });
     if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-      console.error("Web Share API cannot share a .hushstack on this device");
+      console.error("Web Share API cannot share a .ennousstack on this device");
       return;
     }
     try {
@@ -59,7 +59,7 @@ export async function exportCurrentStack(state) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const filePath = await save({
       defaultPath: fileName,
-      filters: [{ name: "Hush Stack", extensions: ["hushstack"] }],
+      filters: [{ name: "Ennous Stack", extensions: ["ennousstack"] }],
     });
     if (!filePath) return;
     const { writeTextFile } = await import("@tauri-apps/plugin-fs");

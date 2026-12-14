@@ -2,7 +2,7 @@
  * Save rendered PDF bytes into the active desk instead of onto disk.
  *
  * The export modals' normal delivery path hands the bytes to a native
- * save dialog (or the iOS share sheet) and the file leaves Hush. That is
+ * save dialog (or the iOS share sheet) and the file leaves Ennous. That is
  * the right default for sending something to someone else, and the wrong
  * one for the loop this app is actually built around: export a document
  * to PDF, then read and mark it up — with the PDF viewer, or by turning

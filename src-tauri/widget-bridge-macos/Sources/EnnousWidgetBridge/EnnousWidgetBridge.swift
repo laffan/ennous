@@ -1,7 +1,7 @@
 import Foundation
 import WidgetKit
 
-// macOS counterpart of tauri-plugin-hush-widgets' Swift half: write the
+// macOS counterpart of tauri-plugin-ennous-widgets' Swift half: write the
 // widget snapshot into the App Group container and reload the widgets'
 // timelines. Called from src-tauri/src/widgets.rs (`macos` module).
 //
@@ -10,13 +10,13 @@ import WidgetKit
 // container is only reachable that way, and only for a group the app's
 // signature names (prefixed with the signing team's ID).
 
-/// Must match HushWidgetStore.snapshotFileName in the extension.
+/// Must match EnnousWidgetStore.snapshotFileName in the extension.
 private let snapshotFileName = "widgets.json"
 
 /// 1 = written, 0 = unchanged, -1 = no container, -2 = write failed,
 /// -3 = bad arguments.
-@_cdecl("hush_widgets_publish")
-public func hushWidgetsPublish(_ json: UnsafePointer<CChar>?, _ appGroup: UnsafePointer<CChar>?) -> Int32 {
+@_cdecl("ennous_widgets_publish")
+public func ennousWidgetsPublish(_ json: UnsafePointer<CChar>?, _ appGroup: UnsafePointer<CChar>?) -> Int32 {
   guard let json, let appGroup else { return -3 }
   let group = String(cString: appGroup)
   guard let data = String(cString: json).data(using: .utf8) else { return -3 }

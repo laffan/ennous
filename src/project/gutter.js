@@ -39,7 +39,7 @@ function getScrollerPadding() {
 }
 
 /** The pane context a gutter belongs to. A gutter pairs with a single
- *  *document* (which lives inside a .hushproject for packaging), so it binds
+ *  *document* (which lives inside a .ennousproject for packaging), so it binds
  *  to the doc context — viewing that doc shows the doc + its gutter, while the
  *  project's combined buffer shows no gutter. */
 export function gutterContext() {

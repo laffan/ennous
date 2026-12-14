@@ -2,7 +2,7 @@
  * The limited viewer inside Recover Desk Version (desk-backup-browser.js):
  * one backup's files as a tree, and a read-only preview of a document's
  * text. Nothing is unpacked — the tree comes from the backup's own
- * `.hush/tree.json` and each preview reads one file out of the zip
+ * `.ennous/tree.json` and each preview reads one file out of the zip
  * (desk_backup_restore.rs). Notebooks, stacks and PDFs are listed but
  * not drawn; recovering the desk is how to open those.
  */

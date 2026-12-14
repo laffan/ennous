@@ -11,14 +11,14 @@ What we recognise:
   - `%% inline comment %%` — same shape the inline editor plugin
     dims. Stripped wholesale, including the surrounding markers.
   - Multi-line `%% ... %%` — same delimiters, content spans newlines.
-  - `---%` lines — Hush's "comment to end" marker. Drops everything
-    from that line through to the next `---hush-separator---` (project
+  - `---%` lines — Ennous's "comment to end" marker. Drops everything
+    from that line through to the next `---ennous-separator---` (project
     docs) or end of file (single docs).
   - `==FLAG==` / `==FLAG: body==` — any double-equals run that isn't
     a Typst-style empty pair. These are author flags (TODO, MISSING,
     REWRITE, …) and we drop them entirely so the printed page doesn't
     surface the editorial scaffolding.
-  - `---Tab name---` / `---Parent---/---Child---` — Hush's Google Docs
+  - `---Tab name---` / `---Parent---/---Child---` — Ennous's Google Docs
     tab marker syntax. With `include_tabs` true, the line is wrapped in
     a sentinel that survives pulldown + the Typst escape pass; the
     markdown converter expands it into a centred pill block. With
@@ -31,7 +31,7 @@ enough that a regex engine would be overkill.
 */
 
 const COMMENT_AFTER_LINE: &str = "---%";
-const SEPARATOR_LINE: &str = "---hush-separator---";
+const SEPARATOR_LINE: &str = "---ennous-separator---";
 
 /// Sentinel chars that bracket a tab marker's path label through
 /// pulldown and the markup-escape pass in `markdown.rs`. Picked from the
@@ -261,7 +261,7 @@ fn process_tabs(s: &str, include: bool) -> String {
 /// `src/editor/tabs.js` — each `/`-separated segment must match
 /// `---name---` with a non-empty, non-all-dash inner name.
 ///
-/// `---hush-separator---` is reserved for project-doc joins and is
+/// `---ennous-separator---` is reserved for project-doc joins and is
 /// stripped further down the pipeline by `markdown::to_typst`; we
 /// refuse to recognise it as a tab marker so a project export's
 /// separator lines don't disappear (or render as pills) when tab
@@ -349,7 +349,7 @@ fn find_double_percent(bytes: &[u8]) -> Option<usize> {
 }
 
 /// Drop every line from the first one containing `---%` (inclusive)
-/// through to the next `---hush-separator---` or end of file. Mirrors
+/// through to the next `---ennous-separator---` or end of file. Mirrors
 /// the editor's `createCommentAfterPlugin` scope.
 ///
 /// We `split('\n')` rather than `lines()` so a source that ends
@@ -444,14 +444,14 @@ mod tests {
 
     #[test]
     fn strips_to_end_of_section() {
-        let src = "keep\n---% drafty\nthis goes\nso does this\n---hush-separator---\nkeep too";
+        let src = "keep\n---% drafty\nthis goes\nso does this\n---ennous-separator---\nkeep too";
         let out = run(src, true, false, false);
         assert!(out.contains("keep"));
         assert!(out.contains("keep too"));
         assert!(!out.contains("drafty"));
         assert!(!out.contains("goes"));
         // Separator survives so project doc boundaries don't get lost.
-        assert!(out.contains("---hush-separator---"));
+        assert!(out.contains("---ennous-separator---"));
     }
 
     #[test]
@@ -528,7 +528,7 @@ mod tests {
     fn comment_after_marker_still_recognised_with_tabs_on() {
         // `---%` looks tab-marker-shaped but must keep its end-of-doc
         // meaning even when tab processing is enabled.
-        let src = "keep\n---% drafty\ngone\n---hush-separator---\nkeep too";
+        let src = "keep\n---% drafty\ngone\n---ennous-separator---\nkeep too";
         let out = run(src, true, false, true);
         assert!(out.contains("keep"));
         assert!(out.contains("keep too"));

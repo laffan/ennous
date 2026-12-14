@@ -2,7 +2,7 @@
 //! desk-folder store (`desk_store.rs`). The command surface is unchanged
 //! from the flat-store era (`load_file` / `save_file` / tree ops keyed by
 //! fileId), so the frontend is agnostic to the layout underneath: ids
-//! resolve to real paths through each desk's `.hush/index.json`, and
+//! resolve to real paths through each desk's `.ennous/index.json`, and
 //! every tree save reconciles the folder to match the tree.
 
 use crate::desk_store::DeskStore;
@@ -52,13 +52,13 @@ impl FileManager {
         self.store.reconcile_desk_from_disk(desk_id)
     }
 
-    /// A desk's `.hushdesk` meta, read under this manager's mutex — see
+    /// A desk's `.ennousdesk` meta, read under this manager's mutex — see
     /// `commands::desks::desk_meta_get`.
     pub fn load_desk_meta(&self, desk_id: &str) -> serde_json::Value {
         self.store.load_desk_meta(desk_id)
     }
 
-    /// Field-merge into a desk's `.hushdesk` meta under this manager's
+    /// Field-merge into a desk's `.ennousdesk` meta under this manager's
     /// mutex, so it can't interleave with `save_forest`'s rewrite of the
     /// same file.
     pub fn merge_desk_meta(
@@ -113,7 +113,7 @@ impl FileManager {
         parent_id: Option<&str>,
     ) -> Result<(TreeNode, FileEntry), Box<dyn std::error::Error>> {
         let file = self.create_file()?;
-        let initial = r#"{"format":"hushstack","version":1,"items":[],"scrollX":0}"#;
+        let initial = r#"{"format":"ennousstack","version":1,"items":[],"scrollX":0}"#;
         self.save_file(&file.id, initial)?;
         let node = new_node("stack", name, Some(&file.id));
         let mut tree = self.get_file_tree()?;
@@ -221,7 +221,7 @@ impl FileManager {
     /// **Content is read for documents only** (and, with `bodies` off,
     /// for placeholder-named documents only). This runs on boot, and it
     /// used to read every file in the library byte for byte — inflating
-    /// each `.hushnote` zip and base64-ing every image inside it back
+    /// each `.ennousnote` zip and base64-ing every image inside it back
     /// into a data URL, then shipping the lot across IPC. On an iPad with
     /// a couple of proofread notebooks that was seconds of black screen
     /// before anything could paint. Nothing in the frontend reads a
@@ -451,7 +451,7 @@ fn collect_document_files(nodes: &[TreeNode], out: &mut Vec<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hushnote;
+    use crate::ennousnote;
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
 
     fn tree_node(node_type: &str, name: &str, file_id: &str) -> TreeNode {
@@ -481,7 +481,7 @@ mod tests {
         // re-inlining it would be obvious in the payload.
         let png = B64.encode(vec![7u8; 4096]);
         let envelope = format!(
-            r#"{{"format":"hushnote","version":1,"shapes":[{{"id":"i","type":"image","dataUrl":"data:image/png;base64,{png}"}}]}}"#
+            r#"{{"format":"ennousnote","version":1,"shapes":[{{"id":"i","type":"image","dataUrl":"data:image/png;base64,{png}"}}]}}"#
         );
 
         for (id, body) in [("f-doc", "# Hello\n\nbody"), ("f-nb", envelope.as_str())] {
@@ -516,8 +516,8 @@ mod tests {
         // declined to read it.
         let full = fm.load_file("f-nb").unwrap();
         let back: serde_json::Value =
-            serde_json::from_str(&hushnote::read_data_json(&std::fs::read(
-                dir.path().join("desks/d1/Sketch.hushnote"),
+            serde_json::from_str(&ennousnote::read_data_json(&std::fs::read(
+                dir.path().join("desks/d1/Sketch.ennousnote"),
             ).unwrap()).unwrap()).unwrap();
         assert_eq!(back["shapes"][0]["dataUrl"], "images/img_1.png");
         assert!(full.content.contains("base64"), "load_file must still re-inline");
@@ -534,7 +534,7 @@ mod tests {
         for (id, body) in [
             ("f-doc", "# Hello\n\nbody"),
             ("f-untitled", ""),
-            ("f-nb", r#"{"format":"hushnote","version":1,"shapes":[]}"#),
+            ("f-nb", r#"{"format":"ennousnote","version":1,"shapes":[]}"#),
         ] {
             fm.store.stage_new(id).unwrap();
             fm.store.write_by_id(id, body).unwrap();
@@ -575,12 +575,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let fm = FileManager::new(dir.path());
         fm.store.stage_new("f-nb").unwrap();
-        fm.store.write_by_id("f-nb", r#"{"format":"hushnote","version":1,"shapes":[]}"#).unwrap();
+        fm.store.write_by_id("f-nb", r#"{"format":"ennousnote","version":1,"shapes":[]}"#).unwrap();
         let tree = vec![desk(vec![tree_node("notebook", "Sketch", "f-nb")])];
         fm.save_file_tree(&tree).unwrap();
 
         assert!(fm.list_files().unwrap().iter().any(|e| e.id == "f-nb"));
-        std::fs::remove_file(dir.path().join("desks/d1/Sketch.hushnote")).unwrap();
+        std::fs::remove_file(dir.path().join("desks/d1/Sketch.ennousnote")).unwrap();
         // Gone entirely (not a placeholder) — no row.
         assert!(!fm.list_files().unwrap().iter().any(|e| e.id == "f-nb"));
     }

@@ -15,7 +15,7 @@ fn make_local_redirects_everything_and_round_trips() {
 
     store.make_desk_local("d1", &target, None).unwrap();
     // Folder moved wholesale; internal dir gone.
-    assert!(target.join(".hush/tree.json").exists());
+    assert!(target.join(".ennous/tree.json").exists());
     assert!(target.join("Doc.md").exists());
     assert!(!dir.path().join("desks/d1").exists());
 
@@ -90,8 +90,8 @@ fn opening_a_plain_folder_initialises_it_as_a_desk_in_place() {
 
     // The picked folder *is* the desk root — nothing moved or nested.
     assert_eq!(store.list_roots().get(&desk_id).map(String::as_str), Some(folder.to_str().unwrap()));
-    assert!(folder.join(".hushdesk").exists());
-    assert!(folder.join(".hush/tree.json").exists());
+    assert!(folder.join(".ennousdesk").exists());
+    assert!(folder.join(".ennous/tree.json").exists());
     assert!(folder.join("Outline.md").exists());
     assert!(folder.join("Chapters/One.md").exists());
 
@@ -158,7 +158,7 @@ fn absorbed_docs_keep_their_own_extension_across_tree_saves() {
     assert!(folder.join("Renamed.txt").exists());
     assert!(!folder.join("plain.txt").exists());
 
-    // A doc Hush creates itself is unaffected — still `.md`.
+    // A doc Ennous creates itself is unaffected — still `.md`.
     let new_id = "fresh-doc";
     store.stage_new(new_id).unwrap();
     store.write_by_id(new_id, "fresh").unwrap();
@@ -206,10 +206,10 @@ fn open_folder_as_desk_refuses_bad_folders() {
     let file = external.path().join("notes.md");
     fs::write(&file, "x").unwrap();
     assert!(store.open_folder_as_desk(&file, None).is_err());
-    // Half-initialised: .hushdesk with no .hush/tree.json.
+    // Half-initialised: .ennousdesk with no .ennous/tree.json.
     let broken = external.path().join("Broken");
     fs::create_dir_all(&broken).unwrap();
-    fs::write(broken.join(".hushdesk"), "{}").unwrap();
+    fs::write(broken.join(".ennousdesk"), "{}").unwrap();
     assert!(store.open_folder_as_desk(&broken, None).is_err());
 }
 
@@ -581,7 +581,7 @@ fn post_adopt_reconcile_cannot_shed_undelivered_files() {
     let dir_b = tmp();
     let store_b = DeskStore::new(dir_b.path());
     let desk_id = store_b.open_folder_as_desk(&target, None).unwrap();
-    assert_eq!(desk_id, "d1", "adopted by its .hushdesk identity");
+    assert_eq!(desk_id, "d1", "adopted by its .ennousdesk identity");
     let report = store_b.reconcile_desk_from_disk(&desk_id).unwrap();
     assert_eq!(report.removed, 0, "the post-adopt scan never removes");
 

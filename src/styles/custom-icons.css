@@ -239,9 +239,9 @@
 }
 body.ratchet-refused .desk-switcher-header .desk-switcher-ratchet:not(:empty),
 body.ratchet-refused .desk-switcher-header .desk-icon-ratchet-badge {
-  animation: hush-ratchet-refused 0.9s ease-out;
+  animation: ennous-ratchet-refused 0.9s ease-out;
 }
-@keyframes hush-ratchet-refused {
+@keyframes ennous-ratchet-refused {
   0%, 35% {
     color: #e5484d;
     box-shadow: 0 0 0 1px #e5484d, 0 0 6px 2px rgba(229, 72, 77, 0.6);

@@ -31,7 +31,7 @@ const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
 // localStorage map fileId → signature of the page-1 annotations baked
 // into the stored cover. Per-device, exactly like the covers themselves.
-const ANNOT_SIG_KEY = "hush_pdf_cover_annot_sigs";
+const ANNOT_SIG_KEY = "ennous_pdf_cover_annot_sigs";
 
 // Rendered pixel height of the stored cover. Shelf cards display at
 // ~200 px wide, so ~600 px tall covers stay crisp on 2× displays

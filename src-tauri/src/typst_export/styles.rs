@@ -12,7 +12,7 @@ Constraints on a style preamble:
     has no package storage so those imports would fail at compile.
   - Must reference at least one font we know is available — either a
     `typst-assets` family (Libertinus Serif, New Computer Modern, DejaVu
-    Sans Mono) or one of the faces Hush bundles in `world::EXTRA_FONTS`
+    Sans Mono) or one of the faces Ennous bundles in `world::EXTRA_FONTS`
     (the "Lato" sans-serif used by the Article style).
   - Should expose a `body` content slot via the conventional `#show`
     + `#set` pattern so the body emitted by the markdown converter

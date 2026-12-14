@@ -13,13 +13,13 @@
  * not stacked.
  *
  * What it does (see widgets/README-WIDGETS.md for the why):
- *   1. Adds a `HushWidgets` app-extension target to gen/apple/project.yml
+ *   1. Adds a `EnnousWidgets` app-extension target to gen/apple/project.yml
  *      (the XcodeGen spec Tauri generates the project from), built from
  *      widgets/Sources and embedded in the app.
  *   2. Gives the app and the extension the same App Group
- *      (HUSH_APP_GROUP), through which the app hands the widgets their
- *      snapshot (tauri-plugin-hush-widgets) — the extension's Info.plist
- *      carries it as `HushAppGroup`. Both through `properties` in the
+ *      (ENNOUS_APP_GROUP), through which the app hands the widgets their
+ *      snapshot (tauri-plugin-ennous-widgets) — the extension's Info.plist
+ *      carries it as `EnnousAppGroup`. Both through `properties` in the
  *      spec: XcodeGen rewrites entitlements files from them.
  *   3. Regenerates the Xcode project with `xcodegen`, then re-runs
  *      `pod install`, since regenerating drops the CocoaPods integration
@@ -31,15 +31,15 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Must match IOS_APP_GROUP in src-tauri/src/widgets.rs. */
-const HUSH_APP_GROUP = "group.com.hushwriter.app";
-const TARGET = "HushWidgets";
+const ENNOUS_APP_GROUP = "group.io.natelaffan.ennouswriter";
+const TARGET = "EnnousWidgets";
 /** WidgetKit's configurable widgets (App Intents) and containerBackground
  *  are iOS 17 APIs. The app keeps its own floor; on an older system the
  *  app installs and the widgets simply aren't offered. */
 const WIDGET_IOS_FLOOR = "17.0";
 
-const BEGIN = "# hush-widgets BEGIN — managed by scripts/ios-add-widgets.mjs";
-const END = "# hush-widgets END";
+const BEGIN = "# ennous-widgets BEGIN — managed by scripts/ios-add-widgets.mjs";
+const END = "# ennous-widgets END";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const appleDir = resolve(root, "src-tauri/gen/apple");
@@ -63,8 +63,8 @@ let spec = original;
 
 // Drop anything an earlier run added, so the rest can assume a clean spec.
 spec = spec.replace(new RegExp(`^[ \\t]*${BEGIN}[\\s\\S]*?^[ \\t]*${END}[ \\t]*\\n?`, "gm"), "");
-spec = spec.replace(/^[ \t]*- target: HushWidgets[^\n]*\n/gm, "");
-spec = spec.replace(/^[ \t]*properties: \{.*\} # hush-widgets\n/gm, "");
+spec = spec.replace(/^[ \t]*- target: EnnousWidgets[^\n]*\n/gm, "");
+spec = spec.replace(/^[ \t]*properties: \{.*\} # ennous-widgets\n/gm, "");
 
 // The app target is the one Tauri names <app>_iOS.
 const appTargetMatch = spec.match(/^  ([A-Za-z0-9_-]+_iOS):\s*$/m);
@@ -81,7 +81,7 @@ const team = (spec.match(/^\s*DEVELOPMENT_TEAM:\s*(.+)$/m) || [])[1]?.trim() || 
 //    Its `dependencies:` list is the first one in the spec.
 const depsRe = /^(    dependencies:\s*\n)/m;
 if (!depsRe.test(spec)) fail(`Couldn't find ${appTarget}'s dependencies list in project.yml.`);
-spec = spec.replace(depsRe, `$1      - target: ${TARGET} # hush-widgets\n`);
+spec = spec.replace(depsRe, `$1      - target: ${TARGET} # ennous-widgets\n`);
 
 // 2. The extension target. `targets:` is the spec's last section, so the
 //    block goes at the end, indented as one of its entries.
@@ -96,17 +96,17 @@ const block = `
     info:
       path: ${TARGET}/Info.plist
       properties:
-        CFBundleDisplayName: Hush
+        CFBundleDisplayName: Ennous
         CFBundleShortVersionString: ${shortVersion}
         CFBundleVersion: ${bundleVersion}
-        HushAppGroup: ${HUSH_APP_GROUP}
+        EnnousAppGroup: ${ENNOUS_APP_GROUP}
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
       path: ${TARGET}/${TARGET}.entitlements
       properties:
         com.apple.security.application-groups:
-          - ${HUSH_APP_GROUP}
+          - ${ENNOUS_APP_GROUP}
     settings:
       base:
         PRODUCT_NAME: ${TARGET}
@@ -144,14 +144,14 @@ if (existsSync(entPath)) {
 }
 const groupsKey = "com.apple.security.application-groups";
 const groups = Array.isArray(entitlements[groupsKey]) ? entitlements[groupsKey] : [];
-if (!groups.includes(HUSH_APP_GROUP)) groups.push(HUSH_APP_GROUP);
+if (!groups.includes(ENNOUS_APP_GROUP)) groups.push(ENNOUS_APP_GROUP);
 entitlements[groupsKey] = groups;
 const entPathRe = new RegExp(`^(    entitlements:\\s*\\n      path: ${entRel.replace(/[.]/g, "\\.")}[ \\t]*\\n)`, "m");
 if (!entPathRe.test(spec)) fail(`Couldn't find ${appTarget}'s entitlements entry (path: ${entRel}) in project.yml.`);
 if (new RegExp(`${entPathRe.source}      properties:`, "m").test(spec)) {
-  fail(`${appTarget}'s entitlements already declare properties in project.yml — add ${HUSH_APP_GROUP} to them by hand.`);
+  fail(`${appTarget}'s entitlements already declare properties in project.yml — add ${ENNOUS_APP_GROUP} to them by hand.`);
 }
-spec = spec.replace(entPathRe, `$1      properties: ${JSON.stringify(entitlements)} # hush-widgets\n`);
+spec = spec.replace(entPathRe, `$1      properties: ${JSON.stringify(entitlements)} # ennous-widgets\n`);
 
 if (spec !== original) {
   writeFileSync(specPath, spec);
@@ -174,4 +174,4 @@ if (existsSync(resolve(appleDir, "Podfile"))) {
   }
 }
 console.log(`\nDone. In Xcode, check that ${TARGET} signs with your team and that the App Group\n` +
-  `${HUSH_APP_GROUP} is enabled for both ${appTarget} and ${TARGET}.`);
+  `${ENNOUS_APP_GROUP} is enabled for both ${appTarget} and ${TARGET}.`);

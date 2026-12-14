@@ -154,7 +154,7 @@ fn rekeying_a_stale_row_never_duplicates_a_live_one() {
         node("n0", "document", "Foo", Some("t"), Vec::new()),
     ]);
     fs::write(
-        folder.join(".hush/tree.json"),
+        folder.join(".ennous/tree.json"),
         serde_json::to_string_pretty(&tree).unwrap(),
     )
     .unwrap();
@@ -186,7 +186,7 @@ fn a_title_edited_on_the_other_device_never_leaves_a_duplicate_row() {
     let theirs: HashMap<String, String> =
         [("x".to_string(), "Foo bar.md".to_string())].into_iter().collect();
     fs::write(
-        folder.join(".hush/index.json"),
+        folder.join(".ennous/index.json"),
         serde_json::to_string_pretty(&serde_json::json!({ "files": theirs })).unwrap(),
     )
     .unwrap();

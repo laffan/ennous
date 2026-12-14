@@ -2,7 +2,7 @@
  * Startup trace — one row per boot phase, from the moment the document's
  * markup is parsed to the moment the first surface is on screen.
  *
- * Why it exists: Hush's window is `transparent: true`, so every
+ * Why it exists: Ennous's window is `transparent: true`, so every
  * millisecond between process launch and first paint is a black window
  * (see the splash note in `index.html`). "It takes five seconds to open"
  * is not a bug anyone can act on until the five seconds are broken into
@@ -66,14 +66,14 @@ export function phaseSync(name, fn) {
  * The document's own cost, before `init()` ran: parse of `index.html` and
  * its render-blocking stylesheet, then fetch, parse, compile *and*
  * top-level evaluation of everything `main.js` statically imports.
- * `__hushSplashAt` is stamped by the inline script in `index.html`; this
+ * `__ennousSplashAt` is stamped by the inline script in `index.html`; this
  * module's body runs inside the entry chunk, and ES modules evaluate
  * depth-first, so the clock read here lands after the bulk of the graph
  * has run — which is the number that matters.
  */
 const moduleReadyAt = performance.now();
-const documentAt = typeof window !== "undefined" && window.__hushSplashAt != null
-  ? window.__hushSplashAt
+const documentAt = typeof window !== "undefined" && window.__ennousSplashAt != null
+  ? window.__ennousSplashAt
   : 0;
 
 /** Native (Rust) phases, fetched once at the end of boot. */
@@ -163,12 +163,12 @@ export function installStartupTraceBridge(state) {
   void (async () => {
     try {
       const { listen, emit } = await import("@tauri-apps/api/event");
-      await listen("hush-startup-timing-capture", async () => {
+      await listen("ennous-startup-timing-capture", async () => {
         if (state.isSecondaryWindow) return;
         if (finished == null) return; // still booting; the finish will persist it
         if (!nativeTrace) nativeTrace = await readNativeTrace();
         await persist(state);
-        await emit("hush-startup-timing-captured");
+        await emit("ennous-startup-timing-captured");
       });
     } catch (e) {
       console.warn("startup trace bridge failed:", e);

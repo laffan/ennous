@@ -76,7 +76,7 @@ export async function openBackupAppDataModal(_state) {
     }
     try {
       const { save } = await import("@tauri-apps/plugin-dialog");
-      const defaultName = `hush-backup-${timestampSlug()}.zip`;
+      const defaultName = `ennous-backup-${timestampSlug()}.zip`;
       const dest = await save({
         defaultPath: defaultName,
         filters: [{ name: "Zip archive", extensions: ["zip"] }],

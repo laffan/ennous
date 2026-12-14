@@ -8,7 +8,7 @@
  * board it was a free-form canvas. That canvas is gone. What it left on
  * this device — its thumbnail and layout cache in IndexedDB, and the
  * "has content" index in localStorage, both still under their
- * `hush-desktop` names — is cleared once, the first time an Overview is
+ * `ennous-desktop` names — is cleared once, the first time an Overview is
  * opened.
  */
 import { findNode } from "../state/tree-helpers.js";
@@ -43,10 +43,10 @@ function clearCanvasLeftovers() {
   if (cleared) return;
   cleared = true;
   try {
-    if (localStorage.getItem("hush-desktop-cleared")) return;
-    localStorage.removeItem("hush-desktop-content");
-    localStorage.removeItem("hush-desktop-content-backfilled");
-    localStorage.setItem("hush-desktop-cleared", "1");
+    if (localStorage.getItem("ennous-desktop-cleared")) return;
+    localStorage.removeItem("ennous-desktop-content");
+    localStorage.removeItem("ennous-desktop-content-backfilled");
+    localStorage.setItem("ennous-desktop-cleared", "1");
   } catch { /* storage unavailable */ }
-  try { indexedDB.deleteDatabase("hush-desktop"); } catch { /* unavailable */ }
+  try { indexedDB.deleteDatabase("ennous-desktop"); } catch { /* unavailable */ }
 }

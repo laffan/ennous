@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "tauri-plugin-hush-widgets",
+    name: "tauri-plugin-ennous-widgets",
     // Matches the app's own floor (bundle.iOS.minimumSystemVersion in
     // tauri.conf.json), as the other plugins do. WidgetKit itself is
     // iOS 14+, so the floor is no constraint on it.
@@ -11,9 +11,9 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "tauri-plugin-hush-widgets",
+            name: "tauri-plugin-ennous-widgets",
             type: .static,
-            targets: ["tauri-plugin-hush-widgets"]
+            targets: ["tauri-plugin-ennous-widgets"]
         ),
     ],
     dependencies: [
@@ -21,7 +21,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "tauri-plugin-hush-widgets",
+            name: "tauri-plugin-ennous-widgets",
             dependencies: [
                 .byName(name: "Tauri"),
             ],

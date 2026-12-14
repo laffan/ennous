@@ -1,9 +1,9 @@
 /**
- * Stack content format — encode/decode for the .hushstack JSON envelope.
+ * Stack content format — encode/decode for the .ennousstack JSON envelope.
  *
  * Envelope shape:
  * {
- *   format: "hushstack",
+ *   format: "ennousstack",
  *   version: 1,
  *   items: StackItem[],
  *   scrollX: number,
@@ -21,12 +21,13 @@
  *   spineColor: string|null,
  * }
  */
+import { isFormat } from "../legacy-names.js";
 
 const CURRENT_VERSION = 1;
 
 export function encodeStackContent(items, scrollX, { scrollY = 0, scrollDirection = "horizontal" } = {}) {
   return JSON.stringify({
-    format: "hushstack",
+    format: "ennousstack",
     version: CURRENT_VERSION,
     scrollDirection,
     items: items.map((item) => ({
@@ -53,7 +54,7 @@ export function decodeStackContent(raw) {
   }
   try {
     const data = JSON.parse(raw);
-    if (data.format === "hushstack" && Array.isArray(data.items)) {
+    if (isFormat(data.format, "stack") && Array.isArray(data.items)) {
       const safe = data.items.filter((item) => item.fileType !== "stack");
       return {
         items: safe.map((item) => ({

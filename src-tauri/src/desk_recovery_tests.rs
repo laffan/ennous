@@ -48,7 +48,7 @@ fn a_snapshot_round_trips_into_a_renamed_new_desk() {
     let info = store.snapshot_desk_for_recovery("rec-rt").unwrap();
     assert_eq!(info.name, "Field Notes");
     assert!(info.was_local);
-    assert!(info.files >= 4, "tree, index, .hushdesk and the doc at minimum: {}", info.files);
+    assert!(info.files >= 4, "tree, index, .ennousdesk and the doc at minimum: {}", info.files);
 
     let listed = store.list_recovery_snapshots();
     assert_eq!(listed.len(), 1);
@@ -138,10 +138,10 @@ fn the_tick_snapshots_edited_local_desks_once_per_interval() {
 fn snapshot_handles_reject_path_tricks() {
     let dir = tempfile::tempdir().unwrap();
     let store = DeskStore::new(dir.path());
-    assert!(store.delete_recovery_snapshot("../desks", "1.husharchive").is_err());
+    assert!(store.delete_recovery_snapshot("../desks", "1.ennousarchive").is_err());
     assert!(store.delete_recovery_snapshot("d", "../../settings.json").is_err());
     assert!(store.delete_recovery_snapshot("d", "notasnapshot.txt").is_err());
     assert!(store
-        .restore_recovery_snapshot("d", ".hidden.husharchive", "x")
+        .restore_recovery_snapshot("d", ".hidden.ennousarchive", "x")
         .is_err());
 }

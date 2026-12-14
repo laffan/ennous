@@ -12,7 +12,7 @@
 /// Linux always take the error path.
 ///
 /// The recognizer wants timestamps per point; the frontend synthesizes
-/// them (Hush doesn't record pen timing), which costs some accuracy
+/// them (Ennous doesn't record pen timing), which costs some accuracy
 /// versus a true ink stream but keeps the stroke geometry exact.
 use serde::Deserialize;
 

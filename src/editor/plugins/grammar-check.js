@@ -34,9 +34,9 @@ export function setProofreadLoadingModal(visible) {
   if (!_modalEl) {
     if (!visible) return;
     _modalEl = document.createElement("div");
-    _modalEl.className = "hush-proofread-loading-modal";
+    _modalEl.className = "ennous-proofread-loading-modal";
     const spinner = document.createElement("span");
-    spinner.className = "hush-proofread-loading-spinner";
+    spinner.className = "ennous-proofread-loading-spinner";
     const label = document.createElement("span");
     label.textContent = "Proofreading…";
     _modalEl.appendChild(spinner);
@@ -185,7 +185,7 @@ export function createGrammarCheckPlugin(stateRef) {
             issue.from,
             issue.to,
             Decoration.mark({
-              class: "hush-grammar-error",
+              class: "ennous-grammar-error",
               attributes: {
                 "data-grammar-message": issue.message || "",
                 "data-grammar-suggestions": (issue.suggestions || []).join(" | "),
@@ -214,14 +214,14 @@ export function createGrammarHoverTooltip(stateRef) {
       above: true,
       create() {
         const dom = document.createElement("div");
-        dom.className = "hush-grammar-tooltip";
+        dom.className = "ennous-grammar-tooltip";
         const msg = document.createElement("div");
-        msg.className = "hush-grammar-tooltip-message";
+        msg.className = "ennous-grammar-tooltip-message";
         msg.textContent = issue.message || "Grammar issue";
         dom.appendChild(msg);
         if (issue.suggestions && issue.suggestions.length) {
           const sug = document.createElement("div");
-          sug.className = "hush-grammar-tooltip-suggestions";
+          sug.className = "ennous-grammar-tooltip-suggestions";
           sug.textContent = "Suggestions: " + issue.suggestions.slice(0, 5).join(", ");
           dom.appendChild(sug);
         }

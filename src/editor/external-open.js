@@ -1,9 +1,9 @@
 /**
  * External file open — handles files handed to the app by the OS.
  *
- * On iPadOS this fires when the user taps a .hushnote / .hushstack /
- * .hushproject / .md file in Files.app and picks Hush from "Open With", or shares one
- * into Hush from another app. The URL arrives via the deep-link plugin
+ * On iPadOS this fires when the user taps a .ennousnote / .ennousstack /
+ * .ennousproject / .md file in Files.app and picks Ennous from "Open With", or shares one
+ * into Ennous from another app. The URL arrives via the deep-link plugin
  * (`onOpenUrl`) as a `file://…` (or absolute) path.
  *
  * We read the bytes through Tauri's fs plugin and route them through
@@ -11,6 +11,7 @@
  * imported file lands as a normal entry in the active desk's Inbox.
  */
 
+import { currentExt } from "../legacy-names.js";
 import { showImportToast } from "./import-toast.js";
 
 const TEXT_EXTENSIONS = [".md", ".txt", ".text", ".markdown"];
@@ -29,9 +30,11 @@ function basename(path) {
   return slash >= 0 ? path.slice(slash + 1) : path;
 }
 
+/** Lower-cased extension with its dot; Hush's `.hush*` extensions come
+ *  back under their Ennous names. */
 function extOf(name) {
   const i = name.lastIndexOf(".");
-  return i >= 0 ? name.slice(i).toLowerCase() : "";
+  return i >= 0 ? currentExt(name.slice(i)) : "";
 }
 
 export async function importExternalFile(state, rawUrl) {
@@ -48,7 +51,7 @@ export async function importExternalFile(state, rawUrl) {
   }
 
   try {
-    if (ext === ".hushnote") {
+    if (ext === ".ennousnote") {
       const bytes = await fs.readFile(path);
       const { unpackNotebook } = await import("../sync/notebook-sync.js");
       const content = await unpackNotebook(new Uint8Array(bytes));
@@ -57,14 +60,14 @@ export async function importExternalFile(state, rawUrl) {
       return result;
     }
 
-    if (ext === ".hushstack") {
+    if (ext === ".ennousstack") {
       const text = await fs.readTextFile(path);
       const result = await state.createStack(baseName, parentId, { openImmediately: true, initialContent: text });
       showImportToast(`Imported ${name}`, "success");
       return result;
     }
 
-    if (ext === ".hushproject") {
+    if (ext === ".ennousproject") {
       const bytes = await fs.readFile(path);
       const result = await state.importProject(new Uint8Array(bytes), parentId, { openImmediately: true });
       showImportToast(`Imported ${name}`, "success");

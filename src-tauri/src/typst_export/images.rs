@@ -26,7 +26,7 @@ pub struct ImageRef<'a> {
     pub raw_url: &'a str,
     /// Markdown title (`![alt](url "title")`) — wins as the caption.
     pub title: &'a str,
-    /// Bracket contents (`alt` or Hush's `alt|caption`), raw.
+    /// Bracket contents (`alt` or Ennous's `alt|caption`), raw.
     pub alt: &'a str,
 }
 
@@ -56,7 +56,7 @@ pub fn emit(img: &ImageRef, available: &HashSet<String>) -> String {
         return missing_marker(img);
     }
     // Caption precedence: an explicit markdown title wins; otherwise the
-    // text after the first `|` in the alt (Hush's `![alt|caption](url)`
+    // text after the first `|` in the alt (Ennous's `![alt|caption](url)`
     // form). A bare alt with no caption shows no caption at all — the
     // alt is typically just the image id/filename.
     let caption_text = if !img.title.is_empty() {

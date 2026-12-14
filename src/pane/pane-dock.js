@@ -369,7 +369,7 @@ export function publishDockCssVars() {
   // these vars — stood off the window's edge by that much, leaving a
   // band of the window's background beside it. Only the book's own panes
   // count while it is up.
-  const bookCtx = typeof window !== "undefined" && window.__hushBookViewId ? "bk:" + window.__hushBookViewId : null;
+  const bookCtx = typeof window !== "undefined" && window.__ennousBookViewId ? "bk:" + window.__ennousBookViewId : null;
   for (const [, p] of panes) {
     if (suppressed) break;
     if (!p.docked) continue;

@@ -16,26 +16,28 @@
     <dict>
       <key>CFBundleURLSchemes</key>
       <array>
+        <string>ennouswriter</string>
         <string>hushwriter</string>
       </array>
       <key>CFBundleURLName</key>
-      <string>com.hushwriter.app</string>
+      <string>io.natelaffan.ennouswriter</string>
     </dict>
   </array>
 
   <!--
-    Exported UTIs for the Hush document types. Declaring these lets
-    iPadOS recognise .hushnote and .hushstack files system-wide so
-    they get an icon in Files.app, surface Hush in the Share Sheet,
-    and appear in "Open With" menus.
+    Exported UTIs for the Ennous document types. Declaring these lets
+    iPadOS recognise .ennousnote and .ennousstack files system-wide so
+    they get an icon in Files.app, surface Ennous in the Share Sheet,
+    and appear in "Open With" menus. Each type also claims the
+    extension it had while the app was called Hush (.hushnote etc.).
   -->
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>com.hushwriter.app.hushnote</string>
+      <string>io.natelaffan.ennouswriter.ennousnote</string>
       <key>UTTypeDescription</key>
-      <string>Hush Notebook</string>
+      <string>Ennous Notebook</string>
       <key>UTTypeConformsTo</key>
       <array>
         <string>public.data</string>
@@ -45,19 +47,20 @@
       <dict>
         <key>public.filename-extension</key>
         <array>
+          <string>ennousnote</string>
           <string>hushnote</string>
         </array>
         <key>public.mime-type</key>
         <array>
-          <string>application/x-hushnote</string>
+          <string>application/x-ennousnote</string>
         </array>
       </dict>
     </dict>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>com.hushwriter.app.hushstack</string>
+      <string>io.natelaffan.ennouswriter.ennousstack</string>
       <key>UTTypeDescription</key>
-      <string>Hush Stack</string>
+      <string>Ennous Stack</string>
       <key>UTTypeConformsTo</key>
       <array>
         <string>public.data</string>
@@ -67,19 +70,20 @@
       <dict>
         <key>public.filename-extension</key>
         <array>
+          <string>ennousstack</string>
           <string>hushstack</string>
         </array>
         <key>public.mime-type</key>
         <array>
-          <string>application/x-hushstack</string>
+          <string>application/x-ennousstack</string>
         </array>
       </dict>
     </dict>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>com.hushwriter.app.hushproject</string>
+      <string>io.natelaffan.ennouswriter.ennousproject</string>
       <key>UTTypeDescription</key>
-      <string>Hush Project</string>
+      <string>Ennous Project</string>
       <key>UTTypeConformsTo</key>
       <array>
         <string>public.data</string>
@@ -89,19 +93,20 @@
       <dict>
         <key>public.filename-extension</key>
         <array>
+          <string>ennousproject</string>
           <string>hushproject</string>
         </array>
         <key>public.mime-type</key>
         <array>
-          <string>application/x-hushproject</string>
+          <string>application/x-ennousproject</string>
         </array>
       </dict>
     </dict>
   </array>
 
   <!--
-    Document types Hush can open. CFBundleTypeRole=Editor + LSHandlerRank=Owner
-    so Hush is offered as the default opener for its own document types
+    Document types Ennous can open. CFBundleTypeRole=Editor + LSHandlerRank=Owner
+    so Ennous is offered as the default opener for its own document types
     (and surfaces under "Open in…" sheets across iPadOS). Plain Markdown
     and text files are also accepted so the sidebar import + Files.app
     "Open With" route can take them.
@@ -110,38 +115,38 @@
   <array>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>Hush Notebook</string>
+      <string>Ennous Notebook</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>
       <string>Owner</string>
       <key>LSItemContentTypes</key>
       <array>
-        <string>com.hushwriter.app.hushnote</string>
+        <string>io.natelaffan.ennouswriter.ennousnote</string>
       </array>
     </dict>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>Hush Stack</string>
+      <string>Ennous Stack</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>
       <string>Owner</string>
       <key>LSItemContentTypes</key>
       <array>
-        <string>com.hushwriter.app.hushstack</string>
+        <string>io.natelaffan.ennouswriter.ennousstack</string>
       </array>
     </dict>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>Hush Project</string>
+      <string>Ennous Project</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>
       <string>Owner</string>
       <key>LSItemContentTypes</key>
       <array>
-        <string>com.hushwriter.app.hushproject</string>
+        <string>io.natelaffan.ennouswriter.ennousproject</string>
       </array>
     </dict>
     <dict>
@@ -182,7 +187,7 @@
   <key>UIViewControllerBasedStatusBarAppearance</key>
   <true/>
 
-  <!-- Surface the app in Files.app and let users browse Hush's
+  <!-- Surface the app in Files.app and let users browse Ennous's
        on-device documents through the Files sidebar. -->
   <key>UISupportsDocumentBrowser</key>
   <true/>

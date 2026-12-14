@@ -129,9 +129,9 @@ export function initYouAreHere(state) {
   queueMicrotask(() => healOpenDoc(state));
 
   // Debug handle — inspect the live registry and force a rescan of the
-  // open doc from a console: __hushYouAreHere().
+  // open doc from a console: __ennousYouAreHere().
   if (typeof window !== "undefined") {
-    window.__hushYouAreHere = () => {
+    window.__ennousYouAreHere = () => {
       healOpenDoc(state);
       return {
         registry: state.settings?.youAreHere ?? null,

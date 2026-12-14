@@ -64,16 +64,16 @@ async function broadcast(name, detail) {
 }
 
 // The Cancel in Settings → Zotero reaches a download running here as
-// `hush-zotero-cancel` — a window event when Settings is a modal in this
+// `ennous-zotero-cancel` — a window event when Settings is a modal in this
 // window (iPad), a Tauri event from the settings window otherwise.
 let zoteroAbort = null;
 function onCancel(detail) {
   if ((detail?.kind || "references") === "references") zoteroAbort?.abort();
 }
-window.addEventListener("hush-zotero-cancel", (e) => onCancel(e.detail));
+window.addEventListener("ennous-zotero-cancel", (e) => onCancel(e.detail));
 if (IS_TAURI) {
   import("@tauri-apps/api/event")
-    .then(({ listen }) => listen("hush-zotero-cancel", (e) => onCancel(e.payload)))
+    .then(({ listen }) => listen("ennous-zotero-cancel", (e) => onCancel(e.payload)))
     .catch(() => {});
 }
 
@@ -94,17 +94,17 @@ export async function startZoteroUpdate(state) {
       signal: zoteroAbort.signal,
       onProgress: (msg, progress) => {
         state.emit("background-task-progress", { label: "Zotero", progress });
-        void broadcast("hush-zotero-progress", { msg, progress, kind: "references" });
+        void broadcast("ennous-zotero-progress", { msg, progress, kind: "references" });
       },
     });
     await state.updateSettings(patch);
     state.emit("background-task-done");
-    void broadcast("hush-zotero-done", { kind: "references" });
+    void broadcast("ennous-zotero-done", { kind: "references" });
   } catch (err) {
     const cancelled = isCancelled(err);
     if (!cancelled) console.error("Zotero update failed:", err);
     state.emit("background-task-done");
-    void broadcast("hush-zotero-done", { kind: "references", cancelled, error: cancelled ? null : String(err?.message || err) });
+    void broadcast("ennous-zotero-done", { kind: "references", cancelled, error: cancelled ? null : String(err?.message || err) });
   } finally {
     zoteroAbort = null;
   }

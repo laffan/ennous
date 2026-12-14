@@ -1,4 +1,4 @@
-# Hush
+# Ennous
 
 A distraction-free writing app for macOS and iPad. It is a Markdown editor
 that lives in the menu bar, with notebooks (canvas-based notes), Zotero and
@@ -15,7 +15,7 @@ The builds are not code-signed. On macOS, if the app is blocked on first
 launch, move it to Applications and run:
 
 ```sh
-xattr -cr "/Applications/Hush.app"
+xattr -cr "/Applications/Ennous.app"
 ```
 
 ### Build from source

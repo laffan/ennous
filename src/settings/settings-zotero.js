@@ -10,8 +10,8 @@
  *
  * The palette's "Update Zotero References" runs in the editor window
  * (sidebar/sidebar-progress.js) and reports here through
- * `hush-zotero-progress` / `hush-zotero-done`, tagged with which
- * download it is; its Cancel is sent back as `hush-zotero-cancel`.
+ * `ennous-zotero-progress` / `ennous-zotero-done`, tagged with which
+ * download it is; its Cancel is sent back as `ennous-zotero-cancel`.
  *
  * Once a file is on this device its section offers Update Data (only
  * what changed in the library since — zotero/zotero-download.js) beside
@@ -100,9 +100,9 @@ async function cancel(job) {
   paint(job);
   if (j.controller) { j.controller.abort(); return; }
   // Running in the editor window (the palette's update): ask it.
-  window.dispatchEvent(new CustomEvent("hush-zotero-cancel", { detail: { kind: job } }));
+  window.dispatchEvent(new CustomEvent("ennous-zotero-cancel", { detail: { kind: job } }));
   if (IS_TAURI) {
-    try { await (await import("@tauri-apps/api/event")).emit("hush-zotero-cancel", { kind: job }); } catch (_) {}
+    try { await (await import("@tauri-apps/api/event")).emit("ennous-zotero-cancel", { kind: job }); } catch (_) {}
   }
 }
 
@@ -132,12 +132,12 @@ function onRemoteDone(data) {
 function listenOnce() {
   if (listening) return;
   listening = true;
-  window.addEventListener("hush-zotero-progress", (e) => onRemoteProgress(e.detail));
-  window.addEventListener("hush-zotero-done", (e) => onRemoteDone(e.detail));
+  window.addEventListener("ennous-zotero-progress", (e) => onRemoteProgress(e.detail));
+  window.addEventListener("ennous-zotero-done", (e) => onRemoteDone(e.detail));
   if (IS_TAURI) {
     import("@tauri-apps/api/event").then(({ listen }) => {
-      listen("hush-zotero-progress", (e) => onRemoteProgress(e.payload));
-      listen("hush-zotero-done", (e) => onRemoteDone(e.payload));
+      listen("ennous-zotero-progress", (e) => onRemoteProgress(e.payload));
+      listen("ennous-zotero-done", (e) => onRemoteDone(e.payload));
     }).catch(() => {});
   }
 }

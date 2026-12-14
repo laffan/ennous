@@ -5,7 +5,7 @@
  * - **Folders and projects** — `node.icon`, a tree-node field like
  *   `bgColor`, saved with the tree (`TreeNode.icon` in wire.rs).
  * - **Desks** — `desksMeta[deskId].icon`, written through to the desk's
- *   `.hushdesk` (sync/desk-meta.js) so it travels with the folder like
+ *   `.ennousdesk` (sync/desk-meta.js) so it travels with the folder like
  *   the desk's style. Reached from the palette's "Change Desk Icon" and
  *   from a desk row's menu in the all-desks view.
  */

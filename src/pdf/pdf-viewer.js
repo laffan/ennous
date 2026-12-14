@@ -56,7 +56,7 @@ const ZOOM_LEVELS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
  * @param {string}  [opts.mode]          "main" or "pane" — the main viewer keeps its
  *                                       view per PDF and reopens as it was left
  * @param {string}  [opts.zoteroAttKey]  Zotero attachment key
- * @param {string}  [opts.fileId]        Hush fileId — enables bookmarks and the per-PDF view
+ * @param {string}  [opts.fileId]        Ennous fileId — enables bookmarks and the per-PDF view
  */
 export function createPdfViewer(container, opts = {}) {
   const _fileId = opts.fileId || null;

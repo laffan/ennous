@@ -14,7 +14,7 @@
  *      event as a regular insert transaction.
  *   3. No editable focus → synthesize a Cmd+V keydown on `window`.
  *      The notebook's input handler picks it up when a notebook
- *      canvas is the active hush surface; the keydown's preventDefault
+ *      canvas is the active ennous surface; the keydown's preventDefault
  *      tells us it consumed the event.
  *   4. Otherwise → focus the doc editor's `.cm-content` and execCommand
  *      insertText so the doc receives the text.

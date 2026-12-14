@@ -1,7 +1,7 @@
 //! Home screen widgets plugin (Rust side).
 //!
 //! No JS commands. The app's `publish_widget_snapshot` command calls
-//! [`HushWidgets::publish`], which on iOS hands the snapshot to the Swift
+//! [`EnnousWidgets::publish`], which on iOS hands the snapshot to the Swift
 //! half (write into the App Group container, reload WidgetKit timelines)
 //! and everywhere else does nothing — macOS widgets go through the app's
 //! own `widgets.rs`, since a desktop Tauri build has no Swift plugin
@@ -14,10 +14,10 @@ use tauri::{
 };
 
 #[cfg(target_os = "ios")]
-tauri::ios_plugin_binding!(init_plugin_hush_widgets);
+tauri::ios_plugin_binding!(init_plugin_ennous_widgets);
 
 /// Managed state: the Swift plugin's handle on iOS, nothing elsewhere.
-pub struct HushWidgets<R: Runtime>(#[allow(dead_code)] Option<PluginHandle<R>>);
+pub struct EnnousWidgets<R: Runtime>(#[allow(dead_code)] Option<PluginHandle<R>>);
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,7 +26,7 @@ struct PublishArgs<'a> {
     app_group: &'a str,
 }
 
-impl<R: Runtime> HushWidgets<R> {
+impl<R: Runtime> EnnousWidgets<R> {
     /// Write `json` into the `app_group` container as the widgets'
     /// snapshot and reload their timelines. Returns whether anything was
     /// written (false: unchanged, no container, or not iOS).
@@ -48,16 +48,16 @@ impl<R: Runtime> HushWidgets<R> {
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
-    Builder::new("hush-widgets")
+    Builder::new("ennous-widgets")
         .setup(|app, _api| {
             #[cfg(target_os = "ios")]
             {
-                let handle = _api.register_ios_plugin(init_plugin_hush_widgets)?;
-                app.manage(HushWidgets::<R>(Some(handle)));
+                let handle = _api.register_ios_plugin(init_plugin_ennous_widgets)?;
+                app.manage(EnnousWidgets::<R>(Some(handle)));
             }
             #[cfg(not(target_os = "ios"))]
             {
-                app.manage(HushWidgets::<R>(None));
+                app.manage(EnnousWidgets::<R>(None));
             }
             Ok(())
         })

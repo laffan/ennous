@@ -5,12 +5,12 @@ import WebKit
 
 // Two jobs, both about *which scene* iPadOS hands our content to.
 //
-// 1. Reuse: keeps external URL opens (hushwriter://, Files "Open in…")
+// 1. Reuse: keeps external URL opens (ennouswriter://, Files "Open in…")
 //    from spawning a brand-new iPad window.
 //
-//    Hush opts into multi-window (UIApplicationSupportsMultipleScenes),
+//    Ennous opts into multi-window (UIApplicationSupportsMultipleScenes),
 //    so when another app opens one of our URLs iPadOS is free to create
-//    a fresh scene for it — which is what made "Send to Hush" pop an
+//    a fresh scene for it — which is what made "Send to Ennous" pop an
 //    empty window every time. Marking each scene as able to (and
 //    preferring to) activate for any target content identifier tells the
 //    system an on-screen window can take the event, so it routes there
@@ -21,11 +21,11 @@ import WebKit
 //
 //    The same multi-scene opt-in makes the app eligible for an
 //    external-display session. Plugging a monitor in therefore handed
-//    Hush a second scene whose window booted the full app and restored
+//    Ennous a second scene whose window booted the full app and restored
 //    the last file — the document "took over" the monitor. That session
 //    role is non-interactive by design: the pointer cannot cross into
 //    it, it has no close affordance, and nothing inside the app can
-//    dismiss it, so the only way out was unplugging the cable. Hush has
+//    dismiss it, so the only way out was unplugging the cable. Ennous has
 //    no external-display presentation mode, so the correct answer is to
 //    decline the session and let iPadOS fall back to mirroring.
 //
@@ -121,7 +121,7 @@ class SceneReusePlugin: Plugin {
   /// next window the app opens.
   private func dismissExternalDisplayScene(_ scene: UIScene) {
     let windows = (scene as? UIWindowScene)?.windows ?? []
-    NSLog("Hush: declining external-display scene (role \(scene.session.role.rawValue), \(windows.count) window(s))")
+    NSLog("Ennous: declining external-display scene (role \(scene.session.role.rawValue), \(windows.count) window(s))")
     if let windowScene = scene as? UIWindowScene {
       let placeholder = UIWindow(windowScene: windowScene)
       placeholder.isHidden = true
@@ -135,7 +135,7 @@ class SceneReusePlugin: Plugin {
       scene.session,
       options: nil,
       errorHandler: { error in
-        NSLog("Hush: external-display scene destruction failed: \(error)")
+        NSLog("Ennous: external-display scene destruction failed: \(error)")
         DispatchQueue.main.async {
           for window in windows {
             window.isHidden = false
@@ -157,7 +157,7 @@ class SceneReusePlugin: Plugin {
     let count = externalDisplayPlaceholders.count
     externalDisplayPlaceholders.removeAll { $0.windowScene == nil || $0.windowScene === scene }
     if externalDisplayPlaceholders.count != count {
-      NSLog("Hush: external-display scene disconnected, placeholder released")
+      NSLog("Ennous: external-display scene disconnected, placeholder released")
     }
   }
 }

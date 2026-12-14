@@ -1,10 +1,10 @@
 [package]
-name = "tauri-plugin-hush-widgets"
+name = "tauri-plugin-ennous-widgets"
 version = "0.1.0"
-description = "Hands Hush's home screen widget snapshot to WidgetKit on iOS (App Group container + timeline reload)"
+description = "Hands Ennous's home screen widget snapshot to WidgetKit on iOS (App Group container + timeline reload)"
 edition = "2021"
 rust-version = "1.77"
-links = "tauri-plugin-hush-widgets"
+links = "tauri-plugin-ennous-widgets"
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

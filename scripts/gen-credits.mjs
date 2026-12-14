@@ -12,7 +12,7 @@
  * What goes in, and how it is found:
  *  - Rust crates linked into the Apple builds: `cargo metadata` for the
  *    macOS and iOS targets, following normal dependencies only (build
- *    scripts and proc macros don't ship). Hush's own path crates are
+ *    scripts and proc macros don't ship). Ennous's own path crates are
  *    left out.
  *  - npm packages bundled into the web code: a Vite build that writes
  *    nothing and records every module from node_modules in the output,
@@ -137,7 +137,7 @@ function rustCrates() {
     }
     for (const id of seen) {
       const p = byId.get(id);
-      if (!p?.source) continue; // Hush's own crates and plugins.
+      if (!p?.source) continue; // Ennous's own crates and plugins.
       crates.set(`${p.name}@${p.version}`, p);
     }
   }
@@ -156,7 +156,7 @@ async function npmPackages() {
   const { build } = await import("vite");
   const roots = new Set();
   const collect = {
-    name: "hush-credits-collect",
+    name: "ennous-credits-collect",
     generateBundle() {
       for (const id of this.getModuleIds()) {
         const path = id.replace(/^\0/, "").split("?")[0];
@@ -209,7 +209,7 @@ function assets() {
 
 const byName = (a, b) => a.name.localeCompare(b.name) || String(a.version).localeCompare(String(b.version));
 const data = {
-  format: "hush-credits",
+  format: "ennous-credits",
   version: 1,
   locks: lockHashes(),
   groups: [

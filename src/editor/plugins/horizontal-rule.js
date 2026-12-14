@@ -1,7 +1,7 @@
 /**
  * Horizontal rules — a markdown thematic break (`---`, `***`, `___`) drawn
  * as a 1px line centred on its row, 70% of the width of the column it
- * sits in (styles/editor.css, `.cm-hush-hr`).
+ * sits in (styles/editor.css, `.cm-ennous-hr`).
  *
  * The rule is a line decoration; the dashes stay in the document and only
  * stop painting. A caret or selection on the row drops the decoration so
@@ -17,8 +17,8 @@ import { RangeSetBuilder } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { findFrontmatterRange, FRONTMATTER_SCAN_LIMIT } from "../frontmatter.js";
 
-const SEPARATOR_LINE = "---hush-separator---";
-const ruleLine = Decoration.line({ class: "cm-hush-hr" });
+const SEPARATOR_LINE = "---ennous-separator---";
+const ruleLine = Decoration.line({ class: "cm-ennous-hr" });
 
 /** True when the rule on `line` opens a frontmatter block: the first line
  *  of the document or of a project part, with a closing delimiter below. */

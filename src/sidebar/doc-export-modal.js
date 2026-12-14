@@ -57,7 +57,7 @@ export async function openDocExportModal(state) {
   // skip citation detection when there are no cites.
   let content = state.editor.getContent();
   if (state.currentProjectId) {
-    content = content.replace(/\n---hush-separator---\n/g, "\n\n");
+    content = content.replace(/\n---ennous-separator---\n/g, "\n\n");
   }
   const name = deriveDocName(state, content);
 

@@ -1,6 +1,6 @@
 /**
  * Notebook snapshot loading — extracted from notebook-bridge.js
- * (700-line cap). Reads the backing file (Local Folder `.hushnote` zip
+ * (700-line cap). Reads the backing file (Local Folder `.ennousnote` zip
  * or internal store) and decodes it to the envelope snapshot.
  *
  * Besides the snapshot, reports `loadedShapeCount` for the bridge's
@@ -22,7 +22,7 @@ export async function loadNotebookSnapshot(fileId) {
     const { parseLocalSentinel } = await import("../sync/local-sync.js");
     const local = parseLocalSentinel(fileId);
     if (local) {
-      // Local Sync notebook — read the `.hushnote` zip straight off disk,
+      // Local Sync notebook — read the `.ennousnote` zip straight off disk,
       // unpack it to the JSON envelope, then decode like any notebook.
       const { readFileBytes } = await import("../sync/local-sync.js");
       const bytes = await readFileBytes(local.folderId, local.relPath);

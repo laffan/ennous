@@ -181,7 +181,7 @@ export function currentFileOverviewTarget(s) {
 export function currentBookTarget(s) {
   const tree = s.fileTree || [];
   const fileId = s.currentNotebookFileId || s.currentPdfFileId || s.currentStackFileId || s.currentFileId;
-  const overview = typeof window !== "undefined" ? window.__hushProjectOverviewId : null;
+  const overview = typeof window !== "undefined" ? window.__ennousProjectOverviewId : null;
   let id = s.currentProjectId || overview || null;
   if (!id && fileId) id = nearestAncestorProjectId(tree, findNodeByFileId(tree, fileId)?.id);
   for (let up = id && nearestAncestorProjectId(tree, id); up; up = nearestAncestorProjectId(tree, up)) id = up;

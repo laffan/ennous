@@ -417,7 +417,7 @@ export function createProofThumbnails(state: DrawingState): ProofThumbnailRail {
   // ── width ──
 
   function readSavedWidth(): number {
-    const app = (window as unknown as { __hushState__?: { settings?: { notebookProofRailWidth?: number } } }).__hushState__;
+    const app = (window as unknown as { __ennousState__?: { settings?: { notebookProofRailWidth?: number } } }).__ennousState__;
     return app?.settings?.notebookProofRailWidth ?? RAIL_DEFAULT_WIDTH;
   }
 
@@ -456,7 +456,7 @@ export function createProofThumbnails(state: DrawingState): ProofThumbnailRail {
       resizer.removeEventListener("pointercancel", onUp);
       resizer.classList.remove("is-dragging");
       document.body.classList.remove("notebook-proof-rail-resizing");
-      const app = (window as unknown as { __hushState__?: { updateSettings?: (p: Record<string, unknown>) => void } }).__hushState__;
+      const app = (window as unknown as { __ennousState__?: { updateSettings?: (p: Record<string, unknown>) => void } }).__ennousState__;
       app?.updateSettings?.({ notebookProofRailWidth: width });
     };
     resizer.addEventListener("pointermove", onMove);
@@ -472,8 +472,8 @@ export function createProofThumbnails(state: DrawingState): ProofThumbnailRail {
    *  change event with no payload of its own. */
   function railEnabled(): boolean {
     const app = (window as unknown as {
-      __hushState__?: { settings?: { notebookProofRailVisible?: boolean } };
-    }).__hushState__;
+      __ennousState__?: { settings?: { notebookProofRailVisible?: boolean } };
+    }).__ennousState__;
     return app?.settings?.notebookProofRailVisible !== false;
   }
 

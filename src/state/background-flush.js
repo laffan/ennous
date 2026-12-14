@@ -1,13 +1,13 @@
 /**
  * Write everything unsaved when the app is going away.
  *
- * Every editing surface in Hush persists on a timer — the doc autosave,
+ * Every editing surface in Ennous persists on a timer — the doc autosave,
  * the notebook bridge's 2 s tick, floating panes, stack columns — and
  * each of those timers stops the moment iPadOS backgrounds the app. What
  * happens next is not up to us: iPadOS reclaims the WKWebView content
  * process of a backgrounded app whenever it wants the memory, and a
  * proofread notebook (fifty full-page rasters) is the hungriest thing
- * Hush puts on screen, so it is first in the queue. Returning to the app
+ * Ennous puts on screen, so it is first in the queue. Returning to the app
  * then shows a few seconds of black while the page **reloads from
  * scratch** and restores from disk — and everything since the last
  * timer tick that actually landed is gone. That is the "it rebuilt
@@ -86,7 +86,7 @@ export async function flushEverythingNow(state, reason) {
     } catch (e) { logActivity("panes", "warn", "Background flush: panes", { error: String(e) }); }
 
     // Stack columns are separate files on their own timers, and the
-    // `.hushstack` carries each column's scroll offset and notebook
+    // `.ennousstack` carries each column's scroll offset and notebook
     // camera — so a stack left mid-edit loses both halves without this.
     try {
       if (state.currentStackFileId) {
@@ -98,7 +98,7 @@ export async function flushEverythingNow(state, reason) {
 
     // The Project Overview's Doc is its own writer too, on a 2 s timer.
     try {
-      if (typeof window !== "undefined" && window.__hushProjectOverviewId) {
+      if (typeof window !== "undefined" && window.__ennousProjectOverviewId) {
         const m = await import("../project-overview/project-overview.js");
         await m.flushProjectOverview();
         wrote.push("overview-doc");
@@ -107,7 +107,7 @@ export async function flushEverythingNow(state, reason) {
 
     // Book view's documents save on their own short timer.
     try {
-      if (typeof window !== "undefined" && window.__hushBookViewId) {
+      if (typeof window !== "undefined" && window.__ennousBookViewId) {
         const m = await import("../book/book-view.js");
         await m.flushBookView();
         wrote.push("book");

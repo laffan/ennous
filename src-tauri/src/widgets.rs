@@ -2,13 +2,13 @@
 //!
 //! * `publish_widget_snapshot` takes the JSON snapshot the frontend builds
 //!   (src/widgets/widget-snapshot.js) and hands it to the widget
-//!   extension: on iOS through `tauri-plugin-hush-widgets` (App Group
+//!   extension: on iOS through `tauri-plugin-ennous-widgets` (App Group
 //!   container + WidgetKit reload, in Swift); on macOS, in builds with the
 //!   `macos-widgets` feature, through the small Swift bridge in
 //!   `widget-bridge-macos/`. Everywhere else — and in a macOS build
 //!   without the feature, which has no extension to feed — it is a no-op.
 //! * `claim_widget_link` decides whether one delivery of a widget's
-//!   `hushwriter://widget` link should act. Its memory is this process,
+//!   `ennouswriter://widget` link should act. Its memory is this process,
 //!   which is exactly the lifetime the rule needs (see the fn).
 
 use std::collections::{HashMap, HashSet};
@@ -19,10 +19,10 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Runtime};
 
 /// The App Group the iOS app and its widget extension share. Must match
-/// `HUSH_APP_GROUP` in scripts/ios-add-widgets.mjs, which writes it into
+/// `ENNOUS_APP_GROUP` in scripts/ios-add-widgets.mjs, which writes it into
 /// both targets' entitlements and the extension's Info.plist.
 #[cfg(target_os = "ios")]
-pub const IOS_APP_GROUP: &str = "group.com.hushwriter.app";
+pub const IOS_APP_GROUP: &str = "group.io.natelaffan.ennouswriter";
 
 /// Last snapshot handed over this process, so an unchanged one costs
 /// nothing (several windows publish the same state).
@@ -52,7 +52,7 @@ pub async fn publish_widget_snapshot<R: Runtime>(
 
 #[cfg(target_os = "ios")]
 fn publish_platform<R: Runtime>(app: &AppHandle<R>, snapshot: &str) -> Result<bool, String> {
-    let widgets = app.state::<tauri_plugin_hush_widgets::HushWidgets<R>>();
+    let widgets = app.state::<tauri_plugin_ennous_widgets::EnnousWidgets<R>>();
     widgets.publish(snapshot, IOS_APP_GROUP)
 }
 
@@ -64,7 +64,7 @@ fn publish_platform<R: Runtime>(_app: &AppHandle<R>, snapshot: &str) -> Result<b
 #[cfg(not(any(target_os = "ios", all(target_os = "macos", feature = "macos-widgets"))))]
 fn publish_platform<R: Runtime>(app: &AppHandle<R>, snapshot: &str) -> Result<bool, String> {
     // Registered so the plugin's state exists everywhere; nothing to feed.
-    let _ = (app.try_state::<tauri_plugin_hush_widgets::HushWidgets<R>>(), snapshot);
+    let _ = (app.try_state::<tauri_plugin_ennous_widgets::EnnousWidgets<R>>(), snapshot);
     Ok(false)
 }
 
@@ -78,17 +78,17 @@ mod macos {
     use std::os::raw::c_char;
 
     const APP_GROUP: &str = env!(
-        "HUSH_MACOS_APP_GROUP",
-        "build with HUSH_MACOS_APP_GROUP=<TeamID>.com.hushwriter.app (scripts/macos-build-widgets.sh)"
+        "ENNOUS_MACOS_APP_GROUP",
+        "build with ENNOUS_MACOS_APP_GROUP=<TeamID>.io.natelaffan.ennouswriter (scripts/macos-build-widgets.sh)"
     );
 
     extern "C" {
-        /// widget-bridge-macos/Sources/HushWidgetBridge.swift. Writes the
+        /// widget-bridge-macos/Sources/EnnousWidgetBridge.swift. Writes the
         /// snapshot into the group container (resolved through
         /// FileManager, which is what macOS 15 requires of group
         /// container access) and reloads every timeline. 1 = written,
         /// 0 = unchanged, negative = failed.
-        fn hush_widgets_publish(json: *const c_char, app_group: *const c_char) -> i32;
+        fn ennous_widgets_publish(json: *const c_char, app_group: *const c_char) -> i32;
     }
 
     pub fn publish(snapshot: &str) -> Result<bool, String> {
@@ -96,7 +96,7 @@ mod macos {
         let group = CString::new(APP_GROUP).map_err(|e| e.to_string())?;
         // SAFETY: both pointers are valid NUL-terminated strings for the
         // duration of the call; the Swift side copies what it keeps.
-        let rc = unsafe { hush_widgets_publish(json.as_ptr(), group.as_ptr()) };
+        let rc = unsafe { ennous_widgets_publish(json.as_ptr(), group.as_ptr()) };
         match rc {
             1 => Ok(true),
             0 => Ok(false),
@@ -171,8 +171,8 @@ mod tests {
     #[test]
     fn claims_follow_the_tap_not_the_delivery() {
         reset();
-        let a = "hushwriter://widget?action=new-doc&desk=d1".to_string();
-        let b = "hushwriter://widget?action=new-notebook&desk=d1".to_string();
+        let a = "ennouswriter://widget?action=new-doc&desk=d1".to_string();
+        let b = "ennouswriter://widget?action=new-notebook&desk=d1".to_string();
         // A cold launch caused by the tap acts once…
         assert!(claim_widget_link(a.clone(), true));
         // …its duplicate deliveries don't…

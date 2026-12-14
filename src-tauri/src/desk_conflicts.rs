@@ -1,6 +1,6 @@
 //! Provider conflicted-copy adoption.
 //!
-//! Hush doesn't control the transport a local desk syncs over, so it
+//! Ennous doesn't control the transport a local desk syncs over, so it
 //! handles the transport's one failure mode explicitly: when two devices
 //! write the same file, providers fork a sibling next to it —
 //! `Doc (nate's conflicted copy 2026-07-13).md` (Dropbox),

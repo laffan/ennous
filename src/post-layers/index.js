@@ -125,7 +125,7 @@ function teardown() {
  * but if something glitched mid-mount this finds every artifact still on
  * the page and removes it. Safe to call any time; idempotent. Exposed on
  * window for use from the dev console:
- *     window.__hushPostLayerPanicCleanup()
+ *     window.__ennousPostLayerPanicCleanup()
  */
 export function panicCleanup() {
   _state = null;
@@ -135,8 +135,8 @@ export function panicCleanup() {
 }
 
 if (typeof window !== "undefined") {
-  window.__hushPostLayerPanicCleanup = panicCleanup;
+  window.__ennousPostLayerPanicCleanup = panicCleanup;
   // Historical name, kept so the muscle memory in the dev console (and
   // in older notes) still finds it.
-  window.__hushShaderPanicCleanup = panicCleanup;
+  window.__ennousShaderPanicCleanup = panicCleanup;
 }

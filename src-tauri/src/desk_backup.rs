@@ -2,7 +2,7 @@
 //! user chose.
 //!
 //! Recovery snapshots (desk_recovery.rs) live inside app data and cover
-//! local desks only; a backup is the copy that lives *outside* Hush, for
+//! local desks only; a backup is the copy that lives *outside* Ennous, for
 //! internal and local desks alike: a folder on another drive, a synced
 //! folder, anywhere the user points it. Each desk has its own target
 //! (`{data_dir}/desk-backups.json`, per device — a path on this machine
@@ -131,7 +131,7 @@ pub(crate) fn desk_pdfs(node: &TreeNode, out: &mut Vec<(String, String)>) {
 }
 
 pub(crate) fn read_tree(root: &Path) -> Option<TreeNode> {
-    serde_json::from_str(&fs::read_to_string(root.join(".hush").join("tree.json")).ok()?).ok()
+    serde_json::from_str(&fs::read_to_string(root.join(".ennous").join("tree.json")).ok()?).ok()
 }
 
 fn is_pdf(rel: &str) -> bool {
@@ -167,7 +167,7 @@ impl DeskStore {
     }
 
     /// The folder to offer a desk that has none: the last one chosen,
-    /// else `Documents/Hush Backups`. Sandboxed (Mac App Store) there is
+    /// else `Documents/Ennous Backups`. Sandboxed (Mac App Store) there is
     /// no default but the last choice: `Documents` there is the app's
     /// own container, where backups would be out of the user's sight, so
     /// the field asks for a folder instead (an empty string).
@@ -181,7 +181,7 @@ impl DeskStore {
         dirs::document_dir()
             .or_else(|| dirs::home_dir().map(|h| h.join("Documents")))
             .unwrap_or_else(|| self.data_dir())
-            .join("Hush Backups")
+            .join("Ennous Backups")
             .to_string_lossy()
             .into_owned()
     }
@@ -205,7 +205,7 @@ impl DeskStore {
                 let folder = path.canonicalize()?;
                 let inside = |other: PathBuf| other.canonicalize().map(|o| folder.starts_with(o)).unwrap_or(false);
                 if inside(self.data_dir()) {
-                    return Err("backups can't be kept inside Hush's own data folder".into());
+                    return Err("backups can't be kept inside Ennous's own data folder".into());
                 }
                 if inside(self.desk_dir(desk_id)) {
                     return Err("backups can't be kept inside the desk they back up".into());
@@ -335,7 +335,7 @@ impl DeskStore {
                 .unwrap_or_else(|| serde_json::json!({ "fileId": fid, "title": name }));
             items.insert(fid, entry);
         }
-        serde_json::json!({ "format": "hush-backup-pdfs", "version": 1, "items": items })
+        serde_json::json!({ "format": "ennous-backup-pdfs", "version": 1, "items": items })
     }
 
     fn prune_backups(&self, folder: &Path, desk_id: &str) {
@@ -463,7 +463,7 @@ pub(crate) fn tick(data_dir: &Path, now: u64) {
     for (desk_id, target) in store.backup_targets() {
         // A desk that's gone (archived, or a local folder not mounted) or
         // a backup folder that isn't there (an unplugged drive) waits.
-        if !store.desk_dir(&desk_id).join(".hush").join("tree.json").exists() || !Path::new(&target.path).is_dir() {
+        if !store.desk_dir(&desk_id).join(".ennous").join("tree.json").exists() || !Path::new(&target.path).is_dir() {
             continue;
         }
         if schedule().lock().unwrap().retry_at.get(&desk_id).is_some_and(|t| now < *t) {

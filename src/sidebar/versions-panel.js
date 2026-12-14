@@ -438,7 +438,7 @@ async function restoreSnapshot(snap, state) {
   if (notebook) {
     if (IS_TAURI) {
       try {
-        // Local Folder notebooks live on disk as `.hushnote` zips keyed
+        // Local Folder notebooks live on disk as `.ennousnote` zips keyed
         // by an `ls:` sentinel — write through the same pack path the
         // notebook autosave uses. Internal notebooks take save_file.
         const { parseLocalSentinel } = await import("../sync/local-sync.js");

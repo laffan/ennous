@@ -51,10 +51,10 @@ export function createMultiLineCommentPlugin() {
 // Plugin that handles the "comment after" marker: ---% makes everything
 // after it semi-gray, scoped to the current doc segment in project view.
 // In a project the joined editor buffer concatenates several files
-// separated by `---hush-separator---` lines, so the dim must close at
+// separated by `---ennous-separator---` lines, so the dim must close at
 // the next separator rather than running through to the buffer end.
 export function createCommentAfterPlugin() {
-  const SEPARATOR_LINE = "---hush-separator---";
+  const SEPARATOR_LINE = "---ennous-separator---";
   return ViewPlugin.fromClass(
     class {
       constructor(view) {

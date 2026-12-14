@@ -124,7 +124,7 @@ export function renderDebugTab(settings) {
 
     <div class="settings-section" id="debug-windows">
       <h2>Windows &amp; Displays</h2>
-      <p class="settings-help">Every Hush window the app currently knows about, and the shape of the screen this one is on. On iPad a window can be resized by Split View, moved to another display under Stage Manager, or suspended in the app switcher with nothing running to notice — <strong>Log a snapshot</strong> writes the numbers below into the Activity Log so a "the window went black" or "it crashed when I plugged the monitor in" report has the geometry attached to it.</p>
+      <p class="settings-help">Every Ennous window the app currently knows about, and the shape of the screen this one is on. On iPad a window can be resized by Split View, moved to another display under Stage Manager, or suspended in the app switcher with nothing running to notice — <strong>Log a snapshot</strong> writes the numbers below into the Activity Log so a "the window went black" or "it crashed when I plugged the monitor in" report has the geometry attached to it.</p>
       <div class="debug-info-grid" id="debug-windows-body">
         <p class="settings-help">Reading windows…</p>
       </div>
@@ -251,11 +251,11 @@ async function runSyncTest() {
   }
   try {
     const { emit, listen } = await import("@tauri-apps/api/event");
-    const stop = await listen("hush-sync-test-done", () => {
+    const stop = await listen("ennous-sync-test-done", () => {
       stop();
       finish("Finished — see RESULT at the end of the log. Activity Log → Copy all, on both devices.");
     });
-    await emit("hush-sync-test-start", { newDesk });
+    await emit("ennous-sync-test-start", { newDesk });
   } catch (e) {
     finish(`Couldn't start the sync test: ${e}`);
   }
@@ -325,9 +325,9 @@ function renderStartup(t) {
 /** Plain-text form, for pasting into a bug report. */
 function startupText() {
   const t = _startup;
-  if (!t) return "Hush startup: nothing recorded.";
+  if (!t) return "Ennous startup: nothing recorded.";
   const lines = [
-    "Hush startup trace",
+    "Ennous startup trace",
     `  recorded             ${fmtTime(t.capturedAt)}`,
     `  launch → surface     ${fmtMs(launchTotal(t))}`,
     `  native launch        ${fmtMs(t.processToWebviewMs)}`,
@@ -361,7 +361,7 @@ async function paintStartupTiming() {
     return;
   }
   if (!_startup) {
-    body.innerHTML = `<p class="settings-help">Nothing recorded yet. Relaunch Hush and come back — the next launch will be captured.</p>`;
+    body.innerHTML = `<p class="settings-help">Nothing recorded yet. Relaunch Ennous and come back — the next launch will be captured.</p>`;
     return;
   }
   body.innerHTML = renderStartup(_startup);
@@ -378,11 +378,11 @@ async function onTrackStartupChanged(e) {
   if (!wantsTracking || !IS_TAURI) { void paintStartupTiming(); return; }
   try {
     const { emit, listen } = await import("@tauri-apps/api/event");
-    const stop = await listen("hush-startup-timing-captured", () => {
+    const stop = await listen("ennous-startup-timing-captured", () => {
       stop();
       void paintStartupTiming();
     });
-    await emit("hush-startup-timing-capture");
+    await emit("ennous-startup-timing-capture");
   } catch (_) { /* the settings write still landed; fall back to a repaint */ }
   // Repaint regardless — an editor window that never answers (an older
   // build, a window still booting) should still leave a readable panel.
@@ -392,7 +392,7 @@ async function onTrackStartupChanged(e) {
 async function buildInfoText() {
   const [web, native] = await Promise.all([frontendBuildInfo(), nativeBuildInfo()]);
   return [
-    "Hush build info",
+    "Ennous build info",
     `  app version   ${web?.version || native?.version || "unknown"}`,
     `  built         ${fmtTime(web?.builtAt)}`,
     `  branch        ${web?.branch || "unknown"}`,
@@ -430,7 +430,7 @@ async function paintBuildInfo() {
   ].join("");
 }
 
-/** The registry's view of every live Hush window. Empty outside Tauri,
+/** The registry's view of every live Ennous window. Empty outside Tauri,
  *  and on an error — a diagnostics panel that can't read one section
  *  still has to render the rest. */
 async function windowList() {
@@ -471,7 +471,7 @@ async function paintWindows() {
 async function windowsText() {
   const list = await windowList();
   return [
-    "Hush windows & displays",
+    "Ennous windows & displays",
     ...list.map((w) => `  window ${w.number}   ${w.label}${w.fileType ? ` · ${w.fileType}` : ""}`),
     ...geometryRows().map(([k, v]) => `  ${k.padEnd(20)} ${v}`),
     `  ${"User agent".padEnd(20)} ${navigator.userAgent || "unknown"}`,

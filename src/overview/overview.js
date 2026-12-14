@@ -5,7 +5,7 @@
  * `src/outline/`) shipped and the two became impossible to talk about
  * apart. Same panel, same settings — `overview*` keys carry their old
  * `longview*` spellings as serde aliases so nobody's tuning resets.
- * Ported from obsidian-long-view for Hush.
+ * Ported from obsidian-long-view for Ennous.
  *
  * Renders an overview with headings, condensed text, flags, and callout tinting.
  * Clicking headings/flags navigates the editor. The current heading is highlighted.

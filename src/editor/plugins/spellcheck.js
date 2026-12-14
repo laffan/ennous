@@ -164,7 +164,7 @@ export function createSpellcheckPlugin(stateRef) {
             issue.from,
             issue.to,
             Decoration.mark({
-              class: "hush-spellcheck-error",
+              class: "ennous-spellcheck-error",
               attributes: { "data-spell-word": issue.word || "" },
             }),
           );
@@ -246,16 +246,16 @@ function applySpellReplacement(view, issue, replacement) {
 async function openSpellPopover(view, issue, anchorX, anchorY) {
   closeSpellPopover();
   const el = document.createElement("div");
-  el.className = "hush-spellcheck-popover";
+  el.className = "ennous-spellcheck-popover";
   el.setAttribute("role", "menu");
 
   const header = document.createElement("div");
-  header.className = "hush-spellcheck-popover-header";
+  header.className = "ennous-spellcheck-popover-header";
   header.textContent = issue.word;
   el.appendChild(header);
 
   const loading = document.createElement("div");
-  loading.className = "hush-spellcheck-popover-loading";
+  loading.className = "ennous-spellcheck-popover-loading";
   loading.textContent = "Loading…";
   el.appendChild(loading);
 
@@ -311,16 +311,16 @@ async function openSpellPopover(view, issue, anchorX, anchorY) {
 
   if (!suggestions.length) {
     const empty = document.createElement("div");
-    empty.className = "hush-spellcheck-popover-empty";
+    empty.className = "ennous-spellcheck-popover-empty";
     empty.textContent = "No suggestions";
     el.appendChild(empty);
   } else {
     const list = document.createElement("div");
-    list.className = "hush-spellcheck-popover-list";
+    list.className = "ennous-spellcheck-popover-list";
     for (const sugg of suggestions) {
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "hush-spellcheck-popover-row";
+      row.className = "ennous-spellcheck-popover-row";
       row.textContent = sugg;
       const commit = () => {
         _popoverPressedAt = Date.now();
@@ -374,7 +374,7 @@ async function openSpellPopover(view, issue, anchorX, anchorY) {
 function issueAtEvent(ev, view) {
   let el = ev.target;
   while (el && el !== view.dom) {
-    if (el.classList && el.classList.contains("hush-spellcheck-error")) break;
+    if (el.classList && el.classList.contains("ennous-spellcheck-error")) break;
     el = el.parentNode;
   }
   if (!el || el === view.dom) return null;
@@ -385,7 +385,7 @@ function issueAtEvent(ev, view) {
   return s.issues.find((i) => pos >= i.from && pos <= i.to) || null;
 }
 
-/** Opens the suggestion popover for a press on a `.hush-spellcheck-error`
+/** Opens the suggestion popover for a press on a `.ennous-spellcheck-error`
  *  decoration. Installed via EditorView.domEventHandlers so we don't
  *  fight CodeMirror's own selection logic.
  *

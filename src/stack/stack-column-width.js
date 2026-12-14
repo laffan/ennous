@@ -2,7 +2,7 @@
  * The width a stack column is *drawn* at, which on a phone is not always
  * the width it is stored at.
  *
- * A column's width rides the `.hushstack` file (500–800 px is typical,
+ * A column's width rides the `.ennousstack` file (500–800 px is typical,
  * set on a Mac or iPad), and on an iPhone that is wider than the screen:
  * every column ran off the right edge and the text was cut mid-line. On
  * a phone a column is drawn no wider than the screen less the stack's

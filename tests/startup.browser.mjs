@@ -1,6 +1,6 @@
-// Install playwright-core outside the checkout and set HUSH_PLAYWRIGHT_MODULE
+// Install playwright-core outside the checkout and set ENNOUS_PLAYWRIGHT_MODULE
 // to its index.mjs path. Start npm run dev before running this harness.
-const { chromium } = await import(process.env.HUSH_PLAYWRIGHT_MODULE || 'playwright-core');
+const { chromium } = await import(process.env.ENNOUS_PLAYWRIGHT_MODULE || 'playwright-core');
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({executablePath:'/usr/bin/chromium', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
 const page = await browser.newPage();

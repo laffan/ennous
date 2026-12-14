@@ -40,8 +40,8 @@ function startConnectivityWatch(el) {
 function ensureTooltip() {
   if (tooltipEl) return tooltipEl;
   tooltipEl = document.createElement("div");
-  tooltipEl.className = "hush-image-tooltip hidden";
-  tooltipEl.innerHTML = `<img alt="" /><div class="hush-image-tooltip-name"></div>`;
+  tooltipEl.className = "ennous-image-tooltip hidden";
+  tooltipEl.innerHTML = `<img alt="" /><div class="ennous-image-tooltip-name"></div>`;
   document.body.appendChild(tooltipEl);
   return tooltipEl;
 }
@@ -70,7 +70,7 @@ async function showImageTooltip(source, filename, name, x, y, context) {
   const el = ensureTooltip();
   const token = ++tooltipToken;
   const img = el.querySelector("img");
-  const label = el.querySelector(".hush-image-tooltip-name");
+  const label = el.querySelector(".ennous-image-tooltip-name");
   label.textContent = name || "";
   const dataUrl = await getImageDataUrl(filename, context);
   if (token !== tooltipToken) return; // superseded
@@ -123,22 +123,22 @@ export function attachImageHoverTooltip(el, filename, name, context) {
  *  for Local Sync sibling resolution. */
 export async function openImagePreviewModal(filename, name, context) {
   hideImageTooltip();
-  const existing = document.querySelector(".hush-image-modal-backdrop");
+  const existing = document.querySelector(".ennous-image-modal-backdrop");
   if (existing) existing.remove();
 
   const backdrop = document.createElement("div");
-  backdrop.className = "hush-image-modal-backdrop";
+  backdrop.className = "ennous-image-modal-backdrop";
   const modal = document.createElement("div");
-  modal.className = "hush-image-modal";
+  modal.className = "ennous-image-modal";
   modal.innerHTML = `
-    <button class="hush-image-modal-close" aria-label="Close">\u00d7</button>
-    <div class="hush-image-modal-body"><img alt="" /></div>
-    <div class="hush-image-modal-name"></div>
+    <button class="ennous-image-modal-close" aria-label="Close">\u00d7</button>
+    <div class="ennous-image-modal-body"><img alt="" /></div>
+    <div class="ennous-image-modal-name"></div>
   `;
   backdrop.appendChild(modal);
   document.body.appendChild(backdrop);
 
-  modal.querySelector(".hush-image-modal-name").textContent = name || "";
+  modal.querySelector(".ennous-image-modal-name").textContent = name || "";
   const img = modal.querySelector("img");
   const dataUrl = await getImageDataUrl(filename, context);
   if (dataUrl) img.src = dataUrl;
@@ -148,7 +148,7 @@ export async function openImagePreviewModal(filename, name, context) {
     document.removeEventListener("keydown", onKey);
   };
   const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
-  modal.querySelector(".hush-image-modal-close").addEventListener("click", close);
+  modal.querySelector(".ennous-image-modal-close").addEventListener("click", close);
   backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
   document.addEventListener("keydown", onKey);
 }

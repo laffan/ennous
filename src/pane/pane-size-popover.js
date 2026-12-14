@@ -1,7 +1,7 @@
 /**
  * Per-pane font-size override + popover. Drives the "A" affordance in
  * the pane titlebar; live updates a CSS custom property on the pane
- * root that CodeMirror's hushTheme reads. Pulled out of pane-manager.js
+ * root that CodeMirror's ennousTheme reads. Pulled out of pane-manager.js
  * so the lifecycle file stays focused on create/close/focus.
  */
 import { panes } from "./pane-state.js";
@@ -21,7 +21,7 @@ export function effectivePaneFontSize(pane) {
 }
 
 /** Apply the font-size override to the pane's root element via a CSS
- *  variable. CodeMirror's hushTheme reads `var(--font-size)`, so setting
+ *  variable. CodeMirror's ennousTheme reads `var(--font-size)`, so setting
  *  it on the pane element cascades down without needing a CM
  *  reconfigure. Pass null to clear and inherit the document default. */
 export function applyPaneFontSize(pane) {

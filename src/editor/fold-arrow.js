@@ -25,7 +25,7 @@ import {
 } from "./folding.js";
 
 /** How far the arrow's left edge sits from its anchor: its 16 px width
- *  plus the 4 px gap (`.hush-fold-arrow` translate in folding.css). */
+ *  plus the 4 px gap (`.ennous-fold-arrow` translate in folding.css). */
 const ARROW_REACH = 20;
 /** The least gap kept between the arrow and the scroller's edge. */
 const EDGE_INSET = 2;
@@ -56,7 +56,7 @@ export function createFoldArrowPlugin() {
 
       makeArrow() {
         const el = document.createElement("div");
-        el.className = "hush-fold-arrow";
+        el.className = "ennous-fold-arrow";
         el.innerHTML = ARROW_SVG;
         // Keep the editor from clearing the selection / moving the caret
         // when the arrow is pressed, then act on the click.
@@ -104,7 +104,7 @@ export function createFoldArrowPlugin() {
 
       schedule() {
         this.view.requestMeasure({
-          key: "hushFoldArrow",
+          key: "ennousFoldArrow",
           read: () => this.read(),
           write: (data) => this.write(data),
         });
@@ -189,7 +189,7 @@ export function createFoldArrowPlugin() {
             continue;
           }
           el._foldTarget = spec;
-          el.classList.toggle("hush-fold-arrow-folded", !!spec.folded);
+          el.classList.toggle("ennous-fold-arrow-folded", !!spec.folded);
           el.style.display = "flex";
           el.style.top = spec.top + "px";
           el.style.left = spec.left + "px";

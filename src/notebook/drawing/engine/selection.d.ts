@@ -6,7 +6,7 @@ export function createSelectionEngine(opts: {
   strokeEngine: object;
   isSelectable?: (stroke: any) => boolean;
   onExit?: () => void;
-  /** Hush delta #32 — completed lasso / marquee polygon in engine-local
+  /** Ennous delta #32 — completed lasso / marquee polygon in engine-local
    *  coords. When supplied the engine skips its own stroke-only hit
    *  test and the host resolves the region across every shape type. */
   onLassoRegion?: (poly: number[][], info: { marquee: boolean }) => void;
@@ -16,23 +16,23 @@ export function createSelectionEngine(opts: {
   onDragMove?: (evt: { kind: string; dx: number; dy: number }) => void;
   /** `cancelled` is true when cancelActive() aborted the drag. */
   onDragEnd?: (cancelled?: boolean) => void;
-  /** Hush delta #33 — an in-flight lasso / marquee was abandoned. */
+  /** Ennous delta #33 — an in-flight lasso / marquee was abandoned. */
   onRegionCancel?: () => void;
-  /** Hush delta #35 — a touch grabbed a live selection and released
+  /** Ennous delta #35 — a touch grabbed a live selection and released
    *  without dragging it. */
   onRegionTap?: () => void;
-  /** Hush delta #41 — a touch on empty canvas travelled before its hold
+  /** Ennous delta #41 — a touch on empty canvas travelled before its hold
    *  fired: the host pans. */
   onFingerPan?: (evt: { phase: "start" | "move" | "end"; pointerId: number | null; clientX: number; clientY: number }) => void;
-  /** Hush delta #41 — that touch was held, and now selects. */
+  /** Ennous delta #41 — that touch was held, and now selects. */
   onFingerHold?: (point: { x: number; y: number }) => void;
 }): {
   activate(): void;
   deactivate(): void;
   startLassoAtPointer(pointerId: number, point: { x: number; y: number }): void;
-  /** Hush delta #33 — same handoff for the rectangle marquee. */
+  /** Ennous delta #33 — same handoff for the rectangle marquee. */
   startMarqueeAtPointer(pointerId: number, point: { x: number; y: number }): void;
-  /** Hush delta #35 — adopt a move that began in the stroke engine.
+  /** Ennous delta #35 — adopt a move that began in the stroke engine.
    *  False when there's no bbox to move. */
   startMoveAtPointer(pointerId: number, point: { x: number; y: number }): boolean;
   hasSelection(): boolean;
@@ -43,10 +43,10 @@ export function createSelectionEngine(opts: {
   setBboxClickable(enabled: boolean): void;
   setChromeHidden(hidden: boolean): void;
   setChromeInteractive(enabled: boolean): void;
-  /** Hush delta #34 — bounds (engine-local) of the selected shapes the
+  /** Ennous delta #34 — bounds (engine-local) of the selected shapes the
    *  engine doesn't own, unioned into the bbox. */
   setExternalBounds(bbox: { x: number; y: number; w: number; h: number } | null): void;
-  /** Hush delta #34 — keep the bbox, drop the resize / rotate handles. */
+  /** Ennous delta #34 — keep the bbox, drop the resize / rotate handles. */
   setHandlesHidden(hidden: boolean): void;
   setEventActive(active: boolean): void;
   beginExternalDrag(): void;

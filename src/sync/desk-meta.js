@@ -2,7 +2,7 @@
  * Portable per-desk metadata — style choice, Ratchet mode, last-open
  * file, custom icon (and whether its name shows beside it), desk
  * stickies, the desk's to-dos (todo/todo-store.js) — mirrored into each
- * desk's `.hushdesk` "meta"
+ * desk's `.ennousdesk` "meta"
  * object so the preferences ride along when a desk is handed off to
  * another install or synced through a shared folder.
  *
@@ -11,7 +11,7 @@
  *
  * - **push** — write-through after a desk-scoped mutation (style pick,
  *   last-file record, sticky edit). De-duped per desk against the last
- *   pushed payload so bursts don't rewrite `.hushdesk` needlessly.
+ *   pushed payload so bursts don't rewrite `.ennousdesk` needlessly.
  * - **pull** — disk wins, at boot and after every desk reconcile /
  *   adopt. A lost race between two devices costs a preference, never
  *   content (the design rule for small JSONs in a synced folder).
@@ -22,7 +22,7 @@
  *
  * Pushes and pulls for one desk run one at a time, and a pull never
  * overwrites a local change that hasn't reached disk yet. Before that,
- * a reconcile's pull could read `.hushdesk` while a style pick was
+ * a reconcile's pull could read `.ennousdesk` while a style pick was
  * still on its way there: the pull put the old style back into
  * `desksMeta` and recorded it as synced, so the push that followed
  * found nothing to write — and the desk showed its old style the next
@@ -55,7 +55,7 @@ function deskTodos(state, deskId) {
   return all.filter((t) => t && t.deskId === deskId);
 }
 
-/** The `.hushdesk` meta payload for one desk, from current app state. */
+/** The `.ennousdesk` meta payload for one desk, from current app state. */
 function payloadFor(state, deskId) {
   const meta = state.settings?.desksMeta?.[deskId] || {};
   return {
@@ -81,7 +81,7 @@ function enqueue(deskId, task) {
 }
 
 /** True when this desk's meta in memory differs from what was last
- *  written to (or read from) its `.hushdesk` — a local change on its way
+ *  written to (or read from) its `.ennousdesk` — a local change on its way
  *  to disk. Unknown before the desk's first sync. */
 function hasUnpushedChange(state, deskId) {
   if (!pulledOnce || !lastSynced.has(deskId)) return false;
@@ -104,7 +104,7 @@ async function pushNow(state, deskId) {
   }
 }
 
-/** Write one desk's meta through to its `.hushdesk`. */
+/** Write one desk's meta through to its `.ennousdesk`. */
 export async function pushDeskMeta(state, deskId) {
   if (!IS_TAURI || !deskId || !pulledOnce) return;
   await enqueue(deskId, () => pushNow(state, deskId));
@@ -116,7 +116,7 @@ export async function pushAllDeskMeta(state) {
   for (const deskId of deskIds(state)) await pushDeskMeta(state, deskId);
 }
 
-/** Read one desk's `.hushdesk` meta and fold it into app state (disk
+/** Read one desk's `.ennousdesk` meta and fold it into app state (disk
  *  wins). Emits `desk-meta-pulled` when its stickies changed so the
  *  sticky layer can rebuild that desk's notes. */
 export async function pullDeskMeta(state, deskId) {

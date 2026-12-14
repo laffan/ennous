@@ -145,7 +145,7 @@ function resolveItemName(item) {
     } catch {}
   }
   if (item.name) return item.name;
-  const state = window.__hushState__;
+  const state = window.__ennousState__;
   if (state) {
     const node = findNodeByFileId(state.fileTree, item.fileId)
               || findNode(state.fileTree, item.fileId);

@@ -22,7 +22,7 @@ import { findFrontmatterRange } from "./frontmatter.js";
 import { parseTabMarkerLine } from "./tabs.js";
 import { programmaticChange } from "./base-extensions.js";
 
-const SEPARATOR_LINE = "---hush-separator---";
+const SEPARATOR_LINE = "---ennous-separator---";
 /** Lets the lock's own edit (the line under a lone title) through. */
 const lockEdit = Annotation.define();
 const titleLine = Decoration.line({ class: "zen-title-locked" });

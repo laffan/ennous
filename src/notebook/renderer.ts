@@ -72,7 +72,7 @@ export interface RenderState {
    *  (the notes are singletons bound to the open takeover) and paints
    *  them instead — read-only, matching the pane's reading-half role. */
   desktopStickies?: { text: string; wx: number; wy: number; w: number; h: number }[] | null;
-  /** Active Hush style's background-image config, or null. Drawn over the
+  /** Active Ennous style's background-image config, or null. Drawn over the
    *  solid fill and beneath the grid pattern. */
   backgroundImage?: BackgroundImageConfig | null;
   /** Called when a background image finishes loading so the caller can
@@ -118,7 +118,7 @@ export interface RenderState {
    *  over the canvas by `ui/outline-layer.ts` — so the live pass paints
    *  none (exports, rasters and the pocket still do). */
   outlinesAsDom?: boolean;
-  /** Flag-name → hex colour map mirrored from Hush's `flagColors`
+  /** Flag-name → hex colour map mirrored from Ennous's `flagColors`
    *  setting. Used by the highlight painter so `==MISSING==` etc. take
    *  on the user's configured colour instead of the default yellow. */
   flagColors?: Record<string, string>;
@@ -135,7 +135,7 @@ export interface RenderState {
   reorderDragAreaId?: string | null;
   /** Reorder hover preview: boundary rects + baked clones at swap destinations. */
   reorderPreview?: { ghostA: Bounds; ghostB: Bounds; draggedShapes: Shape[]; targetShapes: Shape[] } | null;
-  /** Hush's iPad Touch-mode flag, mirrored into the render state by
+  /** Ennous's iPad Touch-mode flag, mirrored into the render state by
    *  notes-canvas.ts. The flowchart edge-delete dot is a touch-only
    *  affordance (mouse hover already reveals the same X) so we hide
    *  the dot when the user isn't on a touch device — the X still

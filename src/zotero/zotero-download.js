@@ -84,7 +84,7 @@ export async function updateReferences(userId, apiKey, { onProgress = () => {}, 
   }
   const refs = await downloadZoteroReferences(userId, apiKey, onProgress, { signal });
   const json = JSON.stringify(refs);
-  localStorage.setItem("hush_zotero_refs", json);
+  localStorage.setItem("ennous_zotero_refs", json);
   clearCache();
   return {
     zoteroLastUpdate: new Date().toLocaleString(),

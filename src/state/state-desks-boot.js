@@ -128,7 +128,7 @@ export function absorbMatchingFolder(state, desk) {
  *  switcher header and per-desk lookups don't resolve to nothing.
  *  Backfilled desks get a `desksMeta` stub; the portable meta pull
  *  (sync/desk-meta.js, disk wins) fills in their real style / last
- *  file / stickies from `.hushdesk` right after boot. */
+ *  file / stickies from `.ennousdesk` right after boot. */
 export async function syncDesksRegistryWithTree(state) {
   const tree = state.fileTree || [];
   const treeDesks = tree.filter((n) => n?.type === "desk");
@@ -211,7 +211,7 @@ export function reconcileDesksWithStrayFolders(state) {
  *  migrated — it's a read that came back short, and on iPad it has a
  *  routine cause: a local desk's folder is reached through a
  *  security-scoped bookmark that boot hasn't resolved yet, or its
- *  `.hush/tree.json` is an iCloud placeholder that hasn't downloaded.
+ *  `.ennous/tree.json` is an iCloud placeholder that hasn't downloaded.
  *  `load_forest` skips a desk it can't read, so the forest arrives empty
  *  and the migration below would happily mint a *brand-new* "Personal"
  *  desk beside the real ones — which then compete for the same name at

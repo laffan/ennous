@@ -174,7 +174,7 @@ export function buildPaneDOM(pane, deps) {
     buttons.appendChild(sideBtn);
   }
   // Gutter is no longer toggled from a pane-header button — it's owned by
-  // the .hushproject flow (command palette "Add Gutter" / "Add notebook as
+  // the .ennousproject flow (command palette "Add Gutter" / "Add notebook as
   // gutter"), which pairs the gutter notebook to its doc inside a project.
   // A gutter pane can't be pinned, attached, or dragged — those affordances
   // are hidden via the .floating-pane.gutter CSS rules in floating-pane.css.

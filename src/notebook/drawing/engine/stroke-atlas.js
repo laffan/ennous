@@ -1,11 +1,11 @@
 /* ============================================================
- * HUSH FORK DELTA LOG (vs. temp-drawing-demo reference):
+ * ENNOUS FORK DELTA LOG (vs. temp-drawing-demo reference):
  *   1a. createAtlasCache({ brushUrl }) — optional resolver.
  *       Default preserved (`brushes/${id}.png`).
  *   1b. loadPngBrushes skips the fetch when resolveBrushUrl(id)
  *       returns a falsy value, so brushes with no PNG (e.g. the
  *       highlighter's procedural flat fallback) don't fire a 404.
- *   Hush delta #40: per-mask mip chain; getTintedAtlas picks the level
+ *   Ennous delta #40: per-mask mip chain; getTintedAtlas picks the level
  *       that fits the stamp's device-pixel diameter.
  * ============================================================
  *
@@ -136,7 +136,7 @@ async function loadBrushAtlasPng(url) {
   }
 }
 
-// Hush delta #40: mip levels. A stamp is a 128-px cell drawn into a
+// Ennous delta #40: mip levels. A stamp is a 128-px cell drawn into a
 // few device pixels — the default 3-px pen is 4–6 px at DPR 2 and one
 // or two once the backing's DPR drops for a zoomed-out view — so every
 // drawImage is a 20–150× minification, and what that looks like is up
@@ -188,7 +188,7 @@ function levelFor(entry, diameter) {
 //   mips[0] is the mask itself, mips[k] has cells of cell / 2^k.
 // tintAtlasCache: brushId|color|level → { canvas, bitmap? } (tinted atlas).
 //
-// Hush delta #30: each tinted atlas is asynchronously promoted to an
+// Ennous delta #30: each tinted atlas is asynchronously promoted to an
 // ImageBitmap, and getTintedAtlas hands the bitmap out once it
 // resolves. A canvas used as a drawImage SOURCE is mutable, so WebKit
 // re-converts / re-uploads it per draw — on iPad that made the
@@ -202,7 +202,7 @@ export function createAtlasCache({ onAtlasReady, brushUrl } = {}) {
   const atlasMasks = new Map();
   const tintAtlasCache = new Map();
   const canMakeBitmaps = typeof createImageBitmap === 'function';
-  // Hush delta #1a: optional `brushUrl` resolver lets the caller supply
+  // Ennous delta #1a: optional `brushUrl` resolver lets the caller supply
   // bundler-resolved URLs (Vite ?url imports). Reference default unchanged.
   const resolveBrushUrl = brushUrl || ((id) => `brushes/${id}.png`);
 
@@ -254,7 +254,7 @@ export function createAtlasCache({ onAtlasReady, brushUrl } = {}) {
   async function loadPngBrushes() {
     await Promise.all(BRUSH_DEFS.map(async (def) => {
       const url = resolveBrushUrl(def.id);
-      // Hush delta #1b: a null/empty url signals "no PNG for this brush"
+      // Ennous delta #1b: a null/empty url signals "no PNG for this brush"
       // — the procedural fallback already handled it via ensureAtlasMask,
       // so skip cleanly without firing a network request that would show
       // up as a 404.

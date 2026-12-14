@@ -62,7 +62,7 @@ pub fn set_window_display_title(app: AppHandle, label: String, title: String) ->
 /// Paint the native layers *under* the webview in the active theme's
 /// background colour. iOS only; a no-op everywhere else.
 ///
-/// Hush's window is configured transparent, and on iPadOS the surface
+/// Ennous's window is configured transparent, and on iPadOS the surface
 /// behind a transparent `WKWebView` is a `UIWindow` with no background
 /// colour of its own — which renders black. Any moment the web content
 /// isn't painting the full window shows that black through: while the

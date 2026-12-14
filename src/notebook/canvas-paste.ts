@@ -16,7 +16,7 @@
  * was false in its own way:
  *
  *   - **Cancelling the ⌘V keydown stops WebKit dispatching the paste
- *     event.** Hush cancelled it unconditionally and asked
+ *     event.** Ennous cancelled it unconditionally and asked
  *     `navigator.clipboard.read()` instead — which on iOS is
  *     permission-gated. The read raised a "Paste" dialog and was refused
  *     (`NotAllowedError`) while the event carrying the bytes stayed
@@ -90,7 +90,7 @@ export async function writeClipboardText(text: string): Promise<void> {
   try { await navigator.clipboard.writeText(text); } catch { /* clipboard unavailable */ }
 }
 
-/** A canvas copy: on the Mac and the iPad natively, with Hush's own
+/** A canvas copy: on the Mac and the iPad natively, with Ennous's own
  *  pasteboard type beside the text so Woods Whisper can tell a flowchart
  *  is there (graph-pasteboard.ts); as text everywhere else. */
 export async function writeCanvasClipboard(json: string): Promise<void> {
@@ -156,7 +156,7 @@ let focusBeforeCatcher: HTMLElement | null = null;
 function pasteCatcher(): HTMLElement {
   if (catcher?.isConnected) return catcher;
   const el = document.createElement("div");
-  el.className = "hush-paste-catcher";
+  el.className = "ennous-paste-catcher";
   el.setAttribute("contenteditable", "true");
   el.setAttribute("inputmode", "none");
   el.setAttribute("aria-hidden", "true");
@@ -263,13 +263,13 @@ async function addImageShape(state: DrawingState, file: File, via: string): Prom
  *  nothing at all — any non-empty text is the real payload, or an in-app
  *  copy would outlive every later copy from another app. */
 function envelopeFrom(text: string) {
-  return tryDecode(text) ?? (text ? null : tryDecode((window as unknown as { __hushNotebookClipboard?: string }).__hushNotebookClipboard ?? ""));
+  return tryDecode(text) ?? (text ? null : tryDecode((window as unknown as { __ennousNotebookClipboard?: string }).__ennousNotebookClipboard ?? ""));
 }
 
 /** Cards copied in Woods Whisper, as an envelope. They travel under
  *  its own pasteboard type, which neither route can see — the text
  *  beside them is only their words — so they're asked after natively,
- *  after Hush's own envelope and before the text is taken as text. */
+ *  after Ennous's own envelope and before the text is taken as text. */
 async function woodsWhisperEnvelope(state: DrawingState): Promise<ClipboardEnvelope | null> {
   const json = await readWoodsWhisperGraph();
   if (!json) return null;

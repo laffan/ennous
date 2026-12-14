@@ -46,7 +46,7 @@ export function createDragFeedback(cards, grab, sources) {
     if (!view) { dropLine?.remove(); dropLine = null; return; }
     if (!dropLine) {
       dropLine = document.createElement("div");
-      dropLine.className = "hush-card-drop-line";
+      dropLine.className = "ennous-card-drop-line";
       document.body.appendChild(dropLine);
     }
     const r = view.contentDOM.getBoundingClientRect();

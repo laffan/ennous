@@ -133,8 +133,8 @@ export function screenToWorld(cam, sx, sy) {
 function parseEnvelope(content) {
   let env = null;
   try { env = content && content.trim() ? JSON.parse(content) : null; } catch { throw new Error("That notebook couldn't be read"); }
-  if (Array.isArray(env)) return { format: "hushnote", version: 1, shapes: env };
-  if (!env) return { format: "hushnote", version: 1, shapes: [] };
+  if (Array.isArray(env)) return { format: "ennousnote", version: 1, shapes: env };
+  if (!env) return { format: "ennousnote", version: 1, shapes: [] };
   if (!Array.isArray(env.shapes)) env.shapes = [];
   return env;
 }

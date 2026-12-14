@@ -1,7 +1,7 @@
 /*!
 Markdown → Typst conversion.
 
-Designed for the kind of markdown Hush docs actually contain, not the
+Designed for the kind of markdown Ennous docs actually contain, not the
 full CommonMark surface. The strategy:
 
   - Block-level tags (headings, lists, blockquotes, code blocks) emit
@@ -9,7 +9,7 @@ full CommonMark surface. The strategy:
   - Inline text is escaped so user content can't accidentally turn into
     Typst markup. We then re-emit emphasis/strong/code/links/images as
     Typst markup ourselves.
-  - The two Hush citation shapes —
+  - The two Ennous citation shapes —
         [@citekey]
         [@citekey](zotero://select/library/...)
     — collapse to native Typst cite syntax (`@citekey`) when the caller
@@ -50,12 +50,12 @@ pub fn to_typst(
     opts.insert(Options::ENABLE_TASKLISTS);
     opts.insert(Options::ENABLE_FOOTNOTES);
 
-    // Hush stitches project docs together with `---hush-separator---`
+    // Ennous stitches project docs together with `---ennous-separator---`
     // lines. The sidebar export already strips them, but if any sneak
     // through we drop them here so they don't appear as a literal HR.
     let cleaned: String = markdown
         .lines()
-        .filter(|l| l.trim() != "---hush-separator---")
+        .filter(|l| l.trim() != "---ennous-separator---")
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -305,7 +305,7 @@ impl<'a> Emitter<'a> {
                 // red-markdown path on image end.
                 // Defer the figure to TagEnd::Image so the alt text (which
                 // arrives as Text events between start and end) can be
-                // captured. Hush images carry the caption after a pipe
+                // captured. Ennous images carry the caption after a pipe
                 // (`![alt|caption](url)`); the figure caption shows that
                 // caption, not the alt text.
                 self.image = Some(PendingImage {
@@ -645,9 +645,9 @@ mod tests {
 
     #[test]
     fn ordinary_link_preserved() {
-        let out = to_typst("[hush](https://example.com)", CitationMode::Strip);
+        let out = to_typst("[ennous](https://example.com)", CitationMode::Strip);
         assert!(out.contains("#link("), "got: {}", out);
-        assert!(out.contains("hush"));
+        assert!(out.contains("ennous"));
     }
 
     #[test]

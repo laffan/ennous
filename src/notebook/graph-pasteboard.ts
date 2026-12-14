@@ -1,14 +1,14 @@
 /**
- * Flowcharts across the pasteboard between Hush and Woods Whisper.
+ * Flowcharts across the pasteboard between Ennous and Woods Whisper.
  *
  * Woods Whisper's graph documents are mind maps of cards, and each app
- * already copies its own: Hush a `canvas-clipboard@1` envelope as text,
+ * already copies its own: Ennous a `canvas-clipboard@1` envelope as text,
  * Woods Whisper a JSON list of cards under its own pasteboard type
  * (`com.woodswhisper.graph-nodes`), with the cards' words beside it as
  * text. Neither is translated into the other on the way out; each side
  * recognises the other's on the way in.
  *
- *   - **Into Hush.** WebKit only hands a page plain text, HTML, images
+ *   - **Into Ennous.** WebKit only hands a page plain text, HTML, images
  *     and URIs off the pasteboard, never another app's own type, so the
  *     cards are read natively (`commands/clipboard_graph.rs`). The
  *     native side asks whether the type is there before reading it,
@@ -16,12 +16,12 @@
  *     actual Woods Whisper paste can raise it. A card becomes a text
  *     shape, a parent an arrow, and each shape is centred where its card
  *     was (a card's position is its centre; a shape's is its corner).
- *   - **Out of Hush.** On the Mac and the iPad a copy goes on the
- *     pasteboard under Hush's own type as well as as text
- *     (`com.hushwriter.canvas-clipboard`, the same JSON), so Woods
+ *   - **Out of Ennous.** On the Mac and the iPad a copy goes on the
+ *     pasteboard under Ennous's own type as well as as text
+ *     (`io.natelaffan.ennouswriter.canvas-clipboard`, the same JSON), so Woods
  *     Whisper can grey its Paste by asking after the type rather than by
  *     reading — and each shape's box rides along in the envelope
- *     (`bounds`), since a card is placed by its middle and only Hush can
+ *     (`bounds`), since a card is placed by its middle and only Ennous can
  *     measure where that is.
  *
  * Anywhere without the native side (the browser build, other desktops)
@@ -42,7 +42,7 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
 }
 
 /* ------------------------------------------------------------------ */
-/* Out of Hush                                                          */
+/* Out of Ennous                                                          */
 /* ------------------------------------------------------------------ */
 
 /** The box a text shape's words take up — what a Woods Whisper card is
@@ -60,7 +60,7 @@ export function wordsBounds(shape: TextShape, fontFamily?: string): Bounds {
 }
 
 /** Whether an envelope holds anything Woods Whisper can make a card of
- *  — only then is it worth putting under Hush's own type, or Woods
+ *  — only then is it worth putting under Ennous's own type, or Woods
  *  Whisper would offer to paste a copy of ink it can do nothing with. */
 function carriesText(json: string): boolean {
   try {
@@ -75,7 +75,7 @@ function carriesText(json: string): boolean {
 }
 
 /** Put a copy on the pasteboard natively — the JSON as text, and the
- *  same under Hush's own type. False where there's no native side or
+ *  same under Ennous's own type. False where there's no native side or
  *  nothing in the copy for Woods Whisper, so the caller writes the text
  *  the way it always has. */
 export async function writeCanvasPasteboard(json: string): Promise<boolean> {
@@ -89,7 +89,7 @@ export async function writeCanvasPasteboard(json: string): Promise<boolean> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Into Hush                                                            */
+/* Into Ennous                                                            */
 /* ------------------------------------------------------------------ */
 
 /** Woods Whisper's cards on the pasteboard, as the JSON they travel in —

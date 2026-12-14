@@ -163,16 +163,16 @@ export async function openUrl(url, anchor) {
   const now = Date.now();
   if (url === _lastOpen.url && now - _lastOpen.t < 600) return;
   _lastOpen = { url, t: now };
-  // Internal PDF-bookmark deep links (`hush-pdf://<fileId>/<bookmarkId>`)
+  // Internal PDF-bookmark deep links (`ennous-pdf://<fileId>/<bookmarkId>`)
   // navigate inside the app instead of hitting the OS opener.
-  if (url && url.startsWith("hush-pdf://")) {
+  if (url && url.startsWith("ennous-pdf://")) {
     try {
       const { openPdfBookmarkUrl } = await import("../../pdf/pdf-bookmarks.js");
       openPdfBookmarkUrl(url);
     } catch (e) { console.warn("PDF bookmark link failed:", e); }
     return;
   }
-  // A Project Overview section link (`hush-section://<target>`) opens the
+  // A Project Overview section link (`ennous-section://<target>`) opens the
   // project's Overview, scrolled to that section.
   if (isSectionUrl(url)) {
     try {
@@ -181,9 +181,9 @@ export async function openUrl(url, anchor) {
     } catch (e) { console.warn("Section link failed:", e); }
     return;
   }
-  // Notebook bookmarks (`hush-nb://<notebookFileId>/<bookmarkId>`, and
-  // the older `hush-pin://`) open the notebook at the bookmark.
-  if (url && /^hush-(nb|pin):\/\//.test(url)) {
+  // Notebook bookmarks (`ennous-nb://<notebookFileId>/<bookmarkId>`, and
+  // the older `ennous-pin://`) open the notebook at the bookmark.
+  if (url && /^ennous-(nb|pin):\/\//.test(url)) {
     try {
       const { openNotebookBookmarkUrl } = await import("../../notebook/bookmark-links.js");
       await openNotebookBookmarkUrl(url);
@@ -191,7 +191,7 @@ export async function openUrl(url, anchor) {
     return;
   }
   // Zotero deep links get a tooltip menu at the click point — "Open in
-  // Zotero" vs "Open in Hush" / "Download to Hush" (see zotero-link-menu).
+  // Zotero" vs "Open in Ennous" / "Download to Ennous" (see zotero-link-menu).
   if (url && url.startsWith("zotero://")) {
     try {
       const { openZoteroLinkMenu } = await import("../../links/zotero-link-menu.js");
@@ -257,12 +257,12 @@ if (isIOS()) {
 
 export function hasModifier(e) {
   // `_modifierHeld` tracks a real (hardware) Cmd/Ctrl on iOS. The
-  // touch-mode ⌘ pill instead exposes `window.__hushCmdHeld` (its
+  // touch-mode ⌘ pill instead exposes `window.__ennousCmdHeld` (its
   // synthetic Meta keydown is dispatched on `window`, so a `document`
   // keydown listener never sees it) — honour it the way the notebook
   // canvas does.
   return e.metaKey || e.ctrlKey || _modifierHeld ||
-    (typeof window !== "undefined" && !!window.__hushCmdHeld);
+    (typeof window !== "undefined" && !!window.__ennousCmdHeld);
 }
 
 /**

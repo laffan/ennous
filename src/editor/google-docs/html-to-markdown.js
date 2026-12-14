@@ -65,7 +65,7 @@ export const COMMENT_MARKER_SENTINEL = "\uF8FF";
 // [a]</a></sup>` markers in the body, plus — at the very foot of the
 // document — a back-linked list of the comment threads (`<a
 // href="#cmnt_refN">`) including reply text and reaction lines ("Alex
-// reacted with ⭐ …"). Hush imports comments through the Drive Comments
+// reacted with ⭐ …"). Ennous imports comments through the Drive Comments
 // API instead (see `google-docs/comments-sync.js`), which is cleaner and
 // carries the anchored range, so we drop all of it here — otherwise the
 // pulled markdown carries `[[a]](#cmntN)` junk inline and a wall of
@@ -192,7 +192,7 @@ function blockPara(node, ctx) {
   // Fallback tab marker emitted by `markdownToHtml` when the caller
   // bypasses the Docs API tab split (e.g. "Copy as Google Doc"). The
   // round-trip restores the canonical `---Name---` form.
-  const tabName = node.getAttribute?.("data-hush-tab-marker");
+  const tabName = node.getAttribute?.("data-ennous-tab-marker");
   if (tabName) return `\n\n---${tabName}---\n\n`;
   const inner = renderChildren(node, ctx);
   // Drive's HTML export carries cosmetic empty paragraphs between blocks
@@ -204,7 +204,7 @@ function blockPara(node, ctx) {
   const body = inner.trim();
   // Google Docs represents a block quote as an indented paragraph
   // (Drive's HTML export emits `margin-left:36pt`). Read a once-indented
-  // paragraph back as Hush's `> ` block quote, shedding the quote
+  // paragraph back as Ennous's `> ` block quote, shedding the quote
   // *style*'s own emphasis on the way.
   if (paragraphIndentPt(node) >= QUOTE_INDENT_THRESHOLD_PT) {
     return "\n\n" + quoteLines(body) + "\n\n";
@@ -234,12 +234,12 @@ function paragraphIndentPt(node) {
 // Standard nested-<ul>-inside-<li> markup also passes through here; depths
 // fall back to ancestor-list count when `aria-level` isn't present.
 function blockListGroup(firstList, ctx) {
-  if (firstList.getAttribute("data-hush-consumed") === "true") return "";
+  if (firstList.getAttribute("data-ennous-consumed") === "true") return "";
   const groupRoots = [firstList];
   let next = nextSiblingElement(firstList);
   while (next && (next.tagName === "UL" || next.tagName === "OL")) {
     groupRoots.push(next);
-    next.setAttribute("data-hush-consumed", "true");
+    next.setAttribute("data-ennous-consumed", "true");
     next = nextSiblingElement(next);
   }
   const items = [];

@@ -5,7 +5,7 @@
   bundle and the iOS app (beside Info.ios.plist).
 
   ITSAppUsesNonExemptEncryption = NO answers App Store Connect's export
-  compliance question in the build itself. Hush's only encryption is
+  compliance question in the build itself. Ennous's only encryption is
   HTTPS through the system's own TLS (reqwest → native-tls → Security
   framework; checked with `cargo tree -i native-tls` for both Apple
   targets). Revisit this if a crate brings in its own cipher.

@@ -47,8 +47,13 @@ export async function pickFolder(title) {
 }
 
 /** The sidecars that say *which desk* a folder is. Order matters only in
- *  that `.hushdesk` is the one the identity is read from first. */
-const DESK_SIDECARS = [".hushdesk", ".hush/tree.json", ".hush/index.json"];
+ *  that `.ennousdesk` is the one the identity is read from first. */
+const DESK_SIDECARS = [
+  ".ennousdesk", ".ennous/tree.json", ".ennous/index.json",
+  // A desk last written under the name Hush; Rust renames these to the
+  // Ennous names once they're on the device (legacy.rs).
+  ".hushdesk", ".hush/tree.json", ".hush/index.json",
+];
 
 /** iOS: get a folder's desk sidecars onto the device before anything
  *  asks what desk it is.
@@ -57,7 +62,7 @@ const DESK_SIDECARS = [".hushdesk", ".hush/tree.json", ".hush/index.json"];
  *  gesture safe on a Mac and destructive on an iPad. macOS materialises
  *  a dataless file on `open()`; iOS does not — an evicted file is a
  *  `.<name>.icloud` placeholder and plain `std::fs` (which is the entire
- *  desk store) never triggers a download. So an undelivered `.hushdesk`
+ *  desk store) never triggers a download. So an undelivered `.ennousdesk`
  *  read as "not a desk folder", and the answer to that used to be "then
  *  it's a blank folder — mint a new desk here": two devices, two ids,
  *  one folder, and the identity flip-flopping between them on every
@@ -187,7 +192,7 @@ export async function makeDeskInternal(state, deskId) {
 }
 
 /** Pick a folder and open it **as** a desk — the folder itself becomes
- *  the desk root. A folder that is already a Hush desk is adopted whole
+ *  the desk root. A folder that is already an Ennous desk is adopted whole
  *  (identity, ordering, version history) — including the case that
  *  matters most: the folder your *other* device already keeps a desk in,
  *  which joins that desk rather than starting a rival one beside it. A
@@ -237,7 +242,7 @@ export async function adoptDeskFolder(state, title = "Choose a folder to use as 
   }
   await adoptFolderName(state, deskId, picked.path);
   await ensureSpecials(state, deskId);
-  // The adopted .hushdesk carries the desk's portable meta (style
+  // The adopted .ennousdesk carries the desk's portable meta (style
   // choice, last file, stickies) — fold it in over the null seed. A
   // folder we just initialised has none, so this is a no-op there.
   try {
@@ -480,7 +485,7 @@ export async function reconcileDesk(state, deskId) {
     } catch (_) {}
   }
   // An external change may include the desk's portable meta (style,
-  // last file, stickies riding in .hushdesk) — pull it, disk wins.
+  // last file, stickies riding in .ennousdesk) — pull it, disk wins.
   try {
     const { pullDeskMeta } = await import("./desk-meta.js");
     await pullDeskMeta(state, deskId);
@@ -521,7 +526,7 @@ async function resolveBookmarkedRoots() {
  *  On iOS a folder outside the app container is only reachable through a
  *  security-scoped bookmark; until `resolve_bookmark` has run, plain
  *  `std::fs` calls against that folder fail. `load_forest` skips a desk
- *  whose `.hush/tree.json` it can't read, so a boot that got ahead of
+ *  whose `.ennous/tree.json` it can't read, so a boot that got ahead of
  *  this saw a forest with every local desk missing — and the boot repair
  *  downstream took that at face value: it pruned the desk registry,
  *  folded loose nodes into whichever desk was left, and saved the short
@@ -539,7 +544,7 @@ export async function acquireLocalDeskAccess(state) {
 async function reconcileAllLocalDesks(state) {
   for (const deskId of Object.keys(state.deskRoots || {})) {
     // A registration with no desk in the tree is a folder that is gone
-    // (deleted, or moved outside Hush) — reconciling it can only fail
+    // (deleted, or moved outside Ennous) — reconciling it can only fail
     // with "no tree for desk". iOS still tries: there a failed reconcile
     // is what asks iCloud for the desk's undelivered sidecars.
     if (!isIOSTauri() && !(state.fileTree || []).some((n) => n.type === "desk" && n.id === deskId)) {
@@ -676,7 +681,7 @@ export async function installDeskRootsLifecycle(state) {
   await refreshDeskRoots(state);
   await pullAllDeskMeta(state);
   // Boot reconcile: the watcher below only covers the running session,
-  // so files that landed (or vanished) while Hush was closed would
+  // so files that landed (or vanished) while Ennous was closed would
   // otherwise stay invisible until some unrelated folder event fired.
   // Safe now that removals sit out a grace window — a folder the
   // provider hasn't fully delivered can't shed files on first sight.

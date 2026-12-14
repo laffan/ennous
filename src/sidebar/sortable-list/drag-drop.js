@@ -506,7 +506,7 @@ function finishDrag(pointerEvent) {
   // images destined for an editor or notebook — skip the modifier.
   const forceAllowed = this.config.forceDragOutside?.(draggedItem) === true;
   const cmdHeld = pointerEvent && (pointerEvent.metaKey || pointerEvent.ctrlKey
-    || !!(typeof window !== "undefined" && window.__hushCmdHeld));
+    || !!(typeof window !== "undefined" && window.__ennousCmdHeld));
   const altHeld = pointerEvent && pointerEvent.altKey;
   if (pointerEvent && this.config.onDragOutside && draggedItem &&
       (forceAllowed || cmdHeld || altHeld)) {

@@ -13,9 +13,9 @@
  * "Write Now on This Desk" — the desk step is skipped and the document
  * is made on the desk in front.
  *
- * Full screen on iPad is Hush's own: iPadOS gives an app no way to make
+ * Full screen on iPad is Ennous's own: iPadOS gives an app no way to make
  * its window fill the screen (that is the system's window controls), so
- * the step hides Hush's chrome, as the fullscreen command does there.
+ * the step hides Ennous's chrome, as the fullscreen command does there.
  */
 import { isMidnightActive } from "../midnight/midnight-mode.js";
 import { setMidnightMode } from "../midnight/midnight-controller.js";

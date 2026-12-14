@@ -356,12 +356,12 @@ export function downloadStyleJson(draft) {
   const style = JSON.parse(JSON.stringify(draft));
   delete style.id;
   delete style._migrated;
-  const payload = { format: "hush-style", version: 1, style };
+  const payload = { format: "ennous-style", version: 1, style };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${(draft.name || "style").replace(/[^\w.-]+/g, "-") || "style"}.hush-style.json`;
+  a.download = `${(draft.name || "style").replace(/[^\w.-]+/g, "-") || "style"}.ennous-style.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

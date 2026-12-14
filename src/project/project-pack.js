@@ -1,25 +1,25 @@
 /**
- * Project sync serialization — pack/unpack .hushproject zip files.
+ * Project sync serialization — pack/unpack .ennousproject zip files.
  *
- * .hushproject is a ZIP archive — a superset of a Markdown doc that bundles
+ * .ennousproject is a ZIP archive — a superset of a Markdown doc that bundles
  * every file a project pairs together so the project travels (and exports)
- * as one self-contained envelope, exactly like .hushnote does for notebooks.
+ * as one self-contained envelope, exactly like .ennousnote does for notebooks.
  *
  *   data.json               — the project envelope (metadata + ordered child
  *                             manifest, each child pointing at a path in the zip)
  *   docs/<i>.md             — each child document's Markdown body
- *   notebooks/<i>.hushnote  — each child notebook, itself a nested .hushnote zip
+ *   notebooks/<i>.ennousnote  — each child notebook, itself a nested .ennousnote zip
  *                             (so notebook images ride along untouched)
- *   stacks/<i>.hushstack    — each child stack's JSON envelope
+ *   stacks/<i>.ennousstack    — each child stack's JSON envelope
  *
  * The envelope:
  *   {
- *     format: "hushproject", version: 1,
+ *     format: "ennousproject", version: 1,
  *     name, showNumbers?, flagged?, bgColor?, icon?,
  *     children: [
  *       { type: "document", name, path: "docs/0.md", useAsNote? },
- *       { type: "notebook", name, path: "notebooks/0.hushnote", gutter? },
- *       { type: "stack",    name, path: "stacks/0.hushstack" },
+ *       { type: "notebook", name, path: "notebooks/0.ennousnote", gutter? },
+ *       { type: "stack",    name, path: "stacks/0.ennousstack" },
  *     ]
  *   }
  *
@@ -46,7 +46,7 @@ function stemFor(name, i) {
 }
 
 /**
- * Pack a normalized project descriptor into a .hushproject zip (Uint8Array).
+ * Pack a normalized project descriptor into a .ennousproject zip (Uint8Array).
  *
  * @param {{ name?: string, showNumbers?: boolean, flagged?: boolean,
  *           bgColor?: string, icon?: string,
@@ -70,15 +70,15 @@ export async function packProject(project) {
       if (child.useAsNote) entry.useAsNote = true;
       manifest.push(entry);
     } else if (child.type === "notebook") {
-      const path = `notebooks/${stemFor(name, nbN++)}.hushnote`;
-      // Nest the notebook as its own .hushnote zip so its images ride along.
+      const path = `notebooks/${stemFor(name, nbN++)}.ennousnote`;
+      // Nest the notebook as its own .ennousnote zip so its images ride along.
       const bytes = await packNotebook(child.content || "");
       zip.file(path, bytes);
       const entry = { type: "notebook", name, path };
       if (child.gutter) entry.gutter = true;
       manifest.push(entry);
     } else if (child.type === "stack") {
-      const path = `stacks/${stemFor(name, stN++)}.hushstack`;
+      const path = `stacks/${stemFor(name, stN++)}.ennousstack`;
       zip.file(path, child.content || "");
       manifest.push({ type: "stack", name, path });
     }
@@ -87,7 +87,7 @@ export async function packProject(project) {
   }
 
   const envelope = {
-    format: "hushproject",
+    format: "ennousproject",
     version: 1,
     name: project?.name || "Untitled Project",
     ...(project?.showNumbers ? { showNumbers: true } : {}),
@@ -101,7 +101,7 @@ export async function packProject(project) {
 }
 
 /**
- * Unpack a .hushproject zip into the normalized project descriptor.
+ * Unpack a .ennousproject zip into the normalized project descriptor.
  * Notebook children come back as the internal JSON string the canvas reads
  * (via unpackNotebook), documents/stacks as their stored text.
  *

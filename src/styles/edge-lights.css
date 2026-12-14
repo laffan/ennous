@@ -308,7 +308,7 @@ html.dark-surface .edge-lights.edge-lights-unblended {
 }
 
 /* Round wells, matching the palette swatches above them. */
-.el-custom-row .hush-color-well {
+.el-custom-row .ennous-color-well {
   border-radius: 50%;
 }
 
@@ -331,7 +331,7 @@ html.dark-surface .edge-lights.edge-lights-unblended {
   border-radius: 50%;
 }
 
-.el-custom-row .hush-color-well-hit {
+.el-custom-row .ennous-color-well-hit {
   border-radius: 50%;
 }
 

@@ -54,7 +54,7 @@ function keyOwner() {
   return live.find((v) => v.root.closest("#pdf-container")) || null;
 }
 
-const settings = () => window.__hushState__?.settings || {};
+const settings = () => window.__ennousState__?.settings || {};
 
 /** The view commands, by settings key. */
 const COMMANDS = [

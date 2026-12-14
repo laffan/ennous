@@ -269,7 +269,7 @@ export class DrawingState extends EventTarget {
   get drawingToolbarCollapsed(): boolean { return false; }
 
   /** True while the drawing engine is mid-transform (move / resize /
-   *  rotate) on its own bbox. Hush's group highlight + selection
+   *  rotate) on its own bbox. Ennous's group highlight + selection
    *  toolbar hide for the duration so the engine's chrome is the
    *  only bbox in flight; everything reappears on release at the
    *  committed position. Avoids the awkward "two boxes lagging in
@@ -349,7 +349,7 @@ export class DrawingState extends EventTarget {
    *  does full-window. */
   hostScrollsX = false;
   /** The notebook file this canvas shows, set by whoever mounts it (the
-   *  bridge, a pane). Pins build their `hush-pin://` links from it; null
+   *  bridge, a pane). Pins build their `ennous-pin://` links from it; null
    *  on surfaces with no file of their own (a Desktop). */
   hostFileId: string | null = null;
   /** Height of the host's own chrome overlapping the top of the canvas
@@ -475,27 +475,27 @@ export class DrawingState extends EventTarget {
   gridSpacing = 25;
   gridOpacity = 0.40;
   fontFamily = "Inter";
-  /** When the active Hush style has a `bg` override, this carries that
+  /** When the active Ennous style has a `bg` override, this carries that
    *  hex into the canvas so the notebook paints with the user-chosen
    *  background instead of the resolved theme's stock canvasBackground.
    *  Empty string = no override (use the theme's own background). */
   canvasBackgroundOverride = "";
-  /** Active Hush style's background-image config ({ enabled, src, fit,
+  /** Active Ennous style's background-image config ({ enabled, src, fit,
    *  repeat, blend, opacity }) or null. Drawn beneath the dot/line grid
    *  pattern on the canvas (see renderer.ts / renderer-background.ts). */
   backgroundImage: any = null;
-  /** When the active Hush style has an `fg` override, this carries that
+  /** When the active Ennous style has an `fg` override, this carries that
    *  hex into the canvas so default/auto-coloured text shapes and the
    *  toolbar icons track the style's text colour instead of the resolved
    *  theme's stock foreground. Empty string = no override. Applied in the
    *  `theme` getter so every consumer (renderer, toolbar) sees it. */
   foregroundOverride = "";
-  /** When the active Hush style has a `header` colour override, this
+  /** When the active Ennous style has a `header` colour override, this
    *  carries that hex into the canvas so markdown headings inside text
    *  shapes track the style's header colour instead of the resolved
    *  theme's headingColor. Empty string = no override. */
   headingColorOverride = "";
-  /** When the active Hush style has a `links` colour override, this
+  /** When the active Ennous style has a `links` colour override, this
    *  carries that hex so text-shape links track it. Empty = no override
    *  (the renderer falls back to the foreground / text colour). */
   linkColorOverride = "";
@@ -562,7 +562,7 @@ export class DrawingState extends EventTarget {
    *  restores the last active slot and sub-tool. */
   enterDrawingMode() {
     if (this.tool === "pen") return;
-    // Clearing selection keeps Hush's selection from peeking through
+    // Clearing selection keeps Ennous's selection from peeking through
     // under the drawing overlay while the user is drawing.
     if (this.selectedIds.size > 0) {
       this.selectedIds = new Set();
@@ -1809,12 +1809,12 @@ export class DrawingState extends EventTarget {
       );
 
       // Cmd+click on a link: open in browser/app. Wikilinks (`[[Title]]`)
-      // hand off to the Hush bridge so the referenced note opens inside
+      // hand off to the Ennous bridge so the referenced note opens inside
       // the app instead of via the system URL handler. Cmd+Shift+click on
       // a wikilink opens the target as a floating pane instead. We only
       // intercept when a link is actually under the cursor — otherwise
       // cmd / cmd+shift drag-and-clone paths still run normally.
-      const cmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+      const cmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
       if (hitShape && hitShape.type === "text" && cmdHeld) {
         // Precise hit-test first; if it misses (canvas link geometry drifts
         // on wrapped / blockquote / styled text — e.g. a dragged-in Zotero
@@ -1915,7 +1915,7 @@ export class DrawingState extends EventTarget {
           this._beginShapeDrag();
           this._setupDragAreaResize();
           this._captureReorderOrigins();
-          this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+          this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
         }
       } else if (e.pointerType === "touch" && !e.shiftKey && this.selectedIds.size > 0) {
         // A finger landing on empty canvas with something selected drags
@@ -1935,7 +1935,7 @@ export class DrawingState extends EventTarget {
         // engine preview transform for nothing.
         this._setupDragAreaResize();
         this._captureReorderOrigins();
-        this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+        this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
       } else {
         if (!e.shiftKey) { this.selectedIds = new Set(); this.notify("selectedIds"); }
         this._selectStart = canvasPt;
@@ -1954,7 +1954,7 @@ export class DrawingState extends EventTarget {
     const screenPt: Point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     const canvasPt = screenToCanvas(screenPt, this.camera);
     // ⌘-double-click makes a card where the pointer is (card-shape.ts).
-    if (e.metaKey || e.ctrlKey || (window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld) {
+    if (e.metaKey || e.ctrlKey || (window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld) {
       if (this.isActiveLayerProtected() || this.desktopMode) return;
       addCardShape(this, "", null, canvasPt, { focus: true });
       return;
@@ -2061,7 +2061,7 @@ export class DrawingState extends EventTarget {
         // stay hidden for the whole drag.
         this._dragStartFired = false;
         this._setupDragAreaResize();
-        this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+        this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
         this.notify("shapes");
       }
       return;
@@ -2186,7 +2186,7 @@ export class DrawingState extends EventTarget {
           // the data model — the engine is drawing them at the offset
           // and bakes the total on release. Rewriting every point every
           // frame produced nothing anyone reads (stroke selections draw
-          // no Hush-side chrome) and is the whole cost difference
+          // no Ennous-side chrome) and is the whole cost difference
           // against the engine-driven drag.
           if (previewed && previewed.has(s.id)) return s;
           if (this.selectedIds.has(s.id)) return moveShape(s, dx, dy);
@@ -2199,7 +2199,7 @@ export class DrawingState extends EventTarget {
         // Falls back to the global flag set by the on-screen Cmd button (Touch
         // mode). Re-applied below; if Cmd is released the area contracts back
         // toward its original bounds (but never shrinks below them).
-        this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+        this._dragCmdHeld = e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
         this.applyCmdHeldResize();
         // While dragging shape(s), keep the flowchart drop-target hover
         // up to date so the renderer can outline the prospective parent.
@@ -2548,7 +2548,7 @@ export class DrawingState extends EventTarget {
         }
 
         if (target) {
-          const appendMode = e.metaKey || e.ctrlKey || !!(window as unknown as { __hushCmdHeld?: boolean }).__hushCmdHeld;
+          const appendMode = e.metaKey || e.ctrlKey || !!(window as unknown as { __ennousCmdHeld?: boolean }).__ennousCmdHeld;
           // Append-merge is text→text only. For non-text targets we
           // fall through to the normal flow-connect path so the
           // modifier doesn't silently destroy the dropped shapes.
@@ -2788,7 +2788,7 @@ export class DrawingState extends EventTarget {
   }
 
   /** Fire the drag-start hook and record what the drawing engine took
-   *  over. While the engine previews strokes, Hush's own chrome for them
+   *  over. While the engine previews strokes, Ennous's own chrome for them
    *  is suppressed (`strokeEngineDragging`) — that also parks the
    *  selection bridge, which would otherwise recompute the engine bbox
    *  from every selected point on every frame of the drag. */
@@ -3913,7 +3913,7 @@ export class DrawingState extends EventTarget {
   }
 
   /** Centre of the visible canvas region in viewport (screen) coords.
-   *  The canvas DOM element spans the entire content column, but Hush's
+   *  The canvas DOM element spans the entire content column, but Ennous's
    *  sidebar/panel chrome (`leftInset`) overlays its left edge. Sub the
    *  inset so paste / addTextShapeAtCenter land at the *visible* centre,
    *  not the geometric centre of the canvas element. Falls back to

@@ -230,7 +230,7 @@ async function loadNotebookPane(pane) {
     import("./pane-dock.js").then((m) => m.syncPaneChromeInset(pane)).catch(() => {});
   });
 
-  // Inherit the current Hush editor style (appearance/theme/font/grid) —
+  // Inherit the current Ennous editor style (appearance/theme/font/grid) —
   // if the notebook has a locked style, that takes precedence.
   const lockedStyleId = findLockedStyleForFile(pane.fileId);
   canvas.applySettings(computeNotebookSettings(appState, lockedStyleId));

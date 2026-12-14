@@ -5,7 +5,7 @@
  *   - the card element gets the pane editor factory (importing it there
  *     would close an import cycle through the shared extension list);
  *   - the notebook bundle, which doesn't import app modules, gets what
- *     its card layer needs through `window.__hushCards`;
+ *     its card layer needs through `window.__ennousCards`;
  *   - a CARDS notebook left with no cards but other content is kept in
  *     the Inbox (card-home-rescue.js).
  */
@@ -20,7 +20,7 @@ import { watchEmptiedCardsHomes } from "./card-home-rescue.js";
 
 export function initCards() {
   setCardEditorFactory(createPaneEditor);
-  window.__hushCards = { createCardElement, startCardDrag, watchCanvasCardDrag, insertAtRememberedCursor, canvasReturn, publishNotebookCards };
+  window.__ennousCards = { createCardElement, startCardDrag, watchCanvasCardDrag, insertAtRememberedCursor, canvasReturn, publishNotebookCards };
   // A CARDS notebook losing its last card while it holds more than cards.
   watchEmptiedCardsHomes();
 }

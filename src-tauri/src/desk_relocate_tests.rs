@@ -27,7 +27,7 @@ fn rename_moves_the_folder_and_the_desk_still_resolves() {
     assert_eq!(after, external.path().join("Daily Notes"));
     assert!(!before.exists(), "the old folder name is gone");
     assert!(after.join("Doc.md").exists());
-    assert!(after.join(".hush/tree.json").exists());
+    assert!(after.join(".ennous/tree.json").exists());
 
     // The registration followed, and every read resolves through it.
     assert_eq!(
@@ -95,7 +95,7 @@ fn move_relocates_every_file_and_repoints_the_root() {
     assert_eq!(landed, to);
     assert!(to.join("Doc.md").exists());
     assert!(to.join("Inbox/Scratch.md").exists());
-    assert!(to.join(".hush/index.json").exists());
+    assert!(to.join(".ennous/index.json").exists());
     assert!(!from.exists(), "the emptied source folder is cleared away");
 
     assert_eq!(
@@ -108,17 +108,17 @@ fn move_relocates_every_file_and_repoints_the_root() {
 }
 
 /// The desk's folder IS the desk, so a move takes everything in it —
-/// including files Hush never indexed. That is the same contract
+/// including files Ennous never indexed. That is the same contract
 /// Make Desk Local has, and the alternative (leaving a stray file behind
 /// in a folder the user thinks they emptied) is the worse surprise.
 #[test]
-fn move_takes_the_whole_folder_including_files_hush_never_indexed() {
+fn move_takes_the_whole_folder_including_files_ennous_never_indexed() {
     let dir = tmp();
     let from_parent = tmp();
     let to_parent = tmp();
     let from = from_parent.path().join("Shared");
     let store = seed_local_desk(dir.path(), &from);
-    // A file Hush never indexed, sitting beside the desk.
+    // A file Ennous never indexed, sitting beside the desk.
     fs::write(from.join("receipts.pdf"), "not ours").unwrap();
 
     let to = to_parent.path().join("Desk");

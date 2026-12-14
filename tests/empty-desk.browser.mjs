@@ -1,10 +1,10 @@
 // An empty desk opens on a new Doc: a fresh install at boot, a desk just
 // made, and a desk with only Trash. A desk with files but nothing to land
 // on keeps the "No file selected" pane. Same setup as startup.browser.mjs:
-// npm run dev, then HUSH_PLAYWRIGHT_MODULE=… node tests/empty-desk.browser.mjs
-const { chromium } = await import(process.env.HUSH_PLAYWRIGHT_MODULE || 'playwright-core');
+// npm run dev, then ENNOUS_PLAYWRIGHT_MODULE=… node tests/empty-desk.browser.mjs
+const { chromium } = await import(process.env.ENNOUS_PLAYWRIGHT_MODULE || 'playwright-core');
 import assert from 'node:assert/strict';
-const browser = await chromium.launch({executablePath: process.env.HUSH_CHROMIUM || '/usr/bin/chromium', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
+const browser = await chromium.launch({executablePath: process.env.ENNOUS_CHROMIUM || '/usr/bin/chromium', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
 async function run(scenario) {
   const page = await browser.newPage();
   page.on('pageerror', e => console.log('PAGE ERROR', e.message));

@@ -5,7 +5,7 @@
  * Select any text in it and the project's sections (its documents and
  * placeholders, in reading order — board-model.js#sectionList) drop
  * down from the selection (section-picker.js). Pick one and the words
- * become a link to it: `[the words](hush-section://<target>)` in the
+ * become a link to it: `[the words](ennous-section://<target>)` in the
  * text (editor/plugins/section-link-syntax.js), drawn here as the words
  * alone, subtly underlined — the brackets and the address are hidden
  * and the caret steps over them. A click on a link scrolls the board to

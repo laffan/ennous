@@ -127,11 +127,11 @@ html.dark-surface .inbox-preview-notebook .inbox-thumb-light { display: none; }
 /* Opening a document from its card: the word either side of where the
    caret was glows in the cursor colour for a moment, then fades
    (sidebar/inbox-flash.js). */
-.hush-inbox-flash {
+.ennous-inbox-flash {
   border-radius: 2px;
-  animation: hush-inbox-flash 1.4s ease-out forwards;
+  animation: ennous-inbox-flash 1.4s ease-out forwards;
 }
-@keyframes hush-inbox-flash {
+@keyframes ennous-inbox-flash {
   0%, 25% {
     background: color-mix(in srgb, var(--cursor, #888) 26%, transparent);
     box-shadow: 0 0 10px 2px color-mix(in srgb, var(--cursor, #888) 30%, transparent);

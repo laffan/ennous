@@ -48,7 +48,7 @@ function openCellLink(e) {
   e.preventDefault();
   e.stopPropagation();
   if (link.dataset.wikilink) {
-    window.__hushOpenWikilink?.(link.dataset.wikilink);
+    window.__ennousOpenWikilink?.(link.dataset.wikilink);
     return;
   }
   const r = link.getBoundingClientRect();

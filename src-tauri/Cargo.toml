@@ -1,10 +1,10 @@
 [package]
-name = "hush"
+name = "ennous"
 version = "0.3.0"
 edition = "2021"
 
 [lib]
-name = "hush_lib"
+name = "ennous_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [build-dependencies]
@@ -51,7 +51,7 @@ spellbook = "0.4"
 tauri-plugin-pencil = { path = "tauri-plugin-pencil" }
 tauri-plugin-icloud-folder = { path = "tauri-plugin-icloud-folder" }
 tauri-plugin-scene-reuse = { path = "tauri-plugin-scene-reuse" }
-tauri-plugin-hush-widgets = { path = "tauri-plugin-hush-widgets" }
+tauri-plugin-ennous-widgets = { path = "tauri-plugin-ennous-widgets" }
 
 # Typst-backed PDF export pipeline (docs + projects). The compiler runs
 # in-process so the same code path serves desktop builds and the iOS

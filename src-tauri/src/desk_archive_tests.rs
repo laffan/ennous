@@ -70,7 +70,7 @@ fn archiving_leaves_the_desk_in_place_until_it_is_discarded() {
         .unwrap();
 
     let info = store.archive_desk("keep", "Discard Me").unwrap();
-    assert!(dir.path().join("desks/keep/.hush/tree.json").exists(),
+    assert!(dir.path().join("desks/keep/.ennous/tree.json").exists(),
         "archiving alone must not remove the desk — a failed archive can't cost the user their files");
 
     store.discard_archived_desk("keep").unwrap();
@@ -88,9 +88,9 @@ fn archiving_leaves_the_desk_in_place_until_it_is_discarded() {
 #[test]
 fn archive_handles_are_treated_as_untrusted() {
     assert!(sanitize_handle("../../etc/passwd").is_err());
-    assert!(sanitize_handle("nested/thing.husharchive").is_err());
+    assert!(sanitize_handle("nested/thing.ennousarchive").is_err());
     assert!(sanitize_handle("plain.txt").is_err());
-    assert_eq!(sanitize_handle("desk-1.husharchive").unwrap(), "desk-1.husharchive");
+    assert_eq!(sanitize_handle("desk-1.ennousarchive").unwrap(), "desk-1.ennousarchive");
 }
 
 /// Convert Local Desk to Internal, keeping the folder: the internal desk
@@ -112,7 +112,7 @@ fn a_local_desk_copies_into_a_fresh_internal_desk_and_leaves_its_folder() {
     let new_id = store.copy_desk_to_internal("loc", "Shared Desk").unwrap();
     assert_ne!(new_id, "loc");
     assert!(target.join("Note.md").exists(), "the folder is untouched");
-    assert!(target.join(".hushdesk").exists());
+    assert!(target.join(".ennousdesk").exists());
     assert!(dir.path().join("desks").join(&new_id).is_dir(), "the copy lives in app data");
 
     let forest = store.load_forest().unwrap();

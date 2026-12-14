@@ -12,12 +12,12 @@
  * never opened lists its cards once it has been.
  */
 
-export const CARD_INDEX_EVENT = "hush-card-index-changed";
+export const CARD_INDEX_EVENT = "ennous-card-index-changed";
 /** A notebook's last card just left it, and it holds other things too
  *  (`detail.fileId`) — cards/card-home-rescue.js keeps a CARDS notebook
  *  in that state from going out of sight. */
-export const CARDS_EMPTIED_EVENT = "hush-cards-emptied";
-const STORE_KEY = "hush-nb-card-index";
+export const CARDS_EMPTIED_EVENT = "ennous-cards-emptied";
+const STORE_KEY = "ennous-nb-card-index";
 
 /** { [notebookFileId]: [{ id, title, bgColor? }] } */
 let index = load();

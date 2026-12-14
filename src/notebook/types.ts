@@ -39,7 +39,7 @@ export interface Camera {
  *  the canvas — see bookmarks.ts. Not a shape: it has no bounds, layer
  *  or selection, but Splits and Grabs carry it like content, and it
  *  rides the undo checkpoint. `x` / `y` are world coordinates of the
- *  icon's centre. The id is what `hush-nb://<fileId>/<id>` links name. */
+ *  icon's centre. The id is what `ennous-nb://<fileId>/<id>` links name. */
 export interface NotebookBookmark {
   id: string;
   name: string;

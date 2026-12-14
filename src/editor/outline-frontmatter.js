@@ -55,7 +55,7 @@ function readKey(head, key) {
 }
 
 /** YAML-ish truthiness, unquoted only. A quoted `"true"` is the Text
- *  property type in Hush's properties model, so honouring it here would
+ *  property type in Ennous's properties model, so honouring it here would
  *  make the switch disagree with the UI that shows it. */
 function isTrue(raw) {
   return raw === "true";

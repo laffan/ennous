@@ -24,23 +24,23 @@ fn stamp_build_info() {
         })
         .unwrap_or_else(|| chrono::Utc::now().to_rfc3339());
 
-    let branch = std::env::var("HUSH_GIT_BRANCH")
+    let branch = std::env::var("ENNOUS_GIT_BRANCH")
         .ok()
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| git(&["rev-parse", "--abbrev-ref", "HEAD"]));
     let commit = git(&["rev-parse", "--short", "HEAD"]);
     let dirty = !git(&["status", "--porcelain"]).is_empty();
 
-    println!("cargo:rustc-env=HUSH_BUILD_TIME={}", built_at);
-    println!("cargo:rustc-env=HUSH_GIT_BRANCH={}", branch);
+    println!("cargo:rustc-env=ENNOUS_BUILD_TIME={}", built_at);
+    println!("cargo:rustc-env=ENNOUS_GIT_BRANCH={}", branch);
     println!(
-        "cargo:rustc-env=HUSH_GIT_COMMIT={}{}",
+        "cargo:rustc-env=ENNOUS_GIT_COMMIT={}{}",
         commit,
         if dirty { "-dirty" } else { "" }
     );
     // Re-stamp whenever HEAD moves rather than on every compile.
     println!("cargo:rerun-if-changed=../.git/HEAD");
-    println!("cargo:rerun-if-env-changed=HUSH_GIT_BRANCH");
+    println!("cargo:rerun-if-env-changed=ENNOUS_GIT_BRANCH");
     println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
 }
 
@@ -48,16 +48,16 @@ fn stamp_build_info() {
 /// that writes the widget snapshot into the App Group container and
 /// reloads WidgetKit, and link it in. Host and target are both macOS
 /// for that build; an iOS build with the feature on (it does nothing
-/// there — the iOS half is tauri-plugin-hush-widgets) skips it.
+/// there — the iOS half is tauri-plugin-ennous-widgets) skips it.
 #[cfg(feature = "macos-widgets")]
 fn link_macos_widget_bridge() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         // WidgetKit is macOS 11+; the extension itself targets 14.
         swift_rs::SwiftLinker::new("11.0")
-            .with_package("hush-widget-bridge", "./widget-bridge-macos/")
+            .with_package("ennous-widget-bridge", "./widget-bridge-macos/")
             .link();
     }
-    println!("cargo:rerun-if-env-changed=HUSH_MACOS_APP_GROUP");
+    println!("cargo:rerun-if-env-changed=ENNOUS_MACOS_APP_GROUP");
 }
 
 fn main() {

@@ -1,6 +1,6 @@
 //! iPadOS scene triage — what to do with a `UIScene` the system hands us.
 //!
-//! Hush opts into multiple scenes (`UIApplicationSupportsMultipleScenes`),
+//! Ennous opts into multiple scenes (`UIApplicationSupportsMultipleScenes`),
 //! and Tauri turns every system-requested scene into a
 //! `RunEvent::SceneRequested`. The obvious handler — build a window for
 //! it — is wrong, because not every scene the system offers is a window
@@ -55,7 +55,7 @@ pub enum SceneKind {
     /// iPadOS driving a connected monitor. Refused.
     ExternalDisplay,
     /// CarPlay, or a role introduced after this was written. Refused —
-    /// Hush has no presentation mode for a surface it doesn't know.
+    /// Ennous has no presentation mode for a surface it doesn't know.
     Other,
 }
 

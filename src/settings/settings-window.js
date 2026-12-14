@@ -93,7 +93,7 @@ export async function initSettingsInto(rootEl, saveCallback) {
     const { invoke } = await import("@tauri-apps/api/core");
     settings = await invoke("get_settings");
   } else {
-    const saved = localStorage.getItem("hush_settings");
+    const saved = localStorage.getItem("ennous_settings");
     if (saved) settings = JSON.parse(saved);
   }
 
@@ -610,7 +610,7 @@ async function saveSetting(key, value) {
       await emit("settings-updated", settings);
     }
   } else {
-    localStorage.setItem("hush_settings", JSON.stringify(settings));
+    localStorage.setItem("ennous_settings", JSON.stringify(settings));
     if (onSaveCallback) onSaveCallback(settings);
   }
 }

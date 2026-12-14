@@ -230,7 +230,7 @@ async function mountDocContent(contentEl, item, state, liveData) {
 
     // A column editor never re-reads its file on its own — the same gap
     // floating panes have. The text in a column is a separate file that
-    // syncs independently of the `.hushstack` envelope, so without this
+    // syncs independently of the `.ennousstack` envelope, so without this
     // a stack showed the far device's *layout* over this device's stale
     // text. Policy matches the main editor's external apply: an unsaved
     // column is strictly newer than disk and keeps what it has, and the

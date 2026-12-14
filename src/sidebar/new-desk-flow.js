@@ -6,10 +6,10 @@
  * Creating a desk forks before anything else can be asked, because the
  * two kinds are named differently:
  *
- *   - **Internal** — lives in Hush's app data. Prompt for a name, and
+ *   - **Internal** — lives in Ennous's app data. Prompt for a name, and
  *     optionally an icon.
  *   - **Local** — the folder the user picks (an iCloud Drive or Dropbox
- *     folder, a USB stick, anywhere) *becomes* the desk: Hush writes its
+ *     folder, a USB stick, anywhere) *becomes* the desk: Ennous writes its
  *     sidecar into it and absorbs whatever files are already there. A
  *     local desk takes the *folder's* name, so there's nothing to prompt
  *     for — the picker is the whole flow, and the desk can't be renamed
@@ -152,7 +152,7 @@ export function startNewDeskFlow(state, { onCreated } = {}) {
         {
           id: "internal",
           label: "Internal",
-          detail: "Stored inside Hush. The usual choice — you name it, and can rename it later.",
+          detail: "Stored inside Ennous. The usual choice — you name it, and can rename it later.",
         },
         {
           id: "local",

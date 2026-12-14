@@ -67,7 +67,7 @@ export function tokenizeLinesWithOffsets(text, baseOffset) {
   let cursor = 0;
   for (const raw of lines) {
     const trimmed = raw.trim();
-    if (trimmed.length > 0 && !trimmed.startsWith("#") && parseTabMarkerLine(trimmed) == null && trimmed !== "---hush-separator---") {
+    if (trimmed.length > 0 && !trimmed.startsWith("#") && parseTabMarkerLine(trimmed) == null && trimmed !== "---ennous-separator---") {
       const clean = sanitizeLine(trimmed, { keepComments: true });
       if (clean.length > 0) out.push({ line: clean, offset: baseOffset + cursor });
     }

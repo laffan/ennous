@@ -5,7 +5,7 @@
  */
 import { preserveWindowSettings, sessionSettings } from "./session-state.js";
 
-const KEY = "hush.window-session.v1";
+const KEY = "ennous.window-session.v1";
 
 export function readWindowSession(label, storage) {
   try {

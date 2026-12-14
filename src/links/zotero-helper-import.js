@@ -1,16 +1,16 @@
 /**
- * "Send to Hush" — handles `hushwriter://zotero-import` deep links fired
+ * "Send to Ennous" — handles `ennouswriter://zotero-import` deep links fired
  * by the zotero-helper companion app.
  *
  * The payload names Zotero item/attachment keys plus a target desk (and
  * optional project). Import rides the same pipeline as the link-menu's
- * "Download to Hush": a placeholder registers in the target desk's PDFs
+ * "Download to Ennous": a placeholder registers in the target desk's PDFs
  * folder, the background downloader fetches the binary through this
  * app's own Zotero credentials (`download_zotero_pdf`), and — when a
  * project was named — an alias lands in that project's PDFs folder.
  *
- * URL contract (kept in sync with zotero-helper's src/lib/hush.ts):
- *   hushwriter://zotero-import
+ * URL contract (kept in sync with zotero-helper's src/lib/ennous.ts):
+ *   ennouswriter://zotero-import
  *     ?desk=<desk id or name>          optional — active desk when absent
  *     &project=<project id or name>    optional; "__active__" targets the
  *                                      project open in the main window
@@ -45,7 +45,7 @@ import { isIOSTauri } from "../command-palette-helpers.js";
  *  open window gets the event, getCurrent() replays on webview reload).
  *  Keyed by the sender's per-request nonce; falls back to the full URL
  *  for senders that predate the nonce. */
-const DEDUPE_KEY = "hushwriter-handled-requests";
+const DEDUPE_KEY = "ennouswriter-handled-requests";
 function alreadyHandled(requestKey) {
   if (!requestKey) return false;
   try {
@@ -59,8 +59,8 @@ function alreadyHandled(requestKey) {
   return false;
 }
 
-export function isHushwriterUrl(url) {
-  return typeof url === "string" && url.startsWith("hushwriter://");
+export function isEnnouswriterUrl(url) {
+  return typeof url === "string" && url.startsWith("ennouswriter://");
 }
 
 function parsePayload(rawUrl) {
@@ -139,7 +139,7 @@ async function waitForTree(state, timeoutMs = 6000) {
 
 /** Wait for the *named* desk to appear. A local (folder-backed) desk is
  *  routinely missing from the forest just after a cold launch —
- *  `load_forest` skips a desk whose `.hush/tree.json` isn't readable
+ *  `load_forest` skips a desk whose `.ennous/tree.json` isn't readable
  *  yet, and the desk-roots lifecycle folds it back in seconds later.
  *  Returns the desk node, or null after the timeout. */
 async function waitForNamedDesk(state, deskParam, timeoutMs = 15000) {
@@ -202,12 +202,12 @@ function insertPlaceholderNodes(state, payload, entries) {
 }
 
 /** Entry point — called from main.js's deep-link handler for any
- *  hushwriter:// URL. Returns true when the URL was recognized. */
-export async function handleHushwriterUrl(state, rawUrl) {
+ *  ennouswriter:// URL. Returns true when the URL was recognized. */
+export async function handleEnnouswriterUrl(state, rawUrl) {
   const payload = parsePayload(rawUrl);
   if (!payload) return false;
   if (payload.action !== "zotero-import") {
-    console.warn("Unknown hushwriter:// action:", payload.action);
+    console.warn("Unknown ennouswriter:// action:", payload.action);
     return false;
   }
   if (alreadyHandled(payload.nonce || rawUrl)) return true;
@@ -215,7 +215,7 @@ export async function handleHushwriterUrl(state, rawUrl) {
   // Surface the (tray-hidden) window so the import is visible. `show()`
   // is safe everywhere; `setFocus()` is desktop-only, because tao's iOS
   // implementation activates a scene session from an EMPTY request —
-  // iPadOS reads that as "give me a new scene" and Hush ends up with an
+  // iPadOS reads that as "give me a new scene" and Ennous ends up with an
   // extra window per deep link. Deep links arrive several times over on
   // iPadOS (see README-TECHNICAL "Platform gotchas"), so this is the one
   // call site where that would compound fastest.
@@ -227,15 +227,15 @@ export async function handleHushwriterUrl(state, rawUrl) {
   } catch { /* headless contexts */ }
 
   if (!payload.items.length) {
-    showImportToast("Send to Hush: no importable items in the request", "error");
+    showImportToast("Send to Ennous: no importable items in the request", "error");
     return true;
   }
   if (!state.settings?.zoteroUserId || !state.settings?.zoteroApiKey) {
-    showImportToast("Send to Hush needs Zotero set up in Hush's settings first", "error");
+    showImportToast("Send to Ennous needs Zotero set up in Ennous's settings first", "error");
     return true;
   }
   if (!(await waitForTree(state))) {
-    showImportToast("Send to Hush: app not ready yet — try again", "error");
+    showImportToast("Send to Ennous: app not ready yet — try again", "error");
     return true;
   }
   // A named desk must actually resolve before anything is written. The
@@ -243,10 +243,10 @@ export async function handleHushwriterUrl(state, rawUrl) {
   // cold-launch import (local desk folder not re-mounted yet) or a sender
   // holding a renamed desk's old name filed PDFs into the wrong desk.
   if (payload.desk && !(await waitForNamedDesk(state, payload.desk))) {
-    logActivity("zotero", "error", "Send to Hush: target desk not found — import refused", {
+    logActivity("zotero", "error", "Send to Ennous: target desk not found — import refused", {
       desk: payload.desk, items: payload.items.length,
     });
-    showImportToast(`Send to Hush: desk “${payload.desk}” not found — nothing imported`, "error");
+    showImportToast(`Send to Ennous: desk “${payload.desk}” not found — nothing imported`, "error");
     return true;
   }
 
@@ -260,7 +260,7 @@ export async function handleHushwriterUrl(state, rawUrl) {
     const resolved = insertPlaceholderNodes(state, payload, entries);
     if (!resolved) {
       await rollback();
-      showImportToast(`Send to Hush: desk “${payload.desk}” disappeared — nothing imported`, "error");
+      showImportToast(`Send to Ennous: desk “${payload.desk}” disappeared — nothing imported`, "error");
       return true;
     }
     if (payload.project && !resolved.project) {
@@ -271,15 +271,15 @@ export async function handleHushwriterUrl(state, rawUrl) {
       resolved.desk?.name || "this desk",
       resolved.project ? `→ ${resolved.project.name}` : "",
     ].filter(Boolean).join(" ");
-    logActivity("zotero", "info", "Send to Hush import", {
+    logActivity("zotero", "info", "Send to Ennous import", {
       desk: resolved.desk?.name || null, deskId: resolved.desk?.id || null,
       project: resolved.project?.name || null, items: fileIds.length,
     });
     await state.saveFileTree();
     state.emit("files-changed");
   } catch (e) {
-    console.error("Send to Hush import failed:", e);
-    showImportToast(`Send to Hush failed: ${e?.message || e}`, "error");
+    console.error("Send to Ennous import failed:", e);
+    showImportToast(`Send to Ennous failed: ${e?.message || e}`, "error");
     return true;
   }
 

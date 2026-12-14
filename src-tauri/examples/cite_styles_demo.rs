@@ -2,7 +2,7 @@
 // we know every option actually compiles to a real PDF. Useful both
 // as a smoke test and as a quick visual reference for the dropdown.
 
-use hush_lib::typst_export::{csl, render_pdf, ExportRequest, ZoteroRef};
+use ennous_lib::typst_export::{csl, render_pdf, ExportRequest, ZoteroRef};
 
 fn main() {
     let body = "\

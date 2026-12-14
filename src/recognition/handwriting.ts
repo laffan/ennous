@@ -50,7 +50,7 @@ export async function recognizeHandwriting(canvas: HTMLCanvasElement): Promise<s
 export interface InkPoint {
   x: number;
   y: number;
-  /** Milliseconds. Hush doesn't record pen timing, so callers
+  /** Milliseconds. Ennous doesn't record pen timing, so callers
    *  synthesize a monotonic sequence. */
   t: number;
 }

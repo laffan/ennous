@@ -55,8 +55,8 @@ test('all five surfaces seed identity without loading a body or opening a file',
 });
 
 test('Local Folder sentinels never persist as library notebook/stack ids', () => {
-  const local = { folderId: 'mount', relPath: 'proof.hushnote', kind: 'notebook' };
-  const saved = sessionSettings({ currentNotebookFileId: 'ls:mount:proof.hushnote', currentLocalSync: local });
+  const local = { folderId: 'mount', relPath: 'proof.ennousnote', kind: 'notebook' };
+  const saved = sessionSettings({ currentNotebookFileId: 'ls:mount:proof.ennousnote', currentLocalSync: local });
   assert.equal(saved.lastNotebookId, null);
   assert.equal(saved.lastStackId, null);
   assert.deepEqual(saved.lastLocalSync, local);

@@ -16,8 +16,8 @@ export const bypassSeparatorFilter = Annotation.define();
 // One newline on each side: the marker's own line-break boundaries also
 // double as the join boundaries between docs, so removing either \n
 // touches the separator line and is rejected by the filter below.
-export const SEPARATOR = "\n---hush-separator---\n";
-const SEPARATOR_LINE = "---hush-separator---";
+export const SEPARATOR = "\n---ennous-separator---\n";
+const SEPARATOR_LINE = "---ennous-separator---";
 
 class SeparatorWidget extends WidgetType {
   toDOM() {
@@ -82,7 +82,7 @@ function countSeparatorsInRange(doc, from, to) {
 /**
  * Block any transaction that would change the number of separator lines
  * in the affected range — covers both deleting existing separators and
- * typing/pasting a new `---hush-separator---` line.
+ * typing/pasting a new `---ennous-separator---` line.
  */
 export function createSeparatorFilter(state) {
   return EditorState.transactionFilter.of((tr) => {

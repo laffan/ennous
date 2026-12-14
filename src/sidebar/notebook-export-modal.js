@@ -41,7 +41,7 @@ export async function openNotebookExportModal(state) {
   modal.innerHTML = `
     <div class="nxm-title">Export notebook</div>
 
-    <div class="nxm-section" data-hide-when="format=hushnote">
+    <div class="nxm-section" data-hide-when="format=ennousnote">
       <div class="nxm-label">Scope</div>
       <div class="nxm-seg" data-group="scope">
         <button data-value="visible" class="active">Visible window</button>
@@ -58,14 +58,14 @@ export async function openNotebookExportModal(state) {
     <div class="nxm-section">
       <div class="nxm-label">Format</div>
       <div class="nxm-seg" data-group="format">
-        <button data-value="hushnote">.hushnote</button>
+        <button data-value="ennousnote">.ennousnote</button>
         <button data-value="png" class="active">PNG</button>
         <button data-value="jpg">JPG</button>
         <button data-value="pdf">PDF</button>
       </div>
     </div>
 
-    <div class="nxm-section" data-hide-when="format=hushnote">
+    <div class="nxm-section" data-hide-when="format=ennousnote">
       <div class="nxm-label">Scale</div>
       <div class="nxm-seg" data-group="scale">
         <button data-value="1" class="active">1×</button>
@@ -74,7 +74,7 @@ export async function openNotebookExportModal(state) {
       </div>
     </div>
 
-    <div class="nxm-section" data-hide-when="format=hushnote">
+    <div class="nxm-section" data-hide-when="format=ennousnote">
       <label class="nxm-checkbox-label">
         <input type="checkbox" class="nxm-bg-toggle" checked />
         Include background
@@ -270,7 +270,7 @@ function filterForFormat(format) {
     case "png": return [{ name: "PNG", extensions: ["png"] }];
     case "jpg": return [{ name: "JPEG", extensions: ["jpg", "jpeg"] }];
     case "pdf": return [{ name: "PDF", extensions: ["pdf"] }];
-    case "hushnote": return [{ name: "Hush Notebook", extensions: ["hushnote"] }];
+    case "ennousnote": return [{ name: "Ennous Notebook", extensions: ["ennousnote"] }];
   }
   return [];
 }
@@ -280,7 +280,7 @@ function mimeForFormat(format) {
     case "png": return "image/png";
     case "jpg": return "image/jpeg";
     case "pdf": return "application/pdf";
-    case "hushnote": return "application/json";
+    case "ennousnote": return "application/json";
   }
   return "application/octet-stream";
 }

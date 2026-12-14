@@ -2,13 +2,13 @@
  * Deep-link routing — registers the app's URL handlers and dispatches
  * each incoming URL to the right feature module:
  *
- *   file:// (or bare paths)   externally-opened .hushnote / .hushstack /
- *                             .hushproject / .md files (iPadOS open-with)
- *   hushwriter://             companion-app requests, e.g. zotero-helper's
- *                             "Send to Hush" (links/zotero-helper-import.js),
- *                             its way back to Hush (hushwriter://return,
+ *   file:// (or bare paths)   externally-opened .ennousnote / .ennousstack /
+ *                             .ennousproject / .md files (iPadOS open-with)
+ *   ennouswriter://             companion-app requests, e.g. zotero-helper's
+ *                             "Send to Ennous" (links/zotero-helper-import.js),
+ *                             its way back to Ennous (ennouswriter://return,
  *                             links/zotero-helper-return.js), and home
- *                             screen widget taps (hushwriter://widget,
+ *                             screen widget taps (ennouswriter://widget,
  *                             widgets/widget-links.js)
  *
  * Companion URLs are handled in the main window only, so one request
@@ -21,18 +21,18 @@
 
 import { fetchWindowList, getCurrentWindowLabel } from "../multi-window.js";
 
-const FORWARD_EVENT = "hushwriter-url";
+const FORWARD_EVENT = "ennouswriter-url";
 
 /** `cold` — the URL was waiting when this window booted (see handleUrl);
  *  home screen widget links need to know, the companion imports don't. */
-async function importHushwriter(state, url, cold = false) {
+async function importEnnouswriter(state, url, cold = false) {
   const { isWidgetUrl, handleWidgetUrl } = await import("../widgets/widget-links.js");
   if (isWidgetUrl(url)) {
     await handleWidgetUrl(state, url, cold);
     return;
   }
-  const { handleHushwriterUrl } = await import("./zotero-helper-import.js");
-  await handleHushwriterUrl(state, url);
+  const { handleEnnouswriterUrl } = await import("./zotero-helper-import.js");
+  await handleEnnouswriterUrl(state, url);
 }
 
 /** True when a window labelled "main" is registered right now. */
@@ -58,6 +58,9 @@ async function closeThisWindow() {
  *  i.e. it was already waiting when this window booted, which is how a
  *  window that iPadOS spawned *for* the link receives it. */
 async function handleUrl(state, url, coldConnect = false) {
+  // The scheme was `hushwriter://` before the rename to Ennous; links
+  // saved elsewhere (Zotero notes, older companion builds) still use it.
+  url = String(url).replace(/^hushwriter:\/\//i, "ennouswriter://");
   if (url.startsWith("file://") || url.startsWith("/")) {
     // Cold launches surface through getCurrent(); already-running
     // launches through onOpenUrl.
@@ -71,7 +74,7 @@ async function handleUrl(state, url, coldConnect = false) {
         showImportToast(`Couldn't open ${url.split("/").pop()}: ${e?.message || e}`, "error");
       } catch (_) {}
     }
-  } else if (url.startsWith("hushwriter://")) {
+  } else if (url.startsWith("ennouswriter://")) {
     try {
       // Zotero Helper's way back: every window may hear it; only a
       // hidden main window has anything to do (show itself, on the Mac).
@@ -95,20 +98,20 @@ async function handleUrl(state, url, coldConnect = false) {
         return;
       }
       if ((await getCurrentWindowLabel()) === "main") {
-        await importHushwriter(state, url, coldConnect);
+        await importEnnouswriter(state, url, coldConnect);
         return;
       }
       // Secondary window. Hand the request to main when there is one;
       // otherwise this window is the only one who can do the work.
       if (!(await mainWindowExists())) {
-        await importHushwriter(state, url, coldConnect);
+        await importEnnouswriter(state, url, coldConnect);
         return;
       }
       const { emitTo } = await import("@tauri-apps/api/event");
       await emitTo("main", FORWARD_EVENT, url);
       if (coldConnect) await closeThisWindow();
     } catch (e) {
-      console.warn("hushwriter:// deep link failed:", e);
+      console.warn("ennouswriter:// deep link failed:", e);
     }
   }
 }
@@ -125,9 +128,9 @@ export async function setupDeepLinks(state) {
         const url = event?.payload;
         if (typeof url === "string") {
           try {
-            await importHushwriter(state, url);
+            await importEnnouswriter(state, url);
           } catch (e) {
-            console.warn("Relayed hushwriter:// deep link failed:", e);
+            console.warn("Relayed ennouswriter:// deep link failed:", e);
           }
         }
       });

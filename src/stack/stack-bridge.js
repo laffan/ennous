@@ -119,7 +119,7 @@ export function getStackFileId() {
 }
 
 /** Force everything a mounted stack is holding to disk: each live
- *  column's pending edits first, then the `.hushstack` layout (which
+ *  column's pending edits first, then the `.ennousstack` layout (which
  *  carries per-column scroll and notebook camera). Called when the app
  *  is going away — see `state/background-flush.js`. No-op with no stack
  *  open. */
@@ -140,7 +140,7 @@ function encodeLive(instance) {
   });
 }
 
-/** The part of a `.hushstack` that is the *stack*, as opposed to where
+/** The part of a `.ennousstack` that is the *stack*, as opposed to where
  *  this screen happens to be looking at it.
  *
  *  Scroll offsets, per-item scroll, notebook cameras and PDF zoom all
@@ -159,7 +159,7 @@ function structureOf(raw) {
   });
 }
 
-/** Apply an externally-produced `.hushstack` to the open stack.
+/** Apply an externally-produced `.ennousstack` to the open stack.
  *
  *  The stack file is *structure* — which files are columns, in what
  *  order, at what width — so there is no in-place mirror the way a
@@ -221,7 +221,7 @@ async function _reloadStackContent(jsonContent) {
 
 /** Re-read every mounted column's file and apply it.
  *
- *  The `.hushstack` is only the layout; the text in a column is an
+ *  The `.ennousstack` is only the layout; the text in a column is an
  *  ordinary doc (or notebook) syncing on its own, and a column editor
  *  never re-reads by itself. Without this the stack would show the far
  *  device's columns wrapped around this device's stale text — which
@@ -260,7 +260,7 @@ async function saveStack(force = false) {
   const { parseLocalSentinel } = await import("../sync/local-sync.js");
   const local = parseLocalSentinel(currentFileId);
   if (local) {
-    // Local Sync stack — write the `.hushstack` JSON straight to disk.
+    // Local Sync stack — write the `.ennousstack` JSON straight to disk.
     try {
       const { writeFile } = await import("../sync/local-sync.js");
       // Flag our own write so the desktop fs watcher skips the echo.

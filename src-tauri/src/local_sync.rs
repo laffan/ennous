@@ -26,7 +26,7 @@ use tauri::{AppHandle, Emitter};
 /// so the sidebar shows them with hover preview.
 const SUPPORTED_EXTENSIONS: &[&str] = &[
     "md", "markdown", "txt",
-    "hushnote", "hushstack", "hushproject",
+    "ennousnote", "ennousstack", "ennousproject",
     "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
     "heic", "heif", "avif", "tif", "tiff",
 ];
@@ -203,7 +203,7 @@ pub fn list_dir(folder: &LocalSyncFolder, rel_path: &str) -> Result<Vec<LocalSyn
                 .extension()
                 .map(|e| e.to_string_lossy().to_lowercase())
                 .unwrap_or_default();
-            if !SUPPORTED_EXTENSIONS.contains(&ext_lower.as_str()) {
+            if !SUPPORTED_EXTENSIONS.contains(&crate::legacy::current_ext(&ext_lower).as_str()) {
                 continue;
             }
         }
@@ -262,7 +262,7 @@ pub fn read_file_bytes(folder: &LocalSyncFolder, rel_path: &str) -> Result<Vec<u
 }
 
 /// Overwrite (or create) a binary file at exactly `rel_path` — no
-/// collision suffixing. Used to autosave a notebook `.hushnote` back to
+/// collision suffixing. Used to autosave a notebook `.ennousnote` back to
 /// the same file on every save.
 pub fn write_file_bytes_exact(
     folder: &LocalSyncFolder,
@@ -360,7 +360,7 @@ pub fn rename_entry(
 /// Delete a directory only when nothing meaningful remains inside it —
 /// empty directories and macOS `.DS_Store` junk are the only tolerated
 /// contents (checked recursively). Returns true when the directory was
-/// removed. Used after a folder-move into Hush: the listing filter hides
+/// removed. Used after a folder-move into Ennous: the listing filter hides
 /// unsupported files (PDFs, dotfiles, `.git`, …), so an unconditional
 /// recursive delete could destroy data the import never saw.
 pub fn delete_dir_if_clean(folder: &LocalSyncFolder, rel_path: &str) -> Result<bool, String> {

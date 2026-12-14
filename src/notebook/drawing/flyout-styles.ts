@@ -36,7 +36,7 @@ export function ensureFlyoutSliderStyle(): void {
   if (_injected || typeof document === "undefined") return;
   _injected = true;
   const style = document.createElement("style");
-  style.setAttribute("data-hush-notebook-slider", "");
+  style.setAttribute("data-ennous-notebook-slider", "");
   style.textContent = `
     input[type="range"].notebook-flyout-slider {
       -webkit-appearance: none;
@@ -123,7 +123,7 @@ export function ensureBrushFlyoutStyle(): void {
   if (_brushInjected || typeof document === "undefined") return;
   _brushInjected = true;
   const style = document.createElement("style");
-  style.setAttribute("data-hush-notebook-brush-flyout", "");
+  style.setAttribute("data-ennous-notebook-brush-flyout", "");
   style.textContent = `
     .notebook-brush-flyout {
       font-family: var(--ui-font-family, system-ui, sans-serif);

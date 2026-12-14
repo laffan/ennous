@@ -82,8 +82,8 @@ export async function applyFullscreen(state) {
   // EMPTY `UISceneSessionActivationRequest`, and an empty request is how
   // you ask iPadOS for a brand-new scene. Tauri hands that scene back as
   // a `SceneRequested` event, so one fullscreen toggle would mint a whole
-  // extra window (and a second Hush entry in the Dock). The class toggle
-  // above is the entire iPad story: it hides Hush's own chrome.
+  // extra window (and a second Ennous entry in the Dock). The class toggle
+  // above is the entire iPad story: it hides Ennous's own chrome.
   if (IS_TAURI && !isIOSLike()) {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -385,7 +385,7 @@ export function updateColumnResizers(state) {
       el.style.pointerEvents = "none";
       const under = document.elementFromPoint(e.clientX, e.clientY);
       el.style.pointerEvents = "";
-      handedOn = !!under?.closest(".hush-card");
+      handedOn = !!under?.closest(".ennous-card");
       if (!handedOn) return;
       e.preventDefault();
       e.stopImmediatePropagation();

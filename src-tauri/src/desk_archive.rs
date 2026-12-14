@@ -1,9 +1,9 @@
 //! Desk archives — a desk folded into one file and kept.
 //!
 //! Archiving replaces deleting. A desk is a folder (internal, or one the
-//! user picked); archiving zips that folder whole — content, `.hushdesk`
-//! identity, `.hush/` index, tree and version history — into
-//! `{data_dir}/desk-archives/<name>-<epoch>.husharchive`, then takes the
+//! user picked); archiving zips that folder whole — content, `.ennousdesk`
+//! identity, `.ennous/` index, tree and version history — into
+//! `{data_dir}/desk-archives/<name>-<epoch>.ennousarchive`, then takes the
 //! desk out of the app. A local desk's own folder is never touched: the
 //! archive is a copy and the root is simply unregistered.
 //!
@@ -28,7 +28,7 @@ use zip::write::SimpleFileOptions;
 
 type BoxError = Box<dyn std::error::Error>;
 
-pub const ARCHIVE_EXT: &str = "husharchive";
+pub const ARCHIVE_EXT: &str = "ennousarchive";
 
 #[derive(serde::Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -68,8 +68,8 @@ pub(crate) fn slug(name: &str) -> String {
 }
 
 /// Every file under `dir`, as (relative path, absolute path). Unlike the
-/// desk reconciler's walk this deliberately keeps dotfiles: `.hushdesk`
-/// and `.hush/` *are* the desk's identity and history, and an archive
+/// desk reconciler's walk this deliberately keeps dotfiles: `.ennousdesk`
+/// and `.ennous/` *are* the desk's identity and history, and an archive
 /// without them would restore as a folder of loose files.
 pub(crate) fn walk_all(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     let Ok(rd) = fs::read_dir(dir) else { return };
@@ -230,6 +230,8 @@ impl DeskStore {
             fs::write(&out, &buf)?;
         }
 
+        // An archive made under Hush unpacks with `.hush` sidecars.
+        crate::legacy::migrate_desk_folder(&dst);
         reidentify_desk(&dst, &new_id)?;
         self.append_to_order(&new_id)?;
         Ok(new_id)
@@ -287,7 +289,7 @@ pub(crate) fn build_desk_zip_with(
         zip.start_file("archive.json", opts)?;
         zip.write_all(
             serde_json::to_string_pretty(&serde_json::json!({
-                "format": "hush-desk-archive",
+                "format": "ennous-desk-archive",
                 "version": 1,
                 "name": desk_name,
                 "deskId": desk_id,
@@ -308,15 +310,15 @@ pub(crate) fn build_desk_zip_with(
 }
 
 /// Give a just-unpacked desk folder a fresh identity: new desk id on the
-/// `.hushdesk` and tree root, new `<kind>:<deskId>` special ids, and a
+/// `.ennousdesk` and tree root, new `<kind>:<deskId>` special ids, and a
 /// new fileId for every file (index, tree nodes, version-history folders
 /// and the hash sidecar all move together). Without the fileId
 /// remint, restoring an archive twice — or restoring one beside the desk
 /// it was made from — would put the same id in two desks, which is the
 /// exact state `desk_dedupe` exists to prevent.
 fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
-    let hush = root.join(".hush");
-    let index_path = hush.join("index.json");
+    let ennous = root.join(".ennous");
+    let index_path = ennous.join("index.json");
     let old_index: HashMap<String, String> = fs::read_to_string(&index_path)
         .ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
@@ -339,7 +341,7 @@ fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
 
     // Version history is stored per fileId; move each folder with its id
     // so a restored desk keeps its history.
-    let versions = hush.join("versions");
+    let versions = ennous.join("versions");
     for (old, fresh) in &remap {
         let from = versions.join(old);
         if from.is_dir() {
@@ -347,7 +349,7 @@ fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
         }
     }
 
-    if let Some(tree) = fs::read_to_string(hush.join("tree.json"))
+    if let Some(tree) = fs::read_to_string(ennous.join("tree.json"))
         .ok()
         .and_then(|s| serde_json::from_str::<TreeNode>(&s).ok())
     {
@@ -355,32 +357,32 @@ fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
         let old_desk_id = tree.id.clone();
         tree.id = new_id.to_string();
         rewrite_node(&mut tree, &old_desk_id, new_id, &remap);
-        write_atomic_str(&hush.join("tree.json"), &serde_json::to_string_pretty(&tree)?)?;
+        write_atomic_str(&ennous.join("tree.json"), &serde_json::to_string_pretty(&tree)?)?;
     }
 
     write_atomic_str(
         &index_path,
         &serde_json::to_string_pretty(&serde_json::json!({
-            "format": "hush-index", "version": 1, "files": new_index,
+            "format": "ennous-index", "version": 1, "files": new_index,
         }))?,
     )?;
 
     // Sidecars keyed by fileId ride along too.
     for sidecar in ["hashes.json"] {
-        let path = hush.join(sidecar);
+        let path = ennous.join(sidecar);
         let Ok(raw) = fs::read_to_string(&path) else { continue };
         let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&raw) else { continue };
         remap_json_keys(&mut value, &remap);
         let _ = write_atomic_str(&path, &serde_json::to_string_pretty(&value)?);
     }
 
-    // `.hushdesk` carries the desk's identity + portable meta.
-    let meta_path = root.join(".hushdesk");
+    // `.ennousdesk` carries the desk's identity + portable meta.
+    let meta_path = root.join(".ennousdesk");
     let mut meta: serde_json::Value = fs::read_to_string(&meta_path)
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_else(|| serde_json::json!({}));
-    meta["format"] = "hush-desk".into();
+    meta["format"] = "ennous-desk".into();
     meta["version"] = 1.into();
     meta["id"] = new_id.into();
     // The last-open file pointer is a fileId, so it needs remapping like
@@ -433,7 +435,7 @@ pub fn sanitize_handle(file: &str) -> Result<String, BoxError> {
         .file_name()
         .and_then(|s| s.to_str())
         .ok_or("not an archive filename")?;
-    if name != file || !name.ends_with(&format!(".{}", ARCHIVE_EXT)) {
+    if name != file || !crate::legacy::is_archive_name(name) {
         return Err(format!("not an archive filename: {}", file).into());
     }
     Ok(name.to_string())
@@ -447,7 +449,7 @@ pub fn list_archives(&self) -> Vec<ArchiveInfo> {
     let Ok(rd) = fs::read_dir(&dir) else { return out };
     for entry in rd.flatten() {
         let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some(ARCHIVE_EXT) {
+        if !path.extension().and_then(|e| e.to_str()).is_some_and(crate::legacy::is_archive_ext) {
             continue;
         }
         let file = entry.file_name().to_string_lossy().into_owned();

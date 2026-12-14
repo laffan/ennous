@@ -300,19 +300,19 @@ body.file-in-trash #notebook-container .notes-canvas + * {
 #editor-container.cursor-pulse .cm-focused .cm-cursorLayer,
 .zen-focus-overlay.cursor-pulse .cm-focused .cm-cursorLayer,
 .selection-focus-overlay.cursor-pulse .cm-focused .cm-cursorLayer {
-  animation: hush-cursor-pulse 2.4s ease-in-out infinite !important;
+  animation: ennous-cursor-pulse 2.4s ease-in-out infinite !important;
 }
 .cursor-mode-surface.cursor-pulse .cm-focused .cm-cursorLayer[style*="cm-blink2"],
 #editor-container.cursor-pulse .cm-focused .cm-cursorLayer[style*="cm-blink2"],
 .zen-focus-overlay.cursor-pulse .cm-focused .cm-cursorLayer[style*="cm-blink2"],
 .selection-focus-overlay.cursor-pulse .cm-focused .cm-cursorLayer[style*="cm-blink2"] {
-  animation-name: hush-cursor-pulse-2 !important;
+  animation-name: ennous-cursor-pulse-2 !important;
 }
-@keyframes hush-cursor-pulse {
+@keyframes ennous-cursor-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.2; }
 }
-@keyframes hush-cursor-pulse-2 {
+@keyframes ennous-cursor-pulse-2 {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.2; }
 }
@@ -342,7 +342,7 @@ body.file-in-trash #notebook-container .notes-canvas + * {
 
 
 /* ===== Line Indicator (per-style "highlight current line" affordance) =====
-   The editor's createLineIndicatorPlugin appends a `.hush-line-ind`
+   The editor's createLineIndicatorPlugin appends a `.ennous-line-ind`
    overlay inside `view.scrollDOM`; its top + height track the cursor's
    actual visual line (via `view.coordsAtPos`), so wrapped lines pick
    the right band rather than centring inside a paragraph. The
@@ -357,18 +357,18 @@ body.file-in-trash #notebook-container .notes-canvas + * {
    grey is itself translucent, so the highlight's wash mixes at a higher
    ratio (`--line-ind-wash`) to land at a comparable weight instead of
    fading to nothing. */
-.hush-line-ind,
+.ennous-line-ind,
 .preview-active-line {
   --line-ind-paint: var(--line-indicator-color, var(--cursor));
   --line-ind-wash: 10%;
 }
-.hush-line-ind.hush-line-ind-muted {
+.ennous-line-ind.ennous-line-ind-muted {
   --line-ind-paint: var(--panel-border, rgba(128, 128, 128, 0.35));
   --line-ind-wash: 28%;
 }
 /* The wash is a band up from the line's foot, `--line-ind-highlight-h`
    of it (100% — the default — is the whole line, as it always was). */
-.line-ind-highlight .hush-line-ind,
+.line-ind-highlight .ennous-line-ind,
 .line-ind-highlight .preview-active-line {
   background-image: linear-gradient(
     color-mix(in srgb, var(--line-ind-paint) var(--line-ind-wash), transparent),
@@ -381,11 +381,11 @@ body.file-in-trash #notebook-container .notes-canvas + * {
    rather than hugging the text edge, so the indicator reads as a
    marker beside the line rather than a frame around it. ::before is
    the left stripe; ::after (Border only) is the right stripe. */
-.line-ind-left-border .hush-line-ind::before,
+.line-ind-left-border .ennous-line-ind::before,
 .line-ind-left-border .preview-active-line::before,
-.line-ind-border .hush-line-ind::before,
+.line-ind-border .ennous-line-ind::before,
 .line-ind-border .preview-active-line::before,
-.line-ind-border .hush-line-ind::after,
+.line-ind-border .ennous-line-ind::after,
 .line-ind-border .preview-active-line::after {
   content: "";
   position: absolute;
@@ -395,13 +395,13 @@ body.file-in-trash #notebook-container .notes-canvas + * {
   background-color: var(--line-ind-paint);
   pointer-events: none;
 }
-.line-ind-left-border .hush-line-ind::before,
+.line-ind-left-border .ennous-line-ind::before,
 .line-ind-left-border .preview-active-line::before,
-.line-ind-border .hush-line-ind::before,
+.line-ind-border .ennous-line-ind::before,
 .line-ind-border .preview-active-line::before {
   left: -13px;
 }
-.line-ind-border .hush-line-ind::after,
+.line-ind-border .ennous-line-ind::after,
 .line-ind-border .preview-active-line::after {
   right: -13px;
 }
@@ -410,7 +410,7 @@ body.file-in-trash #notebook-container .notes-canvas + * {
    caret's glyph box, not the line box, so it hangs 3 px below the
    descenders; the preview's line is a whole line box, whose leading
    already clears them. */
-.line-ind-underline .hush-line-ind::after,
+.line-ind-underline .ennous-line-ind::after,
 .line-ind-underline .preview-active-line::after {
   content: "";
   position: absolute;
@@ -432,11 +432,11 @@ body.file-in-trash #notebook-container .notes-canvas + * {
 .line-ind-underline .preview-active-line {
   position: relative;
 }
-.line-ind-left-arrow .hush-line-ind::before,
+.line-ind-left-arrow .ennous-line-ind::before,
 .line-ind-left-arrow .preview-active-line::before,
-.line-ind-double-arrow .hush-line-ind::before,
+.line-ind-double-arrow .ennous-line-ind::before,
 .line-ind-double-arrow .preview-active-line::before,
-.line-ind-double-arrow .hush-line-ind::after,
+.line-ind-double-arrow .ennous-line-ind::after,
 .line-ind-double-arrow .preview-active-line::after {
   content: "";
   position: absolute;
@@ -448,14 +448,14 @@ body.file-in-trash #notebook-container .notes-canvas + * {
   transform: translateY(-50%);
   pointer-events: none;
 }
-.line-ind-left-arrow .hush-line-ind::before,
+.line-ind-left-arrow .ennous-line-ind::before,
 .line-ind-left-arrow .preview-active-line::before,
-.line-ind-double-arrow .hush-line-ind::before,
+.line-ind-double-arrow .ennous-line-ind::before,
 .line-ind-double-arrow .preview-active-line::before {
   left: -18px;
   border-left: 8px solid var(--line-ind-paint);
 }
-.line-ind-double-arrow .hush-line-ind::after,
+.line-ind-double-arrow .ennous-line-ind::after,
 .line-ind-double-arrow .preview-active-line::after {
   right: -18px;
   border-right: 8px solid var(--line-ind-paint);
@@ -466,18 +466,18 @@ body.file-in-trash #notebook-container .notes-canvas + * {
    in a gutter that doesn't exist. Without this they landed under the
    pane's rounded border and were clipped away. Overrides the shared
    offsets above, so it has to come after them. */
-.hush-line-ind-flush.hush-line-ind-left-border::before,
-.hush-line-ind-flush.hush-line-ind-border::before {
+.ennous-line-ind-flush.ennous-line-ind-left-border::before,
+.ennous-line-ind-flush.ennous-line-ind-border::before {
   left: 0;
 }
-.hush-line-ind-flush.hush-line-ind-border::after {
+.ennous-line-ind-flush.ennous-line-ind-border::after {
   right: 0;
 }
-.hush-line-ind-flush.hush-line-ind-left-arrow::before,
-.hush-line-ind-flush.hush-line-ind-double-arrow::before {
+.ennous-line-ind-flush.ennous-line-ind-left-arrow::before,
+.ennous-line-ind-flush.ennous-line-ind-double-arrow::before {
   left: 2px;
 }
-.hush-line-ind-flush.hush-line-ind-double-arrow::after {
+.ennous-line-ind-flush.ennous-line-ind-double-arrow::after {
   right: 2px;
 }
 
@@ -1022,14 +1022,14 @@ body.selection-focus-active.sliders-near-bottom .cmd-held-sliders-wrap.selection
    row across 70% of the column. Text fill, not `color`, is what goes
    transparent, so `currentColor` is still the surface's text colour. A
    caret on the row drops the class and the markdown shows again. */
-.cm-line.cm-hush-hr {
+.cm-line.cm-ennous-hr {
   position: relative;
 }
-.cm-line.cm-hush-hr,
-.cm-line.cm-hush-hr * {
+.cm-line.cm-ennous-hr,
+.cm-line.cm-ennous-hr * {
   -webkit-text-fill-color: transparent;
 }
-.cm-line.cm-hush-hr::after {
+.cm-line.cm-ennous-hr::after {
   content: "";
   position: absolute;
   left: 15%;

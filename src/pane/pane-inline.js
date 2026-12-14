@@ -349,7 +349,7 @@ export function createInlinePanePlugin(appState) {
       for (const [, p] of panes) if (p.inline?.wide && p._inlineHost) wide.push(p);
       if (!wide.length) return;
       update.view.requestMeasure({
-        key: "hushInlineWide",
+        key: "ennousInlineWide",
         read: () => wide.map((p) => measureWide(p)),
         write: (geos) => wide.forEach((p, i) => applyInlineGeometry(p, geos[i])),
       });

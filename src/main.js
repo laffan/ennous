@@ -255,10 +255,10 @@ async function init() {
   import("./pdf/pdf-shelf.js").then(({ initPdfShelf }) => initPdfShelf(state));
   // PDF bookmarks — deep-link navigation + the notebook link-click hook.
   import("./pdf/pdf-bookmarks.js").then(({ initPdfBookmarks }) => initPdfBookmarks(state));
-  // Notebook bookmarks — `hush-nb://` links from Docs and canvases.
+  // Notebook bookmarks — `ennous-nb://` links from Docs and canvases.
   import("./notebook/bookmark-links.js").then(({ initNotebookBookmarkLinks }) => initNotebookBookmarkLinks(state));
   // Zotero link menu — Cmd+click on a zotero:// link offers "Open in
-  // Zotero" / "Open in Hush" / "Download to Hush" (+ notebook hook).
+  // Zotero" / "Open in Ennous" / "Download to Ennous" (+ notebook hook).
   import("./links/zotero-link-menu.js").then(({ initZoteroLinkMenu }) => initZoteroLinkMenu(state));
   // Initialize floating pane system (includes global click-outside-to-deactivate)
   phaseSync("floating panes", () => initPaneManager(state));
@@ -501,7 +501,7 @@ async function init() {
     // settings window is a separate webview — so it asks from there and
     // the work happens here. Only the primary window responds, or two
     // windows would each write their own probes into the same desk.
-    await listen("hush-sync-test-start", async (event) => {
+    await listen("ennous-sync-test-start", async (event) => {
       if (state.isSecondaryWindow) return;
       const { runSyncTest } = await import("./sync/sync-test.js");
       await runSyncTest(state, { newDesk: !!event?.payload?.newDesk })
@@ -557,14 +557,14 @@ async function init() {
       }
     });
 
-    // Deep-link routing (file open-with + hushwriter:// companion
+    // Deep-link routing (file open-with + ennouswriter:// companion
     // requests) lives in links/deep-link-router.js.
     const { setupDeepLinks } = await import("./links/deep-link-router.js");
     await setupDeepLinks(state);
   }
 
   // Opening a document applies its locked style, or reverts to the
-  // desk's own (per-desk via desksMeta in `.hush/desks.json`).
+  // desk's own (per-desk via desksMeta in `.ennous/desks.json`).
   state.on("file-opened", () => {
     if (!state.currentFileId || !state.fileTree) return;
     syncWindowStyle(state);
@@ -661,7 +661,7 @@ async function init() {
 function revealApp(state) {
   installStartupTraceBridge(state);
   requestAnimationFrame(() => {
-    window.__hushHideSplash?.();
+    window.__ennousHideSplash?.();
     void finishStartupTrace(state);
   });
 }
@@ -670,5 +670,5 @@ init().catch((e) => {
   console.error(e);
   // A boot that died still has to hand the window over — the splash's own
   // timeout would otherwise leave the user in front of black for 15 s.
-  window.__hushHideSplash?.();
+  window.__ennousHideSplash?.();
 });

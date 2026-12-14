@@ -47,7 +47,7 @@ pub async fn read_document_bodies() -> Result<std::collections::HashMap<String, 
 }
 
 #[tauri::command]
-// Async: reading a large `.hushnote` inflates the zip on the way up —
+// Async: reading a large `.ennousnote` inflates the zip on the way up —
 // keep that off the main thread too (see save_file below).
 pub async fn load_file(state: State<'_, AppState>, id: String) -> Result<FileEntry, String> {
     state.file_manager.lock().unwrap().load_file(&id).map_err(|e| e.to_string())
@@ -101,7 +101,7 @@ pub fn file_mtimes(
 
 // Async so the write runs on the async runtime's worker pool instead of
 // the main thread. Notebook autosave ships the full multi-MB envelope
-// every couple of seconds, and for `.hushnote` files the store deflates
+// every couple of seconds, and for `.ennousnote` files the store deflates
 // it into a zip on the way down — as a sync command that work froze the
 // webview for the whole write (frame stalls exactly matching the save
 // duration in stroke-heavy sessions).
@@ -260,7 +260,7 @@ pub fn load_project_content(state: State<AppState>, project_id: String) -> Resul
 }
 
 /// Of the given notebook fileIds, the ones holding nothing — no shapes
-/// and no flowchart edges. Reads each `.hushnote`'s `data.json` only,
+/// and no flowchart edges. Reads each `.ennousnote`'s `data.json` only,
 /// never its images, so asking about a large notebook stays cheap. A
 /// notebook that can't be read is never reported empty. Used by the
 /// boot-time Inbox clearing (src/state/empty-untitled.js).
@@ -272,7 +272,7 @@ pub async fn notebooks_empty(ids: Vec<String>) -> Result<Vec<String>, String> {
             .filter(|id| {
                 let Some((desk_id, rel)) = store.locate(id) else { return false };
                 let Ok(bytes) = std::fs::read(store.abs_path(&desk_id, &rel)) else { return false };
-                let Ok(data) = crate::hushnote::read_data_json(&bytes) else { return false };
+                let Ok(data) = crate::ennousnote::read_data_json(&bytes) else { return false };
                 notebook_data_is_empty(&data)
             })
             .collect()

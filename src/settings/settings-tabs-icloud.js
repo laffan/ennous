@@ -9,16 +9,16 @@
  * debugged in isolation from the real Local Sync sidebar flow.
  *
  * It is intentionally independent of `sync/local-sync.js`: a failure
- * here points squarely at the plugin/bookmark layer, not at Hush's
+ * here points squarely at the plugin/bookmark layer, not at Ennous's
  * mount bookkeeping. Stores its own bookmark in localStorage so it can
  * test the cross-launch resolve without touching real mounts.
  */
 
 import { escHtml } from "./settings-tabs.js";
 
-const TEST_FILE = "hush-icloud-debug.md";
-const LS_BOOKMARK = "hush.icloudDebug.bookmark";
-const LS_NAME = "hush.icloudDebug.name";
+const TEST_FILE = "ennous-icloud-debug.md";
+const LS_BOOKMARK = "ennous.icloudDebug.bookmark";
+const LS_NAME = "ennous.icloudDebug.name";
 
 // Session state — survives panel re-renders (tab switches) but not a
 // full settings-window reload.

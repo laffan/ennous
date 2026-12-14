@@ -278,7 +278,7 @@ export function createSelectionToolbar(state: DrawingState, access?: SelectionRa
         state, imageCache: access.getImageCache(), drawingLayer: access.getDrawingLayer(),
       });
     } catch (err) {
-      console.error("[hush] Handwriting recognition failed:", err);
+      console.error("[ennous] Handwriting recognition failed:", err);
       flashRecognitionNotice(describeRecognitionError(err));
     } finally {
       recognizeBusy = false;

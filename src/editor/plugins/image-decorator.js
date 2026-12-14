@@ -55,20 +55,20 @@ class ImageWidget extends WidgetType {
   }
   toDOM() {
     const wrapper = document.createElement("span");
-    wrapper.className = "cm-hush-image-wrapper";
-    wrapper.dataset.hushImage = this.filename;
-    wrapper.dataset.hushImageAlt = this.alt || "";
-    wrapper.dataset.hushImageMarkdown = this.markdown;
+    wrapper.className = "cm-ennous-image-wrapper";
+    wrapper.dataset.ennousImage = this.filename;
+    wrapper.dataset.ennousImageAlt = this.alt || "";
+    wrapper.dataset.ennousImageMarkdown = this.markdown;
 
     const img = document.createElement("img");
-    img.className = "cm-hush-image";
+    img.className = "cm-ennous-image";
     img.alt = this.alt || this.filename;
     img.loading = "lazy";
     wrapper.appendChild(img);
 
     if (this.caption) {
       const cap = document.createElement("span");
-      cap.className = "cm-hush-image-caption";
+      cap.className = "cm-ennous-image-caption";
       cap.textContent = this.caption;
       wrapper.appendChild(cap);
     }
@@ -102,7 +102,7 @@ class ImageWidget extends WidgetType {
       if (url) img.src = url;
       else {
         wrapper.style.minHeight = "";
-        wrapper.classList.add("cm-hush-image-missing");
+        wrapper.classList.add("cm-ennous-image-missing");
       }
     });
     return wrapper;
@@ -173,12 +173,12 @@ function imageRefAtPos(state, doc, pos, context) {
 
 function findWrapperTarget(e) {
   if (!(e.target instanceof Element)) return null;
-  const wrap = e.target.closest(".cm-hush-image-wrapper");
+  const wrap = e.target.closest(".cm-ennous-image-wrapper");
   if (!wrap) return null;
   return {
-    filename: wrap.dataset.hushImage,
-    alt: wrap.dataset.hushImageAlt,
-    markdown: wrap.dataset.hushImageMarkdown,
+    filename: wrap.dataset.ennousImage,
+    alt: wrap.dataset.ennousImageAlt,
+    markdown: wrap.dataset.ennousImageMarkdown,
     el: wrap,
   };
 }

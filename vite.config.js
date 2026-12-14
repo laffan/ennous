@@ -10,12 +10,12 @@ import path from "node:path";
 // task, `npx vite`) would fail to resolve the import — regenerate it
 // here too so the file is never missing.
 const buildInfoPlugin = {
-  name: "hush-build-info",
+  name: "ennous-build-info",
   buildStart() {
     try {
       execFileSync("node", [resolve(__dirname, "scripts/gen-build-info.mjs")], {
         stdio: "inherit",
-        env: { ...process.env, HUSH_BUILD_INFO_QUIET: "1" },
+        env: { ...process.env, ENNOUS_BUILD_INFO_QUIET: "1" },
       });
     } catch (e) {
       this.warn(`build-info stamp failed: ${e.message}`);
@@ -32,7 +32,7 @@ const buildInfoPlugin = {
 const PDFJS_DIRS = ["wasm", "iccs", "standard_fonts", "cmaps"];
 const PDFJS_ROOT = resolve(__dirname, "node_modules/pdfjs-dist");
 const pdfjsAssetsPlugin = {
-  name: "hush-pdfjs-assets",
+  name: "ennous-pdfjs-assets",
   configureServer(server) {
     server.middlewares.use("/pdfjs", (req, res, next) => {
       const [dir, file] = decodeURIComponent((req.url || "").split("?")[0]).replace(/^\//, "").split("/");

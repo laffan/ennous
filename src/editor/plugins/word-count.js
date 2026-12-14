@@ -26,10 +26,10 @@ export function countWords(text) {
   // that: drop the dimmed region before any other stripping so a `---%`
   // sitting inside a multi-line comment is treated the same as the
   // editor does. In project mode the joined buffer concatenates multiple
-  // docs separated by `---hush-separator---`; `---%` only dims through
+  // docs separated by `---ennous-separator---`; `---%` only dims through
   // to the next separator, so split per segment and trim each.
-  let cleaned = (text.includes("---hush-separator---")
-      ? text.split(/(?=^---hush-separator---$)/m)
+  let cleaned = (text.includes("---ennous-separator---")
+      ? text.split(/(?=^---ennous-separator---$)/m)
       : [text])
     .map((seg) => {
       const m = seg.match(/(^|\n)[^\n]*---%/);
@@ -44,7 +44,7 @@ export function countWords(text) {
     .replace(/^(?:<<<|>>>)$/gm, " ")
     .replace(/%%[\s\S]*?%%/g, " ")
     .replace(/!\[[^\]]*\]\(\s*(?:"[^"]+"|[^()\s"]+)(?:\s+"[^"]*")?\s*\)/g, " ")
-    .replace(/---hush-separator---/g, " ");
+    .replace(/---ennous-separator---/g, " ");
   const words = cleaned.trim().split(/\s+/).filter(Boolean);
   return words.length;
 }
@@ -102,7 +102,7 @@ function recompute(state) {
   const showSel = hasNonEmptySelection(state);
 
   const total = countWords(text);
-  const inProject = !!state.currentProjectId && text.includes("---hush-separator---");
+  const inProject = !!state.currentProjectId && text.includes("---ennous-separator---");
   const limit = inProject ? null : cap;
   const warn = limit !== null && total >= limit - LIMIT_WARN_WORDS;
   // A cap that is still far off doesn't put the pill on screen by
@@ -187,7 +187,7 @@ function getProjectCursorPos(state) {
  *  i.e. the text between the nearest preceding and following separator
  *  lines (or document edges). */
 function sliceProjectSegmentAt(text, pos) {
-  const sep = "---hush-separator---";
+  const sep = "---ennous-separator---";
   let start = 0;
   let idx = text.indexOf(sep);
   while (idx !== -1 && idx < pos) {

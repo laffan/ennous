@@ -74,7 +74,7 @@ async function maybeReloadOpenDoc(state, deskId) {
 /** The same thing for an open notebook — which the reconcile never did,
  *  so a canvas open on this device simply never saw the far device's
  *  strokes. The reconciler reports *structure* (added / removed /
- *  renamed); a `.hushnote` whose bytes changed under it is no event at
+ *  renamed); a `.ennousnote` whose bytes changed under it is no event at
  *  all, exactly as with a doc, so the open surface has to re-read on
  *  every pass or it goes stale until it's closed and re-opened.
  *
@@ -99,7 +99,7 @@ async function maybeReloadOpenNotebook(state, deskId) {
   finally { state.releasePullLock(); }
 }
 
-/** And for the open stack. A `.hushstack` is structure — which files are
+/** And for the open stack. A `.ennousstack` is structure — which files are
  *  columns, in what order, at what width — so a far-side edit means the
  *  component has to be rebuilt rather than mirrored; the guards for that
  *  (own echo, unsaved local changes, viewport-only drift) live in
@@ -132,13 +132,13 @@ async function maybeReloadOpenPanes() {
   } catch (e) { console.warn("pane reload failed:", e); }
   // The Project Overview's Doc is embedded, not a pane, and keeps its own
   // guard (project-overview/board/board-doc-column.js).
-  if (typeof window !== "undefined" && window.__hushProjectOverviewId) {
+  if (typeof window !== "undefined" && window.__ennousProjectOverviewId) {
     try {
       const { refreshProjectOverviewFromDisk } = await import("../project-overview/project-overview.js");
       await refreshProjectOverviewFromDisk();
     } catch (e) { console.warn("Overview Doc reload failed:", e); }
   }
-  if (typeof window !== "undefined" && window.__hushBookViewId) {
+  if (typeof window !== "undefined" && window.__ennousBookViewId) {
     try { await (await import("../book/book-view.js")).refreshBookFromDisk(); } catch (e) { console.warn("Book view reload failed:", e); }
   }
 }

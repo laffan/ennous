@@ -1,7 +1,7 @@
 //! Desk **identity** across two installs sharing one folder.
 //!
-//! A desk's id travels inside the folder (`.hushdesk` + the desk node in
-//! `.hush/tree.json`); the map from id → folder (`roots.json`) is
+//! A desk's id travels inside the folder (`.ennousdesk` + the desk node in
+//! `.ennous/tree.json`); the map from id → folder (`roots.json`) is
 //! per-device. Everything in the store keys off that map, so the two
 //! must never disagree — these tests encode what happens when they do,
 //! which is the shape behind the iPad/Mac data-loss report.
@@ -11,22 +11,22 @@ use super::*;
 /// Write a desk folder's sidecars by hand, the way another install (or
 /// another device across a sync provider) would have left them.
 fn write_desk_sidecars(folder: &std::path::Path, desk_id: &str, name: &str) {
-    let hush = folder.join(".hush");
-    fs::create_dir_all(&hush).unwrap();
+    let ennous = folder.join(".ennous");
+    fs::create_dir_all(&ennous).unwrap();
     let desk = named_desk(desk_id, name, vec![node("n1", "document", "Doc", Some("f1"), Vec::new())]);
-    fs::write(hush.join("tree.json"), serde_json::to_string_pretty(&desk).unwrap()).unwrap();
+    fs::write(ennous.join("tree.json"), serde_json::to_string_pretty(&desk).unwrap()).unwrap();
     fs::write(
-        hush.join("index.json"),
+        ennous.join("index.json"),
         serde_json::to_string_pretty(&serde_json::json!({
-            "format": "hush-index", "version": 1, "files": { "f1": "Doc.md" },
+            "format": "ennous-index", "version": 1, "files": { "f1": "Doc.md" },
         }))
         .unwrap(),
     )
     .unwrap();
     fs::write(
-        folder.join(".hushdesk"),
+        folder.join(".ennousdesk"),
         serde_json::to_string_pretty(&serde_json::json!({
-            "format": "hush-desk", "version": 1, "id": desk_id, "name": name, "createdAt": 1,
+            "format": "ennous-desk", "version": 1, "id": desk_id, "name": name, "createdAt": 1,
         }))
         .unwrap(),
     )
@@ -151,7 +151,7 @@ fn a_desk_reachable_two_ways_still_loads_once() {
     store.make_desk_local("d1", &folder, None).unwrap();
     write_desk_sidecars(&folder, "far-side-id", "Letters");
     // The internal folder a previous save fabricated for the new id.
-    let internal = dir.path().join("desks/far-side-id/.hush");
+    let internal = dir.path().join("desks/far-side-id/.ennous");
     fs::create_dir_all(&internal).unwrap();
     let stray = named_desk("far-side-id", "Letters", Vec::new());
     fs::write(internal.join("tree.json"), serde_json::to_string(&stray).unwrap()).unwrap();
@@ -173,18 +173,18 @@ fn a_desk_folder_awaiting_download_is_not_initialised_as_new() {
     let store = DeskStore::new(dir.path());
     let external = tmp();
     let folder = external.path().join("Letters");
-    fs::create_dir_all(folder.join(".hush")).unwrap();
+    fs::create_dir_all(folder.join(".ennous")).unwrap();
     // What iOS shows for evicted files: `.<name>.icloud` placeholders.
-    fs::write(folder.join("..hushdesk.icloud"), "plist").unwrap();
-    fs::write(folder.join(".hush/.tree.json.icloud"), "plist").unwrap();
+    fs::write(folder.join("..ennousdesk.icloud"), "plist").unwrap();
+    fs::write(folder.join(".ennous/.tree.json.icloud"), "plist").unwrap();
     fs::write(folder.join(".Ideas.md.icloud"), "plist").unwrap();
 
     let err = store.open_folder_as_desk(&folder, None).unwrap_err().to_string();
     assert!(err.contains("hasn't finished downloading"), "unexpected error: {err}");
     assert!(store.list_roots().is_empty());
     // Nothing was written over the folder's own sidecars.
-    assert!(!folder.join(".hushdesk").exists());
-    assert!(!folder.join(".hush/tree.json").exists());
+    assert!(!folder.join(".ennousdesk").exists());
+    assert!(!folder.join(".ennous/tree.json").exists());
 }
 
 /// A file and the sidecar that names it arrive **separately**, and in
@@ -211,11 +211,11 @@ fn a_file_that_arrives_before_the_index_keeps_the_tree_s_id() {
     let mut desk = store.load_desk_tree("d1").unwrap();
     desk.children.push(node("n2", "notebook", "Sketch", Some("far-file-id"), Vec::new()));
     fs::write(
-        folder.join(".hush/tree.json"),
+        folder.join(".ennous/tree.json"),
         serde_json::to_string_pretty(&desk).unwrap(),
     )
     .unwrap();
-    fs::write(folder.join("Sketch.hushnote"), b"PK\x03\x04 pretend zip").unwrap();
+    fs::write(folder.join("Sketch.ennousnote"), b"PK\x03\x04 pretend zip").unwrap();
 
     let report = store.reconcile_desk_from_disk("d1").unwrap();
     assert_eq!(report.added, 0, "the tree already had the row");
@@ -223,7 +223,7 @@ fn a_file_that_arrives_before_the_index_keeps_the_tree_s_id() {
 
     // The path resolves to the id the far side is still writing under.
     let index = store.load_index("d1");
-    assert_eq!(index.get("far-file-id").map(String::as_str), Some("Sketch.hushnote"));
+    assert_eq!(index.get("far-file-id").map(String::as_str), Some("Sketch.ennousnote"));
     // ...and no second row was invented for it.
     let desk = store.load_desk_tree("d1").unwrap();
     let sketches: Vec<&TreeNode> = desk.children.iter().filter(|n| n.name == "Sketch").collect();
@@ -284,7 +284,7 @@ fn a_node_orphaned_by_the_far_index_adopts_the_published_id() {
     fs::write(folder.join("Theirs.md"), "from the other machine").unwrap();
     let mut desk = store.load_desk_tree("d1").unwrap();
     desk.children.push(node("n2", "document", "Theirs", Some("mine"), Vec::new()));
-    fs::write(folder.join(".hush/tree.json"), serde_json::to_string(&desk).unwrap()).unwrap();
+    fs::write(folder.join(".ennous/tree.json"), serde_json::to_string(&desk).unwrap()).unwrap();
     let mut index = store.load_index("d1");
     index.insert("mine".into(), "Theirs.md".into());
     store.save_index("d1", &index).unwrap();
@@ -384,7 +384,7 @@ fn a_far_device_restructuring_the_desk_asks_for_a_tree_reload() {
         desk.children.iter().position(|n| n.name == "Doc").unwrap(),
     );
     desk.children.push(node("__trash__:d1", "folder", "Trash", None, vec![doc]));
-    fs::write(folder.join(".hush/tree.json"), serde_json::to_string_pretty(&desk).unwrap()).unwrap();
+    fs::write(folder.join(".ennous/tree.json"), serde_json::to_string_pretty(&desk).unwrap()).unwrap();
     let mut index = store.load_index("d1");
     index.insert("f1".into(), "Trash/Doc.md".into());
     store.save_index("d1", &index).unwrap();
@@ -421,7 +421,7 @@ fn our_own_tree_save_is_not_reported_as_a_far_change() {
 }
 
 
-/// `.hush/index.json` present but unreadable (a half-synced sidecar) is
+/// `.ennous/index.json` present but unreadable (a half-synced sidecar) is
 /// not "this desk has no files" — reconciling on that reading re-mints a
 /// fileId for every file in the folder and strands every node the tree
 /// already had.
@@ -433,7 +433,7 @@ fn reconcile_refuses_an_unreadable_index_sidecar() {
     let folder = external.path().join("Letters");
     store.make_desk_local("d1", &folder, None).unwrap();
 
-    fs::write(folder.join(".hush/index.json"), "{ truncated").unwrap();
+    fs::write(folder.join(".ennous/index.json"), "{ truncated").unwrap();
     let err = store.reconcile_desk_from_disk("d1").unwrap_err().to_string();
     assert!(err.contains("index"), "unexpected error: {err}");
     // The tree is untouched — no re-minted ids, no dropped nodes.

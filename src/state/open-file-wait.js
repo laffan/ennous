@@ -149,7 +149,7 @@ async function waitForDelivery(state, id, node, attempt) {
     if (specific) explained = true;
     toast = m.showImportToast(message, "info", { sticky: true });
   };
-  const hush = async () => {
+  const ennous = async () => {
     if (!toast) return;
     const m = await import("../editor/import-toast.js");
     m.dismissImportToast(toast);
@@ -194,7 +194,7 @@ async function waitForDelivery(state, id, node, attempt) {
       }
     }
     if (superseded(mine, id)) return null;
-    await hush();
+    await ennous();
     // Out of retries, or an error that was never about downloading.
     if (undeliveredPath(error) !== null) {
       logActivity("files", "error", `"${name}" never finished downloading`, {
@@ -212,6 +212,6 @@ async function waitForDelivery(state, id, node, attempt) {
   } finally {
     done = true;
     clearTimeout(slow);
-    if (!superseded(mine, id)) await hush();
+    if (!superseded(mine, id)) await ennous();
   }
 }

@@ -66,7 +66,7 @@ export function isCampfireOn(state) {
   return !!state.runtime?.campfire;
 }
 
-/** The campfire needs a caret Hush draws itself — Block, Underline or
+/** The campfire needs a caret Ennous draws itself — Block, Underline or
  *  Thick Line — since the light is that caret's glow. */
 export function campfireAvailable(settings) {
   return resolveCursorPaint(settings).mode !== "system";

@@ -1,5 +1,5 @@
 /**
- * A section link (`hush-section://<target>`, editor/plugins/
+ * A section link (`ennous-section://<target>`, editor/plugins/
  * section-link-syntax.js) followed from anywhere but the Overview Doc —
  * the Doc opened in the main editor or a pane, or a link copied into
  * another document. It opens the Project Overview the link belongs to,
@@ -23,7 +23,7 @@ function projects(nodes, out = []) {
 }
 
 export async function openSectionLinkUrl(url) {
-  const state = typeof window !== "undefined" ? window.__hushState__ : null;
+  const state = typeof window !== "undefined" ? window.__ennousState__ : null;
   if (!state || !String(url).startsWith(SECTION_URL_PREFIX)) return;
   const target = String(url).slice(SECTION_URL_PREFIX.length);
   const tree = state.fileTree || [];

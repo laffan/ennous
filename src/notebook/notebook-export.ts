@@ -2,7 +2,7 @@
  * Notebook export pipeline.
  *
  * Produces rasters (PNG / JPEG / PDF), or the notebook's native zip
- * (.hushnote), from an open NotesCanvas. The modal in
+ * (.ennousnote), from an open NotesCanvas. The modal in
  * `src/sidebar/notebook-export-modal.js` collects the options and
  * hands them to `exportNotebook()`.
  *
@@ -29,7 +29,7 @@ import type { Bounds } from "./types";
 import { composeVectorTextPdf } from "./notebook-pdf";
 
 export type ExportScope = "visible" | "all";
-export type ExportFormat = "hushnote" | "png" | "jpg" | "pdf";
+export type ExportFormat = "ennousnote" | "png" | "jpg" | "pdf";
 export type ExportScale = 1 | 2 | 3;
 
 export interface ExportOptions {
@@ -45,7 +45,7 @@ export interface ExportOptions {
  *  picker filter list. */
 export function extensionForFormat(fmt: ExportFormat): string {
   switch (fmt) {
-    case "hushnote": return "hushnote";
+    case "ennousnote": return "ennousnote";
     case "png": return "png";
     case "jpg": return "jpg";
     case "pdf": return "pdf";
@@ -58,7 +58,7 @@ export function mimeForFormat(fmt: ExportFormat): string {
     case "png": return "image/png";
     case "jpg": return "image/jpeg";
     case "pdf": return "application/pdf";
-    case "hushnote": return "application/json";
+    case "ennousnote": return "application/json";
   }
 }
 
@@ -72,8 +72,8 @@ export async function exportNotebook(
   canvas: NotesCanvas,
   opts: ExportOptions,
 ): Promise<Uint8Array> {
-  if (opts.format === "hushnote") {
-    return await encodeHushnote(canvas);
+  if (opts.format === "ennousnote") {
+    return await encodeEnnousnote(canvas);
   }
 
   if (opts.format === "pdf") {
@@ -171,7 +171,7 @@ function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGly
     canvasBackgroundOverride: state.canvasBackgroundOverride,
     flowchart: state.flowchart,
     omitTextGlyphs,
-    flagColors: ((window as unknown as { __hushState__?: { settings?: { flagColors?: Record<string, string> } } }).__hushState__)?.settings?.flagColors,
+    flagColors: ((window as unknown as { __ennousState__?: { settings?: { flagColors?: Record<string, string> } } }).__ennousState__)?.settings?.flagColors,
   });
 
   // Strokes sit above shapes in the live view (drawing wrapper is a
@@ -234,9 +234,9 @@ function computeContentBounds(shapes: { pocketed?: boolean }[], fontFamily: stri
 
 // ───────────────────── encoders ─────────────────────
 
-async function encodeHushnote(canvas: NotesCanvas): Promise<Uint8Array> {
+async function encodeEnnousnote(canvas: NotesCanvas): Promise<Uint8Array> {
   // Route through the shared notebook-sync zip writer
-  // (sync/notebook-sync.js) so the on-disk .hushnote wire format is a
+  // (sync/notebook-sync.js) so the on-disk .ennousnote wire format is a
   // single thing — a zip with data.json + an images/ folder. Image
   // data URLs get extracted into the zip so big binaries don't live
   // inline.

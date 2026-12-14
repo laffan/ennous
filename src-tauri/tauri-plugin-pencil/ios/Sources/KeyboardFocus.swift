@@ -25,7 +25,7 @@ import WebKit
 //
 // So the native side claims it, per window: once the plugin loads,
 // whenever a window becomes key or its scene activates (launch, app
-// switch, Stage Manager focus moving between Hush windows), and when a
+// switch, Stage Manager focus moving between Ennous windows), and when a
 // keyboard is attached mid-session. Becoming first responder marks the
 // page focused, so the page's own `focus` listener then runs and puts
 // the caret where it belongs — now with a responder behind it.

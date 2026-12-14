@@ -2,7 +2,7 @@
 // comments, strip flags, number headings, page numbers) so the
 // formatting result can be eyeballed quickly.
 
-use hush_lib::typst_export::{render_pdf, ExportRequest};
+use ennous_lib::typst_export::{render_pdf, ExportRequest};
 
 fn main() {
     let md = std::fs::read_to_string("/tmp/options-demo.md").expect("/tmp/options-demo.md");

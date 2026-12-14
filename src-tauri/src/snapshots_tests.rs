@@ -68,7 +68,7 @@ fn snapshots_land_in_the_desk_and_read_back_newest_first() {
     let id2 = mgr.create_snapshot("f1", "v2").unwrap();
     assert!(id2 > id1, "ids are monotonic even within one millisecond");
 
-    let versions_dir = dir.path().join("desks/d1/.hush/versions/f1");
+    let versions_dir = dir.path().join("desks/d1/.ennous/versions/f1");
     assert!(versions_dir.is_dir());
     assert_eq!(fs::read_dir(&versions_dir).unwrap().count(), 2);
 
@@ -106,7 +106,7 @@ fn delete_document_snapshots_clears_every_location() {
     mgr.create_snapshot("f1", "v1").unwrap();
     mgr.delete_document_snapshots("f1").unwrap();
     assert!(mgr.get_snapshots("f1").unwrap().is_empty());
-    assert!(!dir.path().join("desks/d1/.hush/versions/f1").exists());
+    assert!(!dir.path().join("desks/d1/.ennous/versions/f1").exists());
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn prune_thins_old_buckets_but_keeps_recent_snapshots() {
 
     // Hand-write snapshots: three within one old minute-bucket (in the
     // 5min–2h window where policy keeps 1/min), plus two fresh ones.
-    let versions = dir.path().join("desks/d1/.hush/versions/f1");
+    let versions = dir.path().join("desks/d1/.ennous/versions/f1");
     fs::create_dir_all(&versions).unwrap();
     let now = now_ms();
     // 1 hour ago, aligned to a minute boundary so all three land in the
@@ -144,7 +144,7 @@ fn major_versions_survive_the_decay_and_can_be_unmarked() {
     let mgr = SnapshotManager::new(dir.path());
 
     // Three snapshots in one old minute-bucket; the oldest is marked major.
-    let versions = dir.path().join("desks/d1/.hush/versions/f1");
+    let versions = dir.path().join("desks/d1/.ennous/versions/f1");
     fs::create_dir_all(&versions).unwrap();
     let now = now_ms();
     let old_base = ((now - 60 * 60 * 1000) / 60_000) * 60_000;
@@ -186,8 +186,8 @@ fn cross_desk_move_carries_version_history() {
     ];
     store.save_forest(&tree).unwrap();
 
-    assert!(dir.path().join("desks/d2/.hush/versions/f1").is_dir());
-    assert!(!dir.path().join("desks/d1/.hush/versions/f1").exists());
+    assert!(dir.path().join("desks/d2/.ennous/versions/f1").is_dir());
+    assert!(!dir.path().join("desks/d1/.ennous/versions/f1").exists());
     let entries = mgr.get_snapshots("f1").unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].content, "v1");

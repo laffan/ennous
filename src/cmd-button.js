@@ -17,7 +17,7 @@
  * module exposes `isCmdHeld(event)` so call sites can opt-in to "real
  * Cmd OR virtual Cmd" without each caller knowing about the button.
  * While the button is held:
- *   - `window.__hushCmdHeld` is true (read by `isCmdHeld`)
+ *   - `window.__ennousCmdHeld` is true (read by `isCmdHeld`)
  *   - <body class="cmd-held"> is set
  *   - synthetic Meta keydown/keyup events bracket the hold so any
  *     keydown listeners that key off `e.metaKey` alone also pick up
@@ -44,12 +44,12 @@ function isIOSDevice() {
 
 /** Single source of truth for "Cmd is held". Call sites use this in
  *  place of `e.metaKey || e.ctrlKey` when they want to honour the
- *  on-screen button. The `window.__hushCmdHeld` global lets non-module
+ *  on-screen button. The `window.__ennousCmdHeld` global lets non-module
  *  callers (drag-drop.js, notebook input-handler.ts) read the same
  *  flag without an import. */
 export function isCmdHeld(event) {
   if (event && (event.metaKey || event.ctrlKey)) return true;
-  return !!(typeof window !== "undefined" && window.__hushCmdHeld);
+  return !!(typeof window !== "undefined" && window.__ennousCmdHeld);
 }
 
 let _cmdBtn = null;
@@ -219,8 +219,8 @@ function syncPanelOpen() {
 
 function setHeld(held) {
   if (typeof window === "undefined") return;
-  const prev = !!window.__hushCmdHeld;
-  window.__hushCmdHeld = !!held;
+  const prev = !!window.__ennousCmdHeld;
+  window.__ennousCmdHeld = !!held;
   if (held === prev) return;
   document.body.classList.toggle("cmd-held", !!held);
   // Bracket the hold with synthetic Meta keydown / keyup events so any

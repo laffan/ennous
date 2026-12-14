@@ -1,7 +1,7 @@
 //! Version history — one file per snapshot, stored inside the desk.
 //!
 //! Phase 2 of LOCAL-DESKS-PLANNING.md. Snapshots live at
-//! `{desk}/.hush/versions/<fileId>/<createdAtMs>-<deviceId>.snap` — plain
+//! `{desk}/.ennous/versions/<fileId>/<createdAtMs>-<deviceId>.snap` — plain
 //! bytes (doc markdown / notebook envelope JSON), append-only, and
 //! device-suffixed so two devices writing into a shared desk folder can
 //! never contend over the same file. That replaces the central
@@ -74,7 +74,7 @@ impl SnapshotManager {
             return self
                 .store
                 .desk_dir(&desk_id)
-                .join(".hush")
+                .join(".ennous")
                 .join("versions")
                 .join(sanitize_id(document_id));
         }
@@ -89,7 +89,7 @@ impl SnapshotManager {
             let dir = self
                 .store
                 .desk_dir(&desk_id)
-                .join(".hush")
+                .join(".ennous")
                 .join("versions")
                 .join(&id);
             if dir.is_dir() {
@@ -188,7 +188,7 @@ impl SnapshotManager {
         // Ids carry no document pointer (legacy autoincrement semantics),
         // so scan every versions dir for the matching timestamp prefix.
         for desk_id in self.store.desk_ids_on_disk() {
-            let root = self.store.desk_dir(&desk_id).join(".hush").join("versions");
+            let root = self.store.desk_dir(&desk_id).join(".ennous").join("versions");
             if let Some(e) = find_snap_in(&root, id) {
                 return Ok(e);
             }
@@ -213,7 +213,7 @@ impl SnapshotManager {
             .store
             .desk_ids_on_disk()
             .iter()
-            .map(|d| self.store.desk_dir(d).join(".hush").join("versions"))
+            .map(|d| self.store.desk_dir(d).join(".ennous").join("versions"))
             .collect();
         roots.push(self.store.desks_dir.join(".versions-unplaced"));
         for root in roots {

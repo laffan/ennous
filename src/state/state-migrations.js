@@ -42,7 +42,7 @@ export function migrateShortcutDefaults(settings) {
     changed.shortcutNewNotebook = s.shortcutNewNotebook;
   }
   // Strikethrough moved off the grave key. ⌘` is a *system* shortcut on
-  // both platforms Hush ships on — "Move focus to next window" on macOS,
+  // both platforms Ennous ships on — "Move focus to next window" on macOS,
   // window cycling on iPadOS — so wherever the OS claimed it the key
   // never reached the web layer at all and the binding was unreachable
   // however it was matched. ⌘- pairs with ⌘= (highlight) and nothing

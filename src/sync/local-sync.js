@@ -12,6 +12,7 @@
  *     suppression is identity-based instead (`_ourWrites` below).
  */
 
+import { currentExt } from "../legacy-names.js";
 import { applyExternalDocContent } from "./apply-external.js";
 import { createKeyedRing, sha256Hex } from "./echo-ring.js";
 
@@ -62,7 +63,7 @@ const IOS = IS_TAURI && isIOS();
 // what shows up (the desktop Rust filters server-side; the plugin's
 // listDir doesn't, so we filter here).
 const SUPPORTED_EXTS = new Set([
-  "md", "markdown", "txt", "hushproject",
+  "md", "markdown", "txt", "ennousproject", "hushproject",
   "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
   "heic", "heif", "avif", "tif", "tiff",
 ]);
@@ -259,7 +260,7 @@ function relFromAbs(base, abs) {
   return rel.replace(/^\/+/, "").replace(/\\/g, "/");
 }
 
-/** Create a new text file (doc body or `.hushstack` JSON) inside a mount.
+/** Create a new text file (doc body or `.ennousstack` JSON) inside a mount.
  *  Returns the actual relative path written (collision auto-suffixed). */
 export async function createLocalFile(id, relPath, content = "") {
   if (!IS_TAURI) return null;
@@ -307,7 +308,7 @@ export async function deleteLocalEntry(id, relPath) {
 
 /** Delete a directory only when nothing meaningful remains inside —
  *  empty, or nothing but `.DS_Store` junk. Returns true when removed.
- *  Used after a folder-move into Hush so files the listing filter hid
+ *  Used after a folder-move into Ennous so files the listing filter hid
  *  (unsupported extensions, dotfiles) are never destroyed. */
 export async function deleteLocalDirIfClean(id, relPath) {
   if (!IS_TAURI || !relPath) return false;
@@ -409,10 +410,10 @@ export async function readSiblingImageDataUrl(folderId, baseDir, filename) {
 /** Classify a Local Sync filename by extension into the surface that
  *  should open it. */
 export function localKindForName(name) {
-  const ext = extOf(name);
-  if (ext === "hushnote") return "notebook";
-  if (ext === "hushstack") return "stack";
-  if (ext === "hushproject") return "project";
+  const ext = currentExt(extOf(name));
+  if (ext === "ennousnote") return "notebook";
+  if (ext === "ennousstack") return "stack";
+  if (ext === "ennousproject") return "project";
   if (IMAGE_EXTS.has(ext)) return "image";
   return "doc";
 }
@@ -473,7 +474,7 @@ export async function openLocalEntry(state, folderId, relPath, name) {
   return openLocalSyncFile(state, folderId, relPath);
 }
 
-/** A Local Sync `.hushproject` is a packaged container, not a single
+/** A Local Sync `.ennousproject` is a packaged container, not a single
  *  editable surface — opening it imports a copy into the active desk's
  *  tree (same as dragging the file into the sidebar). */
 export async function openLocalProject(state, folderId, relPath) {
@@ -482,7 +483,7 @@ export async function openLocalProject(state, folderId, relPath) {
   return state.importProject(new Uint8Array(bytes), null, { openImmediately: true });
 }
 
-/** Open a Local Sync `.hushnote` on the notebook canvas. Routes through
+/** Open a Local Sync `.ennousnote` on the notebook canvas. Routes through
  *  the existing notebook bridge via an `ls:` sentinel fileId. */
 export async function openLocalNotebook(state, folderId, relPath) {
   if (state.ratchetMode) return;
@@ -494,7 +495,7 @@ export async function openLocalNotebook(state, folderId, relPath) {
   state.emit("notebook-open", sentinel);
 }
 
-/** Open a Local Sync `.hushstack` on the stack surface. */
+/** Open a Local Sync `.ennousstack` on the stack surface. */
 export async function openLocalStack(state, folderId, relPath) {
   if (state.ratchetMode) return;
   await teardownForLocalOpen(state);
@@ -594,7 +595,7 @@ export async function revealLocalSyncFolder(folderId, path, relPath = "") {
  *  us. iOS has no filesystem watcher (the notify crate is macOS-only),
  *  so this is wired to the app-foreground (visibilitychange) event as
  *  the iPad stand-in for the desktop watcher: when you switch back to
- *  Hush, a file edited on another device shows its latest content.
+ *  Ennous, a file edited on another device shows its latest content.
  *
  *  Conservative by design — it bails when the buffer is dirty so an
  *  in-progress edit is never clobbered by a stale-looking reload, and

@@ -1,5 +1,5 @@
 /**
- * Shared parser for the Hush "tab marker" syntax used to round-trip
+ * Shared parser for the Ennous "tab marker" syntax used to round-trip
  * Google Docs tabs through markdown.
  *
  *   ---Tab name---                        — top-level tab
@@ -43,7 +43,7 @@ export function parseTabMarkerPath(line) {
     const name = m[1].trim();
     if (!name) return null;
     if (/^-+$/.test(name)) return null;
-    if (name === "hush-separator") return null;
+    if (name === "ennous-separator") return null;
     path.push(name);
   }
   return path;

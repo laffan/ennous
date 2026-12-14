@@ -14,7 +14,7 @@
 /* Minimal by default: the page's own background, a border meant to be
  * felt rather than read, no shadow, no header fill. The header's buttons
  * only show while the pointer is on the card (or the keyboard is in it). */
-.hush-card {
+.ennous-card {
   --card-base: var(--theme-bg, var(--bg));
   --card-fg: var(--style-fg, var(--fg));
   --card-bg: var(--card-base);
@@ -36,34 +36,34 @@
   text-align: left;
   transition: border-color 0.12s;
 }
-.hush-card:hover,
-.hush-card:focus-within {
+.ennous-card:hover,
+.ennous-card:focus-within {
   --card-border: color-mix(in srgb, var(--card-fg) 18%, transparent);
 }
 
 /* A colour the user picked: a light wash of it, and its border. */
-.hush-card.has-color {
+.ennous-card.has-color {
   --card-bg: color-mix(in srgb, var(--card-accent) 14%, var(--card-base));
   --card-border: color-mix(in srgb, var(--card-accent) 40%, transparent);
 }
 
 /* More than a card holds: bright red, and the text stays readable on it. */
-.hush-card.over-limit {
+.ennous-card.over-limit {
   --card-bg: #ff2d2d;
   --card-header-bg: #d90f0f;
   --card-border: #ff0000;
   --card-fg: #fff;
 }
-.hush-card.over-limit .cm-line,
-.hush-card.over-limit .cm-line * {
+.ennous-card.over-limit .cm-line,
+.ennous-card.over-limit .cm-line * {
   color: #fff !important;
 }
 
-.hush-card.selected {
+.ennous-card.selected {
   box-shadow: 0 0 0 1px var(--card-select);
 }
 
-.hush-card-header {
+.ennous-card-header {
   flex: 0 0 18px;
   height: 18px;
   display: flex;
@@ -81,28 +81,28 @@
 /* The header's furniture waits for the pointer (on a canvas, for the card
  * to be selected — see below). A collapsed card is only its header, so
  * its title always shows. */
-.hush-card-header > :not(.hush-card-title) {
+.ennous-card-header > :not(.ennous-card-title) {
   opacity: 0;
   transition: opacity 0.12s;
 }
-.hush-card:hover .hush-card-header > :not(.hush-card-title),
-.hush-card:focus-within .hush-card-header > :not(.hush-card-title) {
+.ennous-card:hover .ennous-card-header > :not(.ennous-card-title),
+.ennous-card:focus-within .ennous-card-header > :not(.ennous-card-title) {
   opacity: 1;
 }
-.hush-card.collapsed .hush-card-header { flex-basis: 100%; }
+.ennous-card.collapsed .ennous-card-header { flex-basis: 100%; }
 /* A pinned card says so without the pointer on it. */
-.hush-card.pinned .hush-card-header > .hush-card-pin { opacity: 1; color: var(--card-fg); }
-.hush-card.pinned .hush-card-pin svg { fill: currentColor; }
+.ennous-card.pinned .ennous-card-header > .ennous-card-pin { opacity: 1; color: var(--card-fg); }
+.ennous-card.pinned .ennous-card-pin svg { fill: currentColor; }
 
-.hush-card-grip {
+.ennous-card-grip {
   display: inline-flex;
   width: 12px;
   height: 12px;
   flex: none;
 }
-.hush-card-grip svg { width: 12px; height: 12px; fill: currentColor; opacity: 0.35; }
+.ennous-card-grip svg { width: 12px; height: 12px; fill: currentColor; opacity: 0.35; }
 
-.hush-card-title {
+.ennous-card-title {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -111,9 +111,9 @@
   padding-left: 4px;
   opacity: 0.8;
 }
-.hush-card:not(.collapsed) .hush-card-title { visibility: hidden; }
+.ennous-card:not(.collapsed) .ennous-card-title { visibility: hidden; }
 
-.hush-card-btn {
+.ennous-card-btn {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -127,8 +127,8 @@
   color: color-mix(in srgb, var(--card-fg) 50%, transparent);
   cursor: pointer;
 }
-.hush-card-btn:hover { color: var(--card-fg); background: color-mix(in srgb, var(--card-fg) 8%, transparent); }
-.hush-card-btn svg {
+.ennous-card-btn:hover { color: var(--card-fg); background: color-mix(in srgb, var(--card-fg) 8%, transparent); }
+.ennous-card-btn svg {
   width: 12px;
   height: 12px;
   fill: none;
@@ -138,7 +138,7 @@
   stroke-linejoin: round;
 }
 
-.hush-card-swatch {
+.ennous-card-swatch {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -147,51 +147,51 @@
 }
 
 /* As tall as the text, and one line more. */
-.hush-card-body {
+.ennous-card-body {
   flex: 0 0 auto;
   padding: 0 10px 1.45em;
   cursor: text;
 }
-.hush-card.collapsed .hush-card-body,
-.hush-card.collapsed .hush-card-resize { display: none; }
+.ennous-card.collapsed .ennous-card-body,
+.ennous-card.collapsed .ennous-card-resize { display: none; }
 
 /* A card too narrow for the usual type (a Doc's card gutter). */
-.hush-card.narrow { font-size: 12px; }
-.hush-card.narrow .hush-card-body { padding: 0 6px 1.45em; }
-.hush-card.narrow .cm-editor .cm-scroller { font-size: 12px !important; }
-.hush-card.narrow .hush-card-btn { width: 15px; }
+.ennous-card.narrow { font-size: 12px; }
+.ennous-card.narrow .ennous-card-body { padding: 0 6px 1.45em; }
+.ennous-card.narrow .cm-editor .cm-scroller { font-size: 12px !important; }
+.ennous-card.narrow .ennous-card-btn { width: 15px; }
 
 /* The host's focus rules reach into the card's editor with descendant
    selectors; a card the keyboard isn't in shows no caret. */
-.hush-card .cm-editor:not(.cm-focused) .cm-cursorLayer,
-.hush-card .cm-editor:not(.cm-focused) .cm-cursor {
+.ennous-card .cm-editor:not(.cm-focused) .cm-cursorLayer,
+.ennous-card .cm-editor:not(.cm-focused) .cm-cursor {
   visibility: hidden !important;
 }
 
 /* The body's editor, whatever surface the card is sitting in. */
-.hush-card .cm-editor,
-.hush-card .cm-editor.cm-focused {
+.ennous-card .cm-editor,
+.ennous-card .cm-editor.cm-focused {
   height: auto !important;
   width: 100% !important;
   background: transparent !important;
   outline: none !important;
 }
-.hush-card .cm-editor .cm-scroller {
+.ennous-card .cm-editor .cm-scroller {
   padding: 0 !important;
   overflow: visible !important;
   font-family: var(--ui-font-family) !important;
   font-size: 14px !important;
   line-height: 1.45 !important;
 }
-.hush-card .cm-editor .cm-content {
+.ennous-card .cm-editor .cm-content {
   padding: 0 !important;
   margin: 0 !important;
   max-width: none !important;
   min-height: 0 !important;
   font-family: var(--ui-font-family) !important;
 }
-.hush-card .cm-editor .cm-line,
-#editor-container .hush-card .cm-editor .cm-line {
+.ennous-card .cm-editor .cm-line,
+#editor-container .ennous-card .cm-editor .cm-line {
   font-family: var(--ui-font-family) !important;
   line-height: 1.45 !important;
   padding: 0 !important;
@@ -200,8 +200,8 @@
    its marker is pulled back into that padding by a negative text-indent,
    so with the padding zeroed the marker — and a caret before it — went
    past the card's left edge, and wrapped lines lost their hang. */
-.hush-card .cm-editor .cm-line.list-indent,
-#editor-container .hush-card .cm-editor .cm-line.list-indent {
+.ennous-card .cm-editor .cm-line.list-indent,
+#editor-container .ennous-card .cm-editor .cm-line.list-indent {
   padding: 0 !important;
   padding-left: var(--list-indent-pad) !important;
 }
@@ -211,7 +211,7 @@
    and then as the two edges meeting there lighting up. The overlay is an
    inset ::after rather than the card's own border so it sits over the
    card's editor. It stays lit for the length of a drag. */
-.hush-card-resize {
+.ennous-card-resize {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -221,7 +221,7 @@
   cursor: ew-resize;
   touch-action: none;
 }
-.hush-card::after {
+.ennous-card::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -232,8 +232,8 @@
   box-sizing: border-box;
   transition: border-color 0.15s ease;
 }
-.hush-card:has(> .hush-card-resize:hover)::after,
-.hush-card.resizing::after {
+.ennous-card:has(> .ennous-card-resize:hover)::after,
+.ennous-card.resizing::after {
   border-right-color: rgba(128, 128, 128, 0.6);
   border-bottom-color: rgba(128, 128, 128, 0.6);
 }
@@ -244,14 +244,14 @@
    title half the card. The heading spans carry that progression as class
    rules, so they take the line's size here. `cm-md-h*` is
    heading-indent.js's line class. */
-.hush-card .cm-line.cm-md-h1 { font-size: calc(1em + 4px) !important; }
-.hush-card .cm-line.cm-md-h2 { font-size: calc(1em + 2px) !important; }
-.hush-card .cm-line:is(.cm-md-h1, .cm-md-h2, .cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6) * {
+.ennous-card .cm-line.cm-md-h1 { font-size: calc(1em + 4px) !important; }
+.ennous-card .cm-line.cm-md-h2 { font-size: calc(1em + 2px) !important; }
+.ennous-card .cm-line:is(.cm-md-h1, .cm-md-h2, .cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6) * {
   font-size: inherit !important;
   line-height: inherit !important;
 }
-.hush-card .cm-line:is(.cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6),
-.hush-card .cm-line:is(.cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6) * { font-weight: 700 !important; }
+.ennous-card .cm-line:is(.cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6),
+.ennous-card .cm-line:is(.cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6) * { font-weight: 700 !important; }
 
 /* ── In a Doc ───────────────────────────────────────────────────────
  * A card never moves the text (cards/card-doc-float.js): nothing of it
@@ -277,15 +277,15 @@
   pointer-events: auto;
 }
 /* Its width as fitted into the margin it floats in (card-doc-float.js). */
-.cm-card-float > .hush-card { width: var(--float-w) !important; }
+.cm-card-float > .ennous-card { width: var(--float-w) !important; }
 /* Pinned cards (card-doc-float.js): in the editor, outside its scroller,
  * so the text scrolls under them. */
 .cm-card-pin-layer { z-index: 4; }
-.cm-card-float.dragging-source .hush-card { opacity: 0.3; }
+.cm-card-float.dragging-source .ennous-card { opacity: 0.3; }
 
 /* Where insert-at-cursor will put a card's words (card-element.js): a
  * red arrow whose tip rests on the caret's spot. */
-.hush-card-insert-mark {
+.ennous-card-insert-mark {
   position: fixed;
   left: -6px;
   top: -15px;
@@ -295,7 +295,7 @@
   pointer-events: none;
   z-index: var(--z-drag-ghost);
 }
-.hush-card-insert-mark svg {
+.ennous-card-insert-mark svg {
   width: 12px;
   height: 14px;
   fill: none;
@@ -306,7 +306,7 @@
 }
 
 /* Where a card being dragged over a Doc will land. */
-.hush-card-drop-line {
+.ennous-card-drop-line {
   position: fixed;
   height: 2px;
   background: var(--card-drop, #4a90e2);
@@ -321,23 +321,23 @@
  * through — except while it is being edited (a double-click), and its
  * header's buttons while it is selected. The canvas draws the selection
  * frame, so the card doesn't draw its own ring. */
-.nb-card-layer .hush-card {
+.nb-card-layer .ennous-card {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
   pointer-events: none;
 }
-.nb-card-layer .hush-card.editing { pointer-events: auto; }
-.nb-card-layer .hush-card.selected { box-shadow: none; }
-.nb-card-layer .hush-card.selected .hush-card-header > :not(.hush-card-title) { opacity: 1; }
-.nb-card-layer .hush-card.selected .hush-card-btn { pointer-events: auto; }
-.nb-card-layer .hush-card:not(.editing) .hush-card-header { cursor: inherit; }
-.nb-card-layer .hush-card-resize { display: none; }
-.nb-card-layer .hush-card.dragging-source { opacity: 0.3; }
+.nb-card-layer .ennous-card.editing { pointer-events: auto; }
+.nb-card-layer .ennous-card.selected { box-shadow: none; }
+.nb-card-layer .ennous-card.selected .ennous-card-header > :not(.ennous-card-title) { opacity: 1; }
+.nb-card-layer .ennous-card.selected .ennous-card-btn { pointer-events: auto; }
+.nb-card-layer .ennous-card:not(.editing) .ennous-card-header { cursor: inherit; }
+.nb-card-layer .ennous-card-resize { display: none; }
+.nb-card-layer .ennous-card.dragging-source { opacity: 0.3; }
 
 /* ── The drag ghost ──────────────────────────────────────────────── */
-.hush-card-ghost {
+.ennous-card-ghost {
   position: fixed;
   left: 0;
   top: 0;
@@ -347,12 +347,12 @@
   transform-origin: 0 0;
   box-shadow: 0 4px 16px color-mix(in srgb, #000 12%, transparent);
 }
-.hush-card-ghost .hush-card-ghost-text {
+.ennous-card-ghost .ennous-card-ghost-text {
   white-space: pre-wrap;
   overflow: hidden;
   font-size: 14px;
 }
-.hush-card-ghost .hush-card-title { visibility: visible !important; }
+.ennous-card-ghost .ennous-card-title { visibility: visible !important; }
 
 /* ── Sidebar rows (sidebar/files-panel-cards.js) ─────────────────
  * One per card inside a document or notebook, styled like the other
@@ -452,15 +452,15 @@
 /* ── Sidebar hover preview (sidebar/card-preview.js) ─────────────
  * The whole card, over the main content beside its row; carried by
  * its header. */
-.hush-card-ghost.hush-card-preview {
+.ennous-card-ghost.ennous-card-preview {
   pointer-events: auto;
   opacity: 1;
   z-index: var(--z-drag-ghost);
-  animation: hush-card-preview-in 120ms ease-out;
+  animation: ennous-card-preview-in 120ms ease-out;
 }
-.hush-card-preview .hush-card-header { cursor: grab; }
-.hush-card-preview .hush-card-ghost-text {
+.ennous-card-preview .ennous-card-header { cursor: grab; }
+.ennous-card-preview .ennous-card-ghost-text {
   max-height: calc(100vh - 80px);
   overflow-y: auto;
 }
-@keyframes hush-card-preview-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ennous-card-preview-in { from { opacity: 0; } to { opacity: 1; } }

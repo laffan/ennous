@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// Building blocks the three widgets share. Hush's own look: monochrome,
+// Building blocks the three widgets share. Ennous's own look: monochrome,
 // the system face, one line per entry, nothing louder than the names.
 
 /// The shortest a row may be. Every size uses it, with the same type —
@@ -126,9 +126,9 @@ struct FileLink: View {
   var showsDetail = true
 
   var body: some View {
-    Link(destination: HushLink.openFile(file)) {
+    Link(destination: EnnousLink.openFile(file)) {
       EntryRow(
-        symbol: HushGlyph.symbol(for: file.type), title: file.name,
+        symbol: EnnousGlyph.symbol(for: file.type), title: file.name,
         detail: detail, date: file.openedDate, showsDetail: showsDetail)
     }
   }
@@ -170,7 +170,7 @@ struct EmptyNote: View {
 extension View {
   /// The system's own widget background, in whichever appearance the
   /// home screen or desktop is in.
-  func hushWidgetBackground() -> some View {
+  func ennousWidgetBackground() -> some View {
     containerBackground(.background, for: .widget)
   }
 }

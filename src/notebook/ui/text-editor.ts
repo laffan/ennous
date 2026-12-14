@@ -123,7 +123,7 @@ export function createTextEditor(state: DrawingState): HTMLElement {
     // Skip `[[@` (a wikilink is being typed) and `![@` (image-ish).
     const prev = caret >= 3 ? value.charAt(caret - 3) : "";
     if (prev === "[" || prev === "!" || wikilinkPopup) return;
-    const appState = (window as unknown as { __hushState__?: unknown }).__hushState__;
+    const appState = (window as unknown as { __ennousState__?: unknown }).__ennousState__;
     if (!appState) return;
     const [zoteroMod, popupMod]: [any, any] = await Promise.all([
       // @ts-ignore — plain JS modules without .d.ts
@@ -168,7 +168,7 @@ export function createTextEditor(state: DrawingState): HTMLElement {
     // Skip `[[[` — three brackets in a row mean the user is escaping or
     // just typing extra punctuation, not opening a wikilink.
     if (caret >= 3 && value.charAt(caret - 3) === "[") return;
-    const appState = (window as unknown as { __hushState__?: unknown }).__hushState__;
+    const appState = (window as unknown as { __ennousState__?: unknown }).__ennousState__;
     if (!appState) return;
     const [indexMod, popupMod]: [any, any] = await Promise.all([
       // @ts-ignore — wikilink modules are plain JS without .d.ts
@@ -231,7 +231,7 @@ export function createTextEditor(state: DrawingState): HTMLElement {
     // The Docs editing shortcuts, by the user's own bindings
     // (editor/textarea-commands.js). The flowchart's ⌘-arrows aren't
     // among them, so they still reach the branch below.
-    const docsKey = (window as unknown as { __hushInlineTextKey?: (e: KeyboardEvent, t: HTMLTextAreaElement) => boolean }).__hushInlineTextKey;
+    const docsKey = (window as unknown as { __ennousInlineTextKey?: (e: KeyboardEvent, t: HTMLTextAreaElement) => boolean }).__ennousInlineTextKey;
     if (docsKey && !e.isComposing && docsKey(e, textarea)) {
       e.preventDefault();
       e.stopPropagation();

@@ -1,7 +1,7 @@
 /**
  * Table cell rendering — the inline markdown a rendered table's cells
  * show. Cells carry the formatting the extended-syntax guide allows in
- * tables (`code`, links, emphasis) plus Hush's ~~strike~~ and
+ * tables (`code`, links, emphasis) plus Ennous's ~~strike~~ and
  * ==highlight==, and every kind of link the editor knows:
  * `[text](url)`, `<url>`, a bare `https://…` / `www.…` (GFM's autolink
  * extension) and `[[wikilinks]]`. `&#124;` shows a literal pipe.
@@ -145,7 +145,7 @@ export function inlineCellHtml(raw) {
     return put(`<span class="cm-md-table-link cm-md-table-wikilink" data-wikilink="${escHtml(target)}" title="${escHtml(target)}">${escHtml(shown)}</span>`);
   });
   s = stashLinks(s, put);
-  s = s.replace(/<((?:https?|mailto|zotero|hush-[a-z]+):[^\s<>]+)>/gi, (_, url) =>
+  s = s.replace(/<((?:https?|mailto|zotero|ennous-[a-z]+):[^\s<>]+)>/gi, (_, url) =>
     put(linkHtml(url, escHtml(url.startsWith("mailto:") ? url.slice(7) : shortUrl(url)), { bare: true })));
   s = stashBareUrls(s, put);
   s = emphasis(escHtml(s));

@@ -200,7 +200,7 @@ export function createDefaultSettings() {
     // first boot. The legacy `useDesks` flag stays in storage as a
     // deprecated boolean so older settings.json files still parse.
     useDesks: true,
-    // Desk list (synced via `.hush/desks.json`). One entry per desk:
+    // Desk list (synced via `.ennous/desks.json`). One entry per desk:
     // `{ id, name, createdAt }`. Always at least one entry.
     desks: [],
     // Per-desk synced metadata, keyed by desk id. Carries the slot of

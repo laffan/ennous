@@ -42,7 +42,7 @@ export function shortcutText(raw) {
  *  action has been left without one. */
 function shortcutLabel(ref) {
   if (!ref) return "";
-  if (/^shortcut[A-Z]/.test(ref)) return shortcutText(window.__hushState__?.settings?.[ref] || "");
+  if (/^shortcut[A-Z]/.test(ref)) return shortcutText(window.__ennousState__?.settings?.[ref] || "");
   return shortcutText(ref);
 }
 

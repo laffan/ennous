@@ -5,19 +5,19 @@ export async function openExternalUrl(url: string, anchor?: { x: number; y: numb
   // PDF-bookmark deep links navigate inside the app. Routed through a
   // window hook (registered by pdf-bookmarks.js) so the canvas module
   // stays free of app-module imports — same pattern as wikilinks.
-  if (url.startsWith("hush-pdf://")) {
-    const hook = (window as unknown as { __hushOpenPdfBookmark?: (u: string) => void }).__hushOpenPdfBookmark;
+  if (url.startsWith("ennous-pdf://")) {
+    const hook = (window as unknown as { __ennousOpenPdfBookmark?: (u: string) => void }).__ennousOpenPdfBookmark;
     if (typeof hook === "function") { hook(url); return; }
   }
   // Notebook bookmark links — same route, the app's `bookmark-links.js`.
-  if (url.startsWith("hush-nb://") || url.startsWith("hush-pin://")) {
-    const hook = (window as unknown as { __hushOpenNotebookBookmark?: (u: string) => void }).__hushOpenNotebookBookmark;
+  if (url.startsWith("ennous-nb://") || url.startsWith("ennous-pin://")) {
+    const hook = (window as unknown as { __ennousOpenNotebookBookmark?: (u: string) => void }).__ennousOpenNotebookBookmark;
     if (typeof hook === "function") { hook(url); return; }
   }
-  // Zotero deep links open the "Open in Zotero" / "Open in Hush" tooltip
+  // Zotero deep links open the "Open in Zotero" / "Open in Ennous" tooltip
   // menu at the click point (registered by zotero-link-menu.js).
   if (url.startsWith("zotero://")) {
-    const hook = (window as unknown as { __hushOpenZoteroLink?: (u: string, a?: { x: number; y: number }) => void }).__hushOpenZoteroLink;
+    const hook = (window as unknown as { __ennousOpenZoteroLink?: (u: string, a?: { x: number; y: number }) => void }).__ennousOpenZoteroLink;
     if (typeof hook === "function") { hook(url, anchor); return; }
   }
   try {
@@ -40,14 +40,14 @@ export function openLinkRun(
   asPane = false,
 ): void {
   if (linkRun.kind === "url") { void openExternalUrl(linkRun.target, { x: clientX, y: clientY }); return; }
-  const hookName = asPane ? "__hushOpenWikilinkAsPane" : "__hushOpenWikilink";
+  const hookName = asPane ? "__ennousOpenWikilinkAsPane" : "__ennousOpenWikilink";
   const w = window as unknown as Record<string, ((t: string) => void) | undefined>;
   const hook = w[hookName];
   if (typeof hook === "function") { hook(linkRun.target); return; }
   // Late fallback: hook not registered yet (init race).
   // @ts-ignore — wikilink modules are plain JS without .d.ts
   import("../links/wikilink-index.js").then((m: any) => {
-    const appState = (window as unknown as { __hushState__?: unknown }).__hushState__;
+    const appState = (window as unknown as { __ennousState__?: unknown }).__ennousState__;
     if (!appState) return;
     if (asPane) void m.openWikilinkAsPane(appState, linkRun.target);
     else void m.openWikilink(appState, linkRun.target);

@@ -69,7 +69,7 @@ export async function openSettingsWindow(state, opts) {
     }
     new WebviewWindow("settings", {
       url: "/settings.html" + hash,
-      title: "Hush Settings",
+      title: "Ennous Settings",
       width: 640,
       height: 580,
       resizable: true,

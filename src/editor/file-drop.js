@@ -17,9 +17,10 @@ import { logActivity } from "../activity-log.js";
 
 const TEXT_EXTENSIONS = [".md", ".txt", ".text", ".markdown"];
 const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".heic", ".heif", ".avif", ".tif", ".tiff"];
-const NOTEBOOK_EXTENSIONS = [".hushnote"];
-const STACK_EXTENSIONS = [".hushstack"];
-const PROJECT_EXTENSIONS = [".hushproject"];
+// The `.hush*` spellings are files saved before the rename to Ennous.
+const NOTEBOOK_EXTENSIONS = [".ennousnote", ".hushnote"];
+const STACK_EXTENSIONS = [".ennousstack", ".hushstack"];
+const PROJECT_EXTENSIONS = [".ennousproject", ".hushproject"];
 function getExtension(name) {
   const i = name.lastIndexOf(".");
   return i >= 0 ? name.slice(i).toLowerCase() : "";
@@ -343,7 +344,7 @@ export function setupFileDrop(state) {
 }
 
 /** Import a single dropped file into the tree under `parentId`. Handles
- *  both plain-text docs (`.md`, `.txt`) and notebooks (`.hushnote` —
+ *  both plain-text docs (`.md`, `.txt`) and notebooks (`.ennousnote` —
  *  unpacked via the shared notebook-sync zip helper). */
 async function importFileIntoTree(state, file, parentId) {
   const baseName = file.name.replace(/\.[^.]+$/, "") || "Imported";
@@ -354,13 +355,13 @@ async function importFileIntoTree(state, file, parentId) {
     return state.createNotebook(baseName, parentId, { openImmediately: false, initialContent: content });
   }
   if (isStackFile(file)) {
-    // .hushstack is a plain JSON envelope — re-import it verbatim so the
+    // .ennousstack is a plain JSON envelope — re-import it verbatim so the
     // items, widths, and scroll state ride along with the copy.
     const text = await file.text();
     return state.createStack(baseName, parentId, { openImmediately: false, initialContent: text });
   }
   if (isProjectFile(file)) {
-    // .hushproject is a zip envelope bundling the project's docs, notebooks,
+    // .ennousproject is a zip envelope bundling the project's docs, notebooks,
     // and stacks — unpack it into a real project subtree.
     const buf = await file.arrayBuffer();
     return state.importProject(new Uint8Array(buf), parentId, { openImmediately: false });

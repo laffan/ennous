@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Hush</title>
+  <title>Ennous</title>
   <!-- Fonts bundled locally via @fontsource packages -->
   <!--
     Splash styles are inline, and deliberately so. The window is
@@ -20,7 +20,7 @@
     base.css having loaded, so the number is written out here.
   -->
   <style>
-    #hush-splash {
+    #ennous-splash {
       position: fixed;
       inset: 0;
       z-index: 10050;
@@ -36,21 +36,21 @@
        resting opacity plus a `backwards` fill rather than the other way
        round, so that an engine that declines to run the animation leaves
        the mark visible instead of invisible. */
-    #hush-splash svg {
+    #ennous-splash svg {
       width: 200px;
       height: 200px;
       opacity: 0.32;
-      animation: hush-splash-in 420ms ease-out 140ms backwards;
+      animation: ennous-splash-in 420ms ease-out 140ms backwards;
     }
-    @keyframes hush-splash-in { from { opacity: 0; } }
-    #hush-splash.hush-splash-out {
+    @keyframes ennous-splash-in { from { opacity: 0; } }
+    #ennous-splash.ennous-splash-out {
       opacity: 0;
       transition: opacity 220ms ease;
       pointer-events: none;
     }
     @media (prefers-reduced-motion: reduce) {
-      #hush-splash svg { animation: none; }
-      #hush-splash.hush-splash-out { transition: none; }
+      #ennous-splash svg { animation: none; }
+      #ennous-splash.ennous-splash-out { transition: none; }
     }
   </style>
   <link rel="stylesheet" href="/src/styles/main.css" />
@@ -61,7 +61,7 @@
        near-black (#231f20), which would vanish on the splash's black
        ground, so the fill here is the same warm off-white the previous
        mark used. -->
-  <div id="hush-splash">
+  <div id="ennous-splash">
     <svg viewBox="0 0 300 300" aria-hidden="true" focusable="false">
       <path fill="#edeae3" d="M55.4,65.8h75.8v39.2H55.4v-39.2ZM55.4,130.7h91.7v39.2H55.4v-39.2ZM225,234.2H55.4v-39.2h169.6v39.2ZM240.5,169.9h-75.8v-39.2h75.8v39.2ZM244.6,105h-97.4v-39.2h97.4v39.2Z" />
     </svg>
@@ -71,12 +71,12 @@
     // teardown. Both are needed before any module has loaded: the mark is
     // the earliest thing `startup-trace.js` can measure against, and the
     // teardown has to be reachable even if the bundle never finishes.
-    window.__hushSplashAt = performance.now();
-    window.__hushHideSplash = function () {
-      var el = document.getElementById("hush-splash");
-      if (!el || el.classList.contains("hush-splash-out")) return;
-      window.__hushSplashHiddenAt = performance.now();
-      el.classList.add("hush-splash-out");
+    window.__ennousSplashAt = performance.now();
+    window.__ennousHideSplash = function () {
+      var el = document.getElementById("ennous-splash");
+      if (!el || el.classList.contains("ennous-splash-out")) return;
+      window.__ennousSplashHiddenAt = performance.now();
+      el.classList.add("ennous-splash-out");
       var drop = function () { if (el.parentNode) el.parentNode.removeChild(el); };
       el.addEventListener("transitionend", drop, { once: true });
       setTimeout(drop, 400);
@@ -84,7 +84,7 @@
     // Last resort. A boot that throws before it reaches the dismiss call
     // must not leave the user staring at a splash with an app running
     // underneath it.
-    setTimeout(window.__hushHideSplash, 15000);
+    setTimeout(window.__ennousHideSplash, 15000);
   </script>
   <div id="app">
     <div id="drag-region" data-tauri-drag-region></div>

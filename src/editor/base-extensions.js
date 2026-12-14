@@ -7,7 +7,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
 import { Strikethrough, Table } from "@lezer/markdown";
 import { history, historyKeymap } from "@codemirror/commands";
-import { hushDefaultKeymap } from "./default-keymap.js";
+import { ennousDefaultKeymap } from "./default-keymap.js";
 import { createPlainCopy } from "./plain-copy.js";
 import { wrapOnSelection } from "./wrap-on-selection.js";
 import { getActiveTheme } from "../themes/index.js";
@@ -155,7 +155,7 @@ export function createStrikethroughFallback(state) {
 /**
  * Build the shared CodeMirror extension set used by both the main editor
  * and floating pane editors.  This is the single source of truth for the
- * Hush writing experience (theme, syntax, shortcuts, plugins).
+ * Ennous writing experience (theme, syntax, shortcuts, plugins).
  *
  * @param {object}   state     AppState
  * @param {function} [onChange] Optional callback fired on every docChanged
@@ -218,7 +218,7 @@ export function createBaseExtensions(state, onChange, opts) {
 
   const strikethroughFallback = createStrikethroughFallback(state);
 
-  const hushTheme = EditorView.theme({
+  const ennousTheme = EditorView.theme({
     "&": { height: "100%" },
     ".cm-scroller": {
       fontFamily: "var(--font-family)",
@@ -235,7 +235,7 @@ export function createBaseExtensions(state, onChange, opts) {
   });
 
   const extensions = [
-    hushTheme,
+    ennousTheme,
     _themeComp.of(activeTheme ? activeTheme.extension : []),
     _highlightComp.of(syntaxHighlighting(
       getMarkdownHighlight(nh, nhc ? undefined : (headerOverride || activeTheme?.headingColor), hScale, { underline: underlineHeaders })
@@ -318,7 +318,7 @@ export function createBaseExtensions(state, onChange, opts) {
     // in `#editor-container`: a floating pane or a Zen overlay left
     // readable defeats the whole mode.
     createPrivacyExtensions(state),
-    keymap.of([...hushDefaultKeymap, ...historyKeymap]),
+    keymap.of([...ennousDefaultKeymap, ...historyKeymap]),
     Prec.highest(keymap.of(buildFixedKeymap(state))),
     placeholder(opts?.placeholder || "Start writing..."),
     EditorView.lineWrapping,

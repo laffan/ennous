@@ -1,6 +1,6 @@
-//! `.hushnote` zip codec — the Rust twin of `src/sync/notebook-sync.js`.
+//! `.ennousnote` zip codec — the Rust twin of `src/sync/notebook-sync.js`.
 //!
-//! A `.hushnote` is a ZIP archive containing:
+//! A `.ennousnote` is a ZIP archive containing:
 //!   data.json   — the notebook envelope (shapes + layers + flowEdges) with
 //!                 image dataUrls in shapes replaced by relative paths
 //!                 ("images/img_N.png") into the zip
@@ -21,11 +21,11 @@ use zip::write::SimpleFileOptions;
 type BoxError = Box<dyn std::error::Error>;
 
 /// Pack a notebook's internal JSON content (envelope or legacy bare
-/// `Shape[]`) into `.hushnote` zip bytes. Always emits the envelope form
+/// `Shape[]`) into `.ennousnote` zip bytes. Always emits the envelope form
 /// inside the zip.
 pub fn pack(json_content: &str) -> Result<Vec<u8>, BoxError> {
     // Fast path: the autosave pipeline hands us content that is already
-    // in envelope form (encodeNotebookContent emits `{"format":"hushnote"`
+    // in envelope form (encodeNotebookContent emits `{"format":"ennousnote"`
     // first), and when it embeds no data-URL images there is nothing to
     // extract into the zip. Skip the parse → rewrite → re-serialize round
     // trip in that case — on a stroke-heavy multi-MB notebook that round
@@ -34,7 +34,7 @@ pub fn pack(json_content: &str) -> Result<Vec<u8>, BoxError> {
     // a text shape's body) merely falls back to the slow path, which is
     // always correct.
     let trimmed = json_content.trim_start();
-    if trimmed.starts_with("{\"format\":\"hushnote\"") && !json_content.contains("\"data:") {
+    if trimmed.starts_with("{\"format\":\"ennousnote\"") && !json_content.contains("\"data:") {
         return zip_envelope(trimmed.as_bytes(), &[]);
     }
 
@@ -47,17 +47,22 @@ pub fn pack(json_content: &str) -> Result<Vec<u8>, BoxError> {
     // Normalise to the envelope shape.
     let mut envelope = match parsed {
         Value::Array(shapes) => serde_json::json!({
-            "format": "hushnote", "version": 1, "shapes": shapes,
+            "format": "ennousnote", "version": 1, "shapes": shapes,
         }),
         Value::Object(mut map) => {
             if !map.contains_key("shapes") {
                 map.insert("shapes".to_string(), Value::Array(Vec::new()));
             }
-            map.entry("format".to_string()).or_insert(Value::String("hushnote".into()));
+            // Notebooks saved under Hush say "hushnote"; write them back
+            // under the current name.
+            let format = map.entry("format".to_string()).or_insert(Value::String("ennousnote".into()));
+            if format == "hushnote" {
+                *format = Value::String("ennousnote".into());
+            }
             map.entry("version".to_string()).or_insert(Value::Number(1.into()));
             Value::Object(map)
         }
-        _ => serde_json::json!({ "format": "hushnote", "version": 1, "shapes": [] }),
+        _ => serde_json::json!({ "format": "ennousnote", "version": 1, "shapes": [] }),
     };
 
     // Extract embedded images: shapes[].dataUrl beginning "data:" become
@@ -86,7 +91,7 @@ pub fn pack(json_content: &str) -> Result<Vec<u8>, BoxError> {
     zip_envelope(serde_json::to_string(&envelope)?.as_bytes(), &images)
 }
 
-/// Write the envelope JSON (+ extracted image entries) into `.hushnote`
+/// Write the envelope JSON (+ extracted image entries) into `.ennousnote`
 /// zip bytes. Shared by pack()'s fast and slow paths.
 fn zip_envelope(data_json: &[u8], images: &[(String, Vec<u8>)]) -> Result<Vec<u8>, BoxError> {
     let mut cursor = Cursor::new(Vec::new());
@@ -112,7 +117,7 @@ fn zip_envelope(data_json: &[u8], images: &[(String, Vec<u8>)]) -> Result<Vec<u8
     Ok(cursor.into_inner())
 }
 
-/// Unpack `.hushnote` zip bytes back into the internal JSON content
+/// Unpack `.ennousnote` zip bytes back into the internal JSON content
 /// string, re-inlining any images/ entries as base64 dataUrls. Bytes that
 /// aren't a zip are assumed to be a raw JSON payload (legacy / hand-made
 /// files) and returned as-is.
@@ -180,7 +185,7 @@ pub fn read_data_json(bytes: &[u8]) -> Result<String, BoxError> {
     Ok(data)
 }
 
-/// Swap a `.hushnote`'s `data.json` for `new_data`, copying every other
+/// Swap a `.ennousnote`'s `data.json` for `new_data`, copying every other
 /// entry through byte for byte. The counterpart to `read_data_json`: a
 /// caller that only edits envelope fields never has to decode, re-encode,
 /// or even look at the images. Non-zip bytes get the new body verbatim.
@@ -248,7 +253,7 @@ mod tests {
     fn round_trips_envelope_with_embedded_image() {
         let px = B64.encode([137u8, 80, 78, 71]); // arbitrary bytes
         let content = format!(
-            r#"{{"format":"hushnote","version":1,"shapes":[{{"id":"a","type":"image","dataUrl":"data:image/png;base64,{px}"}},{{"id":"b","type":"text","text":"hi"}}]}}"#
+            r#"{{"format":"ennousnote","version":1,"shapes":[{{"id":"a","type":"image","dataUrl":"data:image/png;base64,{px}"}},{{"id":"b","type":"text","text":"hi"}}]}}"#
         );
         let zipped = pack(&content).unwrap();
         assert!(zipped.starts_with(b"PK"));
@@ -265,14 +270,14 @@ mod tests {
         // Envelope-form content with no data-URLs takes pack()'s fast
         // path (no parse → re-serialize) — the stored data.json must be
         // the input string byte-for-byte.
-        let content = r#"{"format":"hushnote","version":1,"shapes":[{"id":"s1","type":"draw","points":[{"x":1,"y":2,"pressure":0.5}]},{"id":"t1","type":"text","text":"note about data: URLs"}],"layers":[]}"#;
+        let content = r#"{"format":"ennousnote","version":1,"shapes":[{"id":"s1","type":"draw","points":[{"x":1,"y":2,"pressure":0.5}]},{"id":"t1","type":"text","text":"note about data: URLs"}],"layers":[]}"#;
         let zipped = pack(content).unwrap();
         assert!(zipped.starts_with(b"PK"));
         assert_eq!(unpack(&zipped).unwrap(), content);
 
         // A text body merely *mentioning* a quoted data: URL falls back
         // to the slow path — still correct, just re-serialized.
-        let with_quoted = r#"{"format":"hushnote","version":1,"shapes":[{"id":"t2","type":"text","text":"see \"data:foo\""}]}"#;
+        let with_quoted = r#"{"format":"ennousnote","version":1,"shapes":[{"id":"t2","type":"text","text":"see \"data:foo\""}]}"#;
         let back = unpack(&pack(with_quoted).unwrap()).unwrap();
         let v: Value = serde_json::from_str(&back).unwrap();
         assert_eq!(v["shapes"][0]["id"], "t2");
@@ -285,7 +290,7 @@ mod tests {
     fn round_trips_unknown_envelope_fields() {
         let png = "data:image/png;base64,iVBORw0KGgo=";
         let content = format!(
-            r#"{{"format":"hushnote","version":1,"shapes":[{{"id":"s1","type":"image","dataUrl":"{png}"}}],"layers":[{{"id":"l1"}}],"splits":[{{"id":"sp1","orientation":"horizontal","a":10,"b":20}}],"bookmarks":[{{"id":"b1"}}],"proof":{{"sourceName":"Paper","pageLayerId":"l1","pages":[{{"index":0,"shapeId":"s1","thumbDataUrl":"{png}"}}]}}}}"#
+            r#"{{"format":"ennousnote","version":1,"shapes":[{{"id":"s1","type":"image","dataUrl":"{png}"}}],"layers":[{{"id":"l1"}}],"splits":[{{"id":"sp1","orientation":"horizontal","a":10,"b":20}}],"bookmarks":[{{"id":"b1"}}],"proof":{{"sourceName":"Paper","pageLayerId":"l1","pages":[{{"index":0,"shapeId":"s1","thumbDataUrl":"{png}"}}]}}}}"#
         );
         let packed = pack(&content).unwrap();
         let back: Value = serde_json::from_str(&unpack(&packed).unwrap()).unwrap();
@@ -304,7 +309,7 @@ mod tests {
     fn data_json_round_trip_preserves_images_byte_for_byte() {
         let bytes = [137u8, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3];
         let content = format!(
-            r#"{{"format":"hushnote","version":1,"shapes":[{{"id":"a","type":"image","dataUrl":"data:image/png;base64,{}"}},{{"id":"b","type":"text","text":"[[Old]]"}}],"proof":{{"sourceName":"Paper"}}}}"#,
+            r#"{{"format":"ennousnote","version":1,"shapes":[{{"id":"a","type":"image","dataUrl":"data:image/png;base64,{}"}},{{"id":"b","type":"text","text":"[[Old]]"}}],"proof":{{"sourceName":"Paper"}}}}"#,
             B64.encode(bytes)
         );
         let packed = pack(&content).unwrap();
@@ -328,9 +333,9 @@ mod tests {
 
     #[test]
     fn data_json_helpers_pass_non_zip_bytes_through() {
-        let raw = r#"{"format":"hushnote","version":1,"shapes":[]}"#;
+        let raw = r#"{"format":"ennousnote","version":1,"shapes":[]}"#;
         assert_eq!(read_data_json(raw.as_bytes()).unwrap(), raw);
-        let next = r#"{"format":"hushnote","version":1,"shapes":[{"id":"x"}]}"#;
+        let next = r#"{"format":"ennousnote","version":1,"shapes":[{"id":"x"}]}"#;
         assert_eq!(replace_data_json(raw.as_bytes(), next).unwrap(), next.as_bytes());
     }
 
@@ -339,11 +344,11 @@ mod tests {
         let zipped = pack("[]").unwrap();
         let back = unpack(&zipped).unwrap();
         let v: Value = serde_json::from_str(&back).unwrap();
-        assert_eq!(v["format"], "hushnote");
+        assert_eq!(v["format"], "ennousnote");
         assert_eq!(v["shapes"].as_array().unwrap().len(), 0);
 
         // Non-zip bytes pass through untouched.
-        let raw = r#"{"format":"hushnote","version":1,"shapes":[]}"#;
+        let raw = r#"{"format":"ennousnote","version":1,"shapes":[]}"#;
         assert_eq!(unpack(raw.as_bytes()).unwrap(), raw);
     }
 }

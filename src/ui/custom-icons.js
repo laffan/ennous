@@ -88,7 +88,7 @@ export function customIconSvg(name, className = "") {
 
 /** The custom icon a desk wears, by name, or null. Desks keep it in
  *  their portable meta (`desksMeta[deskId].icon`, mirrored into the
- *  desk's `.hushdesk`), beside the style and Ratchet choices. */
+ *  desk's `.ennousdesk`), beside the style and Ratchet choices. */
 export function deskIconName(state, deskId) {
   const name = state?.settings?.desksMeta?.[deskId]?.icon;
   return isCustomIcon(name) ? name : null;

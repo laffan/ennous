@@ -39,7 +39,7 @@ export async function getBackupTarget(deskId) {
 }
 
 /** The folder to offer by default: the last one chosen, else
- *  Documents/Hush Backups. */
+ *  Documents/Ennous Backups. */
 export async function defaultBackupFolder() {
   if (!IS_TAURI) return "";
   try { return await invoke("desk_backup_default_folder"); }

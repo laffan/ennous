@@ -1,13 +1,13 @@
 /**
  * Markdown → RTF for the doc export modal's "RTF" format. Produces a
  * compact, word-processor-friendly RTF 1.x document covering the
- * markdown subset Hush actually emits: headings, paragraphs, block
+ * markdown subset Ennous actually emits: headings, paragraphs, block
  * quotes, ordered / unordered lists, fenced code, horizontal rules, and
  * inline **bold** / *italic* / `code` / links / images.
  *
  * Like `editor/google-docs/markdown-to-html.js`, this is a one-way
  * exporter, not a general markdown engine — anything outside that subset
- * degrades to its visible text. Hush-specific syntax is normalised on the
+ * degrades to its visible text. Ennous-specific syntax is normalised on the
  * way out: `%%comments%%` are dropped and `==highlight==` collapses to
  * plain text (RTF has no portable highlight that every reader honours).
  *

@@ -38,7 +38,7 @@ export function normalizeBookmarks(raw: unknown): NotebookBookmark[] {
 
 /**
  * Proofread pins — the text shapes with `pin: true` this replaced — as
- * bookmarks. Same id, so a `hush-pin://` link still lands; placed where
+ * bookmarks. Same id, so a `ennous-pin://` link still lands; placed where
  * the pin's dot was drawn.
  */
 export function pinsToBookmarks(shapes: Shape[]): { shapes: Shape[]; bookmarks: NotebookBookmark[] } {

@@ -8,7 +8,7 @@
  *   - the pen-mode freehand lasso (engine SVG path).
  *
  * All three hand a **world-space polygon** to `collectShapesInPolygon`
- * and get back a set of Hush shape ids. A rectangle is just a 4-point
+ * and get back a set of Ennous shape ids. A rectangle is just a 4-point
  * polygon, so the marquee and the lasso can't drift apart in what they
  * consider "inside" — which is the whole point: before this module the
  * lasso lived in the stroke engine and could only ever see strokes,

@@ -26,17 +26,17 @@ export function startRatchet(state, minutes) {
   const endTime = minutes == null ? null : Date.now() + minutes * 60 * 1000;
   state.ratchetEndTime = endTime;
   state.ratchetMode = true;
-  localStorage.setItem("hush_ratchet_end", endTime == null ? RATCHET_UNTIMED : endTime.toString());
+  localStorage.setItem("ennous_ratchet_end", endTime == null ? RATCHET_UNTIMED : endTime.toString());
   state.emit("mode-changed");
 }
 
-/** What `hush_ratchet_end` holds for an untimed session. */
+/** What `ennous_ratchet_end` holds for an untimed session. */
 export const RATCHET_UNTIMED = "untimed";
 
 export function stopRatchet(state) {
   state.ratchetMode = false;
   state.ratchetEndTime = null;
-  localStorage.removeItem("hush_ratchet_end");
+  localStorage.removeItem("ennous_ratchet_end");
   state.emit("mode-changed");
 }
 

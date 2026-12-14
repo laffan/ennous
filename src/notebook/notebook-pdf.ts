@@ -9,7 +9,7 @@
  * reader, so no font program is embedded. Glyph coverage is WinAnsi
  * (Latin-1 + a few extras); codepoints outside that range are replaced
  * with `?`. Notebooks dominated by emoji, CJK, etc. should export as
- * PNG/JPG/.hushnote instead.
+ * PNG/JPG/.ennousnote instead.
  *
  * The text positioning is per-run absolute (Tm before each Tj) so glyph
  * advance metrics inside a run come from the PDF reader's Helvetica

@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/nickelpack/npe/main/tauri.conf.json",
-  "productName": "Hush",
+  "productName": "Ennous",
   "version": "0.3.0",
-  "identifier": "com.hushwriter.app",
+  "identifier": "io.natelaffan.ennouswriter",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -31,7 +31,7 @@
       "id": "main-tray",
       "iconPath": "icons/tray-icon.png",
       "iconAsTemplate": true,
-      "tooltip": "Hush"
+      "tooltip": "Ennous"
     },
     "security": {
       "csp": {
@@ -84,7 +84,7 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["hushwriter"]
+        "schemes": ["ennouswriter", "hushwriter"]
       }
     }
   }

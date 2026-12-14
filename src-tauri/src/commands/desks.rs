@@ -17,7 +17,7 @@ fn store() -> DeskStore {
 }
 
 /// A desk watcher that couldn't arm — almost always a registration whose
-/// folder is gone (deleted, or moved outside Hush), which `notify`
+/// folder is gone (deleted, or moved outside Ennous), which `notify`
 /// reports as "Not a directory". Harmless in itself: nothing reads or
 /// writes through a registration without a `tree.json` behind it. Said
 /// once per desk in the activity log, where it can be found afterwards,
@@ -343,11 +343,11 @@ pub fn desk_reconcile(state: State<AppState>, desk_id: String) -> Result<ScanRep
         .map_err(|e| e.to_string())
 }
 
-/// The desk's portable `meta` object from `.hushdesk` — style choice,
+/// The desk's portable `meta` object from `.ennousdesk` — style choice,
 /// last-open file, desk stickies.
 ///
 /// Both meta commands run under the file manager's mutex, like the
-/// reconcile above: `save_file_tree` rewrites every desk's `.hushdesk`
+/// reconcile above: `save_file_tree` rewrites every desk's `.ennousdesk`
 /// (read, patch name/id, write back), so a meta write that landed
 /// between its read and its write was silently undone — a desk's new
 /// style lost on disk, and pulled back over the app's by the next
@@ -361,7 +361,7 @@ pub async fn desk_meta_get(
     Ok(state.file_manager.lock().unwrap().load_desk_meta(&desk_id))
 }
 
-/// Field-merge `patch` into the desk's `.hushdesk` meta (values stored
+/// Field-merge `patch` into the desk's `.ennousdesk` meta (values stored
 /// verbatim, null included).
 #[tauri::command]
 pub async fn desk_meta_set(

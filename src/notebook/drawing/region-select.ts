@@ -1,7 +1,7 @@
 /* src/notebook/drawing/region-select.ts
  *
  * Pen-mode region selection: the glue between the stroke engine's
- * lasso / marquee gestures and Hush's shape-level hit test.
+ * lasso / marquee gestures and Ennous's shape-level hit test.
  *
  * The engine can only see strokes, so it no longer decides what a
  * region selected. It hands the polygon up (engine deltas #32/#33) and
@@ -121,7 +121,7 @@ export function createRegionSelect(deps: {
   }
 
   /** The engine has already dropped its own selection by the time a
-   *  region gesture starts; drop Hush's too so the canvas isn't still
+   *  region gesture starts; drop Ennous's too so the canvas isn't still
    *  painting highlights around shapes the sweep is about to replace. */
   function beginRegionGesture(): void {
     // Flip to select first: the stroke engine must stop accepting
@@ -201,7 +201,7 @@ export function createRegionSelect(deps: {
   }
 
   function onEngineDragStart(kind: "move" | "resize" | "rotate"): void {
-    // Hide Hush's own group highlight + selection toolbar for the
+    // Hide Ennous's own group highlight + selection toolbar for the
     // duration so the engine bbox is the only chrome tracking the
     // gesture — two boxes on slightly different paths read as lag.
     if (!state.strokeEngineDragging) {

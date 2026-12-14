@@ -1,12 +1,12 @@
 /* ===== Doc folding =====
-   The fold arrow (createFoldArrowPlugin) appends a `.hush-fold-arrow`
+   The fold arrow (createFoldArrowPlugin) appends a `.ennous-fold-arrow`
    element inside `view.scrollDOM`; its `left` is set to the text
    column's left edge and a translateX pulls it just into the left
    margin, mirroring the line-indicator arrow gutter. The unwrap pill
-   (`.hush-fold-pill`) is the placeholder rendered in place of folded
+   (`.ennous-fold-pill`) is the placeholder rendered in place of folded
    content. */
 
-.hush-fold-arrow {
+.ennous-fold-arrow {
   position: absolute;
   display: none;
   align-items: center;
@@ -19,10 +19,10 @@
   z-index: 5;
   transition: opacity 0.12s ease;
 }
-.hush-fold-arrow:hover {
+.ennous-fold-arrow:hover {
   opacity: 0.95;
 }
-.hush-fold-arrow svg {
+.ennous-fold-arrow svg {
   width: 12px;
   height: 12px;
   display: block;
@@ -35,17 +35,17 @@
 }
 /* Folded sections keep a persistent unfold arrow (right-pointing) in the
    gutter so they read as collapsed and can be toggled without the pill. */
-.hush-fold-arrow-folded {
+.ennous-fold-arrow-folded {
   opacity: 0.85;
 }
-.hush-fold-arrow-folded:hover {
+.ennous-fold-arrow-folded:hover {
   opacity: 1;
 }
-.hush-fold-arrow-folded svg {
+.ennous-fold-arrow-folded svg {
   transform: rotate(-90deg);
 }
 
-.hush-fold-pill {
+.ennous-fold-pill {
   display: inline-flex;
   align-items: center;
   margin: 0 5px;
@@ -57,12 +57,12 @@
   white-space: nowrap;
   vertical-align: baseline;
   user-select: none;
-  color: var(--hush-fold-red, #e5484d);
-  background: color-mix(in srgb, var(--hush-fold-red, #e5484d) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--hush-fold-red, #e5484d) 36%, transparent);
+  color: var(--ennous-fold-red, #e5484d);
+  background: color-mix(in srgb, var(--ennous-fold-red, #e5484d) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ennous-fold-red, #e5484d) 36%, transparent);
   opacity: 0.82;
   transition: opacity 0.12s ease;
 }
-.hush-fold-pill:hover {
+.ennous-fold-pill:hover {
   opacity: 1;
 }

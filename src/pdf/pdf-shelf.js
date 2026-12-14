@@ -205,7 +205,7 @@ function render() {
       authors: meta?.authors || "",
       year: meta?.year || "",
       // Project aliases carry their own added-to-project stamp; the
-      // desk shelf falls back to the registry's added-to-Hush time.
+      // desk shelf falls back to the registry's added-to-Ennous time.
       addedAt: node.addedAt || meta?.addedAt || 0,
       openedAt: meta?.openedAt || 0,
       pending: !isPdfDownloaded(node.fileId),

@@ -188,7 +188,7 @@ pub fn local_sync_rename(
 
 /// Delete a directory only if nothing but ignorable junk remains inside.
 /// Returns true when removed. Used after moving a folder's contents into
-/// the Hush tree so files the listing filter hid are never destroyed.
+/// the Ennous tree so files the listing filter hid are never destroyed.
 #[tauri::command]
 pub fn local_sync_delete_dir_if_clean(
     state: State<AppState>,

@@ -96,10 +96,10 @@ fn an_indexed_file_with_no_tree_row_gets_one_back() {
     // Two files the far device published ids for, one nested.
     fs::create_dir_all(folder.join("2026")).unwrap();
     fs::write(folder.join("Loose.md"), "loose").unwrap();
-    fs::write(folder.join("2026/Nested.hushnote"), "{}").unwrap();
+    fs::write(folder.join("2026/Nested.ennousnote"), "{}").unwrap();
     let mut index = store.load_index("d1");
     index.insert("their-loose".into(), "Loose.md".into());
-    index.insert("their-nested".into(), "2026/Nested.hushnote".into());
+    index.insert("their-nested".into(), "2026/Nested.ennousnote".into());
     // ...and one whose file hasn't been delivered here yet.
     index.insert("their-absent".into(), "Later.md".into());
     store.save_index("d1", &index).unwrap();
