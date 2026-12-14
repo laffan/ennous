@@ -37,8 +37,8 @@
        round, so that an engine that declines to run the animation leaves
        the mark visible instead of invisible. */
     #ennous-splash svg {
-      width: 200px;
-      height: 200px;
+      width: 126px;
+      height: 112.5px;
       opacity: 0.32;
       animation: ennous-splash-in 420ms ease-out 140ms backwards;
     }
@@ -56,14 +56,20 @@
   <link rel="stylesheet" href="/src/styles/main.css" />
 </head>
 <body>
-  <!-- The startup mark, drawn from icons/startup-screen.svg: five text
-       rules on a 300-unit grid, filled solid. The source file paints them
-       near-black (#231f20), which would vanish on the splash's black
-       ground, so the fill here is the same warm off-white the previous
-       mark used. -->
+  <!-- The startup mark, copied from app-mark.svg at the repo root: six
+       bars in three rows. The source file paints them black, which would
+       vanish on the splash's black ground, so the fill here is the warm
+       off-white the splash has always used. -->
   <div id="ennous-splash">
-    <svg viewBox="0 0 300 300" aria-hidden="true" focusable="false">
-      <path fill="#edeae3" d="M55.4,65.8h75.8v39.2H55.4v-39.2ZM55.4,130.7h91.7v39.2H55.4v-39.2ZM225,234.2H55.4v-39.2h169.6v39.2ZM240.5,169.9h-75.8v-39.2h75.8v39.2ZM244.6,105h-97.4v-39.2h97.4v39.2Z" />
+    <svg viewBox="0 0 495 442" aria-hidden="true" focusable="false">
+      <g fill="#edeae3">
+        <rect x="0" y="0" width="200" height="102" />
+        <rect x="242" y="0" width="253" height="102" />
+        <rect x="0" y="172" width="240" height="102" />
+        <rect x="287" y="172" width="123" height="102" />
+        <rect x="0" y="340" width="200" height="102" />
+        <rect x="242" y="340" width="253" height="102" />
+      </g>
     </svg>
   </div>
   <script>
