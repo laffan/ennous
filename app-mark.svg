@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 495 442" width="495" height="442">
+  <g fill="#000000">
+    <!-- Top row -->
+    <rect x="0" y="0" width="200" height="102" />
+    <rect x="242" y="0" width="253" height="102" />
+
+    <!-- Middle row -->
+    <rect x="0" y="172" width="240" height="102" />
+    <rect x="287" y="172" width="123" height="102" />
+
+    <!-- Bottom row -->
+    <rect x="0" y="340" width="200" height="102" />
+    <rect x="242" y="340" width="253" height="102" />
+  </g>
+</svg>
