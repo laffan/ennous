@@ -34,7 +34,7 @@ fn a_desk_round_trips_through_an_archive_with_a_new_identity() {
     );
     store.save_forest(&[original]).unwrap();
 
-    let info = store.archive_desk("orig", "Archive Round Trip").unwrap();
+    let info = store.archive_desk("orig", "Archive Round Trip", &|_| {}).unwrap();
     assert_eq!(info.name, "Archive Round Trip");
     assert!(info.files >= 3, "tree, index and the doc at minimum: {}", info.files);
     assert!(!info.was_local);
@@ -69,7 +69,7 @@ fn archiving_leaves_the_desk_in_place_until_it_is_discarded() {
         .save_forest(&[desk("keep", "Discard Me", vec![node("n1", "document", "Note", Some("f-note"), Vec::new())])])
         .unwrap();
 
-    let info = store.archive_desk("keep", "Discard Me").unwrap();
+    let info = store.archive_desk("keep", "Discard Me", &|_| {}).unwrap();
     assert!(dir.path().join("desks/keep/.ennous/tree.json").exists(),
         "archiving alone must not remove the desk — a failed archive can't cost the user their files");
 
@@ -83,6 +83,38 @@ fn archiving_leaves_the_desk_in_place_until_it_is_discarded() {
     let fid = restored.children.iter().find_map(|c| c.file_id.clone()).unwrap();
     assert_eq!(store.read_by_id(&fid).unwrap().0, "note");
 
+}
+
+/// The archiving overlay's bar: it starts at nothing done, never goes
+/// back, and ends on everything — and a file that is stored rather than
+/// deflated comes back byte for byte.
+#[test]
+fn archiving_reports_every_file_and_stores_compressed_formats_whole() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = DeskStore::new(dir.path());
+    store.write_by_id("f-note", "note").unwrap();
+    store
+        .save_forest(&[desk("prog", "Progress", vec![node("n1", "document", "Note", Some("f-note"), Vec::new())])])
+        .unwrap();
+    let image: Vec<u8> = vec![7; 40_000];
+    fs::create_dir_all(dir.path().join("desks/prog/Images")).unwrap();
+    fs::write(dir.path().join("desks/prog/Images/a.PNG"), &image).unwrap();
+
+    let seen = std::cell::RefCell::new(Vec::new());
+    let info = store.archive_desk("prog", "Progress", &|p| seen.borrow_mut().push(p)).unwrap();
+    let seen = seen.into_inner();
+    assert_eq!(seen.len(), info.files + 1);
+    assert_eq!((seen[0].files, seen[0].bytes), (0, 0));
+    assert!(seen.windows(2).all(|w| w[1].files == w[0].files + 1 && w[1].bytes >= w[0].bytes));
+    let last = seen.last().unwrap();
+    assert_eq!((last.files, last.bytes), (last.total_files, last.total_bytes));
+
+    let mut zip = zip::ZipArchive::new(File::open(&info.path).unwrap()).unwrap();
+    let mut entry = zip.by_name("desk/Images/a.PNG").unwrap();
+    assert_eq!(entry.compression(), zip::CompressionMethod::Stored);
+    let mut back = Vec::new();
+    entry.read_to_end(&mut back).unwrap();
+    assert_eq!(back, image);
 }
 
 #[test]

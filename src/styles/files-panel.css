@@ -1763,6 +1763,39 @@ html[data-theme="dark"] .tree-item-inbox-edited.stale {
   justify-content: flex-end;
 }
 
+/* While a desk is being archived (sidebar/desk-archive-progress.js). The
+   overlay takes the pointer from the first frame; what fades in after a
+   beat is only its paint, so a small desk doesn't flash it. */
+.desk-archive-progress {
+  z-index: var(--z-modal);
+  animation: desk-archive-progress-in 160ms ease-out 200ms backwards;
+}
+@keyframes desk-archive-progress-in { from { opacity: 0; } }
+.desk-archive-progress .desk-archive-modal {
+  width: min(400px, 92vw);
+  padding: 16px;
+}
+.desk-archive-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(128, 128, 128, 0.25);
+  overflow: hidden;
+}
+.desk-archive-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 2px;
+  background: var(--fg);
+  opacity: 0.7;
+  transition: width 0.15s linear;
+}
+.desk-archive-progress .desk-archive-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ⌘ held over an alert modal: each option's key (ui/modal-shortcuts.js). */
 .modal-shortcut-hint {
   display: none;

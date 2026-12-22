@@ -295,6 +295,7 @@ impl DeskStore {
             at,
             &is_pdf,
             &[(PDFS_ENTRY.to_string(), pdfs)],
+            &|_| {},
         )?;
         let bytes = buf.len() as u64;
         // Atomic, so a provider syncing the folder never carries a

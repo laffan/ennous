@@ -383,21 +383,48 @@ pub async fn desk_meta_set(
 // the app — so a failed archive can never cost the user a desk.
 
 /// Zip a desk's folder into the internal archive. Leaves the desk alone.
+/// Off the main thread: a desk with PDFs takes seconds, and a file its
+/// sync provider hasn't downloaded takes as long as the download. How far
+/// it is goes out as `desk-archive-progress` `{ runId, files, totalFiles,
+/// bytes, totalBytes }`, at most every 50 ms bar the last.
 #[tauri::command]
-pub fn desk_archive(
+pub async fn desk_archive(
+    app: tauri::AppHandle,
     desk_id: String,
     desk_name: String,
+    run_id: String,
 ) -> Result<crate::desk_archive::ArchiveInfo, String> {
-    store()
-        .archive_desk(&desk_id, &desk_name)
-        .map_err(|e| e.to_string())
+    use std::time::{Duration, Instant};
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let last = std::cell::Cell::new(None::<Instant>);
+        let progress = move |p: crate::desk_archive::ZipProgress| {
+            let due = last.get().is_none_or(|t| t.elapsed() >= Duration::from_millis(50));
+            if !due && p.files < p.total_files {
+                return;
+            }
+            last.set(Some(Instant::now()));
+            let _ = app.emit("desk-archive-progress", serde_json::json!({
+                "runId": run_id,
+                "files": p.files,
+                "totalFiles": p.total_files,
+                "bytes": p.bytes,
+                "totalBytes": p.total_bytes,
+            }));
+        };
+        store().archive_desk(&desk_id, &desk_name, &progress).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Remove an archived desk's live folder. A no-op for a local desk — the
 /// archive copied that folder and it belongs to the user.
 #[tauri::command]
-pub fn desk_discard_archived(desk_id: String) -> Result<(), String> {
-    store().discard_archived_desk(&desk_id).map_err(|e| e.to_string())
+pub async fn desk_discard_archived(desk_id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || store().discard_archived_desk(&desk_id).map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

@@ -49,6 +49,17 @@ pub struct ArchiveInfo {
     pub was_local: bool,
 }
 
+/// How far through a desk's files an archive is. Bytes as well as files:
+/// one scanned PDF can outweigh a thousand notes.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipProgress {
+    pub files: usize,
+    pub total_files: usize,
+    pub bytes: u64,
+    pub total_bytes: u64,
+}
+
 fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -102,8 +113,14 @@ impl DeskStore {
 
     /// Zip a desk's folder into the archive directory and return the
     /// entry. Does **not** remove the desk — the caller decides that, so
-    /// a failed archive can't cost the user their desk.
-    pub fn archive_desk(&self, desk_id: &str, desk_name: &str) -> Result<ArchiveInfo, BoxError> {
+    /// a failed archive can't cost the user their desk. `progress` is told
+    /// after every file read.
+    pub fn archive_desk(
+        &self,
+        desk_id: &str,
+        desk_name: &str,
+        progress: &dyn Fn(ZipProgress),
+    ) -> Result<ArchiveInfo, BoxError> {
         let root = self.desk_dir(desk_id);
         if !root.is_dir() {
             return Err(format!("desk {} has no folder to archive", desk_id).into());
@@ -116,7 +133,8 @@ impl DeskStore {
         let file_name = format!("{}-{}.{}", slug(desk_name), stamp, ARCHIVE_EXT);
         let path = dir.join(&file_name);
 
-        let (buf, files) = build_desk_zip(&root, desk_name, desk_id, was_local, stamp)?;
+        let (buf, files) =
+            build_desk_zip_with(&root, desk_name, desk_id, was_local, stamp, &|_| false, &[], progress)?;
         let bytes = buf.len() as u64;
         fs::write(&path, &buf)?;
 
@@ -253,14 +271,28 @@ pub(crate) fn build_desk_zip(
     was_local: bool,
     stamp: u64,
 ) -> Result<(Vec<u8>, usize), BoxError> {
-    build_desk_zip_with(root, desk_name, desk_id, was_local, stamp, &|_| false, &[])
+    build_desk_zip_with(root, desk_name, desk_id, was_local, stamp, &|_| false, &[], &|_| {})
+}
+
+/// Formats that are compressed already. Deflating them again costs nearly
+/// all of an archive's time and saves next to nothing, so they go into the
+/// zip as they are.
+fn is_compressed(rel: &str) -> bool {
+    const EXTS: [&str; 10] =
+        ["ennousnote", "pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "zip", "mp4"];
+    Path::new(rel)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| EXTS.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
 
 /// `build_desk_zip` with a filter and extra root-level entries: `skip`
 /// takes a file's desk-relative path and leaves it out when true, and
 /// each `(name, bytes)` in `extra` is written beside `archive.json`.
 /// Desk backups (desk_backup.rs) use both — PDFs left out, and the
-/// PDF registry entries they need written in their place.
+/// PDF registry entries they need written in their place. `progress` is
+/// told once before the first file and again after each.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn build_desk_zip_with(
     root: &Path,
     desk_name: &str,
@@ -269,20 +301,32 @@ pub(crate) fn build_desk_zip_with(
     stamp: u64,
     skip: &dyn Fn(&str) -> bool,
     extra: &[(String, Vec<u8>)],
+    progress: &dyn Fn(ZipProgress),
 ) -> Result<(Vec<u8>, usize), BoxError> {
     let mut entries = Vec::new();
     walk_all(root, root, &mut entries);
     entries.retain(|(rel, _)| !skip(rel));
+    let mut at = ZipProgress {
+        files: 0,
+        total_files: entries.len(),
+        bytes: 0,
+        total_bytes: entries.iter().map(|(_, p)| fs::metadata(p).map_or(0, |m| m.len())).sum(),
+    };
+    progress(at);
     let mut buf = Vec::new();
     {
         let mut zip = zip::ZipWriter::new(Cursor::new(&mut buf));
         let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let stored = opts.compression_method(zip::CompressionMethod::Stored);
         zip.add_directory("desk/", opts)?;
         for (rel, abs) in &entries {
             let mut bytes = Vec::new();
             File::open(abs)?.read_to_end(&mut bytes)?;
-            zip.start_file(format!("desk/{}", rel), opts)?;
+            zip.start_file(format!("desk/{}", rel), if is_compressed(rel) { stored } else { opts })?;
             zip.write_all(&bytes)?;
+            at.files += 1;
+            at.bytes += bytes.len() as u64;
+            progress(at);
         }
         // A manifest at the root so listing doesn't have to reason
         // about the desk's own sidecars.

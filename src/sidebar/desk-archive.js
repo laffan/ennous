@@ -18,6 +18,7 @@
  */
 
 import { showConfirmModal, showDeleteConfirmModal, escHtml } from "./files-panel-shared.js";
+import { openArchiveProgress } from "./desk-archive-progress.js";
 import { logActivity } from "../activity-log.js";
 import { isIOS } from "../settings/settings-ui.js";
 
@@ -46,22 +47,48 @@ export function confirmArchiveDesk(state, deskId, onDone) {
       : `Archive "${name}"?\n\nEverything in it is saved into a single archive file inside Ennous, and the desk closes.\n\nYou can build a new desk from the archive at any time.`,
     confirmLabel: "Archive",
     onConfirm: async () => {
+      const progress = openArchiveProgress(name);
       try {
-        await archiveDesk(state, deskId);
+        await archiveDesk(state, deskId, progress.set);
+        progress.close();
         if (typeof onDone === "function") onDone();
       } catch (e) {
+        progress.close();
         window.alert(`Couldn't archive "${name}":\n${e?.message || e}`);
       }
     },
   });
 }
 
-/** Zip the desk, verify, then take it out of the app. */
-export async function archiveDesk(state, deskId) {
+/** Zipping is the bar's first 90 %; what follows it is short. */
+const ZIP_SHARE = 90;
+
+/** Run the zip, relaying how far through the desk's files it is. */
+async function zipDesk(deskId, deskName, onStep) {
+  const { listen } = await import("@tauri-apps/api/event");
+  const runId = `${deskId}-${Date.now()}`;
+  const unlisten = await listen("desk-archive-progress", ({ payload: p }) => {
+    if (p?.runId !== runId) return;
+    if (p.files >= p.totalFiles) { onStep("Writing the archive…", ZIP_SHARE); return; }
+    const done = p.totalBytes ? p.bytes / p.totalBytes : p.files / p.totalFiles;
+    onStep("Copying files…", done * ZIP_SHARE,
+      `${p.files.toLocaleString()} of ${p.totalFiles.toLocaleString()} files · ${fmtBytes(p.bytes)} of ${fmtBytes(p.totalBytes)}`);
+  });
+  try {
+    return await invoke("desk_archive", { deskId, deskName, runId });
+  } finally {
+    unlisten();
+  }
+}
+
+/** Zip the desk, verify, then take it out of the app. `onStep(label, pct,
+ *  detail)` hears each step as it starts. */
+export async function archiveDesk(state, deskId, onStep = () => {}) {
   const desk = (state.fileTree || []).find((n) => n.type === "desk" && n.id === deskId);
   if (!desk) throw new Error("that desk is no longer open");
   if (!IS_TAURI) throw new Error("archiving is only available in the app");
 
+  onStep("Saving open files…", 0);
   // 0. Flush whatever is in the editor before the zip reads the folder,
   //    so the archive carries the last keystroke rather than the last
   //    autosave tick — and so no write is still in flight when the folder
@@ -80,15 +107,19 @@ export async function archiveDesk(state, deskId) {
   }
 
   // 1. Zip first. Nothing is removed until this returns.
-  const info = await invoke("desk_archive", { deskId, deskName: desk.name || "Untitled desk" });
-  logActivity("desks", "info", `Archived desk "${desk.name}"`, info);
+  const isLocal = !!state.deskRoots?.[deskId]; // read before step 2 unregisters it
+  const started = performance.now();
+  const info = await zipDesk(deskId, desk.name || "Untitled desk", onStep);
+  logActivity("desks", "info", `Archived desk "${desk.name}"`, { ...info, ms: Math.round(performance.now() - started) });
 
   // 2. Now unhook the desk: the same tree/registry removal deletion used
   //    to do, minus the retire (the archive already holds the folder).
+  onStep("Closing the desk…", 94);
   await state.deleteDesk(deskId, { archived: true });
 
   // 3. Drop the live folder, which the archive now duplicates. A no-op
   //    for a local desk — that folder belongs to the user.
+  if (!isLocal) onStep("Removing the desk's old folder…", 97);
   try { await invoke("desk_discard_archived", { deskId }); }
   catch (e) { logActivity("desks", "warn", "Archived desk folder could not be removed", { deskId, error: String(e) }); }
   return info;
