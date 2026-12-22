@@ -57,6 +57,10 @@ export async function openDocExportModal(state) {
   // The current doc text — also doubles as the "is there anything to
   // export?" signal. An empty doc still exports fine, but it lets us
   // skip citation detection when there are no cites.
+  //
+  // `source` still has a project's document separators in it: a `---%`
+  // comments out the rest of its own document, and the PDF and Markdown
+  // passes that apply it need to see where that ends.
   const source = state.editor.getContent();
   let content = source;
   if (state.currentProjectId) {
@@ -449,7 +453,7 @@ export async function openDocExportModal(state) {
       if (lastRender.key === key && lastRender.bytes) {
         bytes = lastRender.bytes;
       } else {
-        bytes = await renderPdfBytes(state, content, choices, name);
+        bytes = await renderPdfBytes(state, source, choices, name);
         lastRender = { key, bytes };
       }
       if (token !== previewToken) return; // a newer render superseded us
@@ -467,9 +471,7 @@ export async function openDocExportModal(state) {
     previewEl.replaceChildren(div);
   }
 
-  // The Markdown export's body: what the Content toggles leave. Filtered
-  // from the source, before a project's documents are joined, so a `---%`
-  // comments out the rest of its own document and not the ones after it.
+  // The Markdown export's body: what the Content toggles leave.
   function filteredMarkdown() {
     const body = dropProjectSeparators(filterMarkdown(source, choices));
     return choices.showTitleMd ? body : stripLeadingTitleLine(body, name);
@@ -547,7 +549,7 @@ export async function openDocExportModal(state) {
     const key = renderKey();
     if (lastRender.key === key && lastRender.bytes) return lastRender.bytes;
     onStatus?.("Rendering…");
-    const bytes = await renderPdfBytes(state, content, choices, name);
+    const bytes = await renderPdfBytes(state, source, choices, name);
     lastRender = { key, bytes };
     return bytes;
   }

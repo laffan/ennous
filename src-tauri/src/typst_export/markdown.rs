@@ -51,11 +51,12 @@ pub fn to_typst(
     opts.insert(Options::ENABLE_FOOTNOTES);
 
     // Ennous stitches project docs together with `---ennous-separator---`
-    // lines. The sidebar export already strips them, but if any sneak
-    // through we drop them here so they don't appear as a literal HR.
+    // lines, which reach here so that `preprocess` can end a `---%` at its
+    // own document. Each becomes a blank line: dropped outright, one
+    // document's last paragraph would run into the next one's first.
     let cleaned: String = markdown
         .lines()
-        .filter(|l| l.trim() != "---ennous-separator---")
+        .map(|l| if l.trim() == "---ennous-separator---" { "" } else { l })
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -494,6 +495,19 @@ mod tests {
         let out = super::to_typst(md, CitationMode::Strip, &HashSet::new());
         // The prose is prose: the tag is escaped, not a variable.
         assert!(out.contains("\\#ongoing"), "got: {out}");
+    }
+
+    /// A project export: `---%` in one document leaves the documents after
+    /// it alone, and two documents' paragraphs stay two paragraphs.
+    #[test]
+    fn a_projects_documents_stay_apart() {
+        let sep = "---ennous-separator---";
+        let md = format!("One.\n---% scraps\ncut\n{sep}\nTwo.\n{sep}\nThree.");
+        let cleaned = crate::typst_export::preprocess::run(&md, true, true, true);
+        let out = to_typst(&cleaned, CitationMode::Strip);
+        assert!(!out.contains("scraps") && !out.contains("cut"), "got: {out}");
+        let paragraphs: Vec<&str> = out.split("\n\n").map(str::trim).filter(|p| !p.is_empty()).collect();
+        assert_eq!(paragraphs, ["One.", "Two.", "Three."]);
     }
 
     fn resolve_with(keys: &[&str]) -> CitationMode {
