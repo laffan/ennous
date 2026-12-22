@@ -16,7 +16,7 @@
  * revealed whenever the selection touches a comment, so everything stays
  * directly editable.
  */
-import { ViewPlugin, Decoration, hoverTooltip } from "@codemirror/view";
+import { ViewPlugin, Decoration, EditorView, hoverTooltip } from "@codemirror/view";
 import { RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import {
   COMMENT_ANCHOR_RE, COMMENT_DEF_RE,
@@ -293,8 +293,18 @@ function buildDecorations(view) {
     items.push({ from: closeStart, to: end, deco: Decoration.replace({}) });
   }
 
-  // Hide each contiguous `[>id]:` definition block (plus its two-space
-  // continuations) so the imported notes never clutter the document foot.
+  items.sort((a, b) => (a.from - b.from) || (a.to - b.to));
+  const builder = new RangeSetBuilder();
+  for (const it of items) builder.add(it.from, it.to, it.deco);
+  return builder.finish();
+}
+
+/** Each contiguous `[>id]:` definition block (plus its two-space
+ *  continuations), as `{ from, to }` — from the line break before it, so
+ *  hiding one takes its line too. */
+function definitionBlocks(doc) {
+  const blocks = [];
+  if (!doc.toString().includes("[>")) return blocks;
   let i = 1;
   while (i <= doc.lines) {
     const line = doc.line(i);
@@ -306,17 +316,35 @@ function buildDecorations(view) {
       if (COMMENT_DEF_RE.test(nl.text) || /^  \S/.test(nl.text)) { endLine = nl; j++; }
       else break;
     }
-    const from = line.from > 0 ? line.from - 1 : line.from;
-    const to = endLine.to;
-    if (!overlaps(from, to)) items.push({ from, to, deco: Decoration.replace({}) });
+    blocks.push({ from: Math.max(0, line.from - 1), to: endLine.to });
     i = j;
   }
-
-  items.sort((a, b) => (a.from - b.from) || (a.to - b.to));
-  const builder = new RangeSetBuilder();
-  for (const it of items) builder.add(it.from, it.to, it.deco);
-  return builder.finish();
+  return blocks;
 }
+
+function hideBlocks(blocks, selection) {
+  const hidden = blocks.filter((b) => !selection.ranges.some((r) => r.from <= b.to && r.to >= b.from));
+  return Decoration.set(hidden.map((b) => Decoration.replace({}).range(b.from, b.to)));
+}
+
+// Hides the definition blocks, so the imported notes never clutter the
+// document foot. A StateField and not part of the plugin below: these
+// ranges cover line breaks, and CodeMirror throws on drawing one that a
+// view plugin supplied — a Doc with a comment's definition on screen
+// failed to open, and at launch took the rest of boot with it.
+const definitionField = StateField.define({
+  create(state) {
+    const blocks = definitionBlocks(state.doc);
+    return { blocks, deco: hideBlocks(blocks, state.selection) };
+  },
+  update(value, tr) {
+    if (!tr.docChanged && !tr.selection) return value;
+    const blocks = tr.docChanged ? definitionBlocks(tr.state.doc) : value.blocks;
+    if (!blocks.length && !value.blocks.length) return value;
+    return { blocks, deco: hideBlocks(blocks, tr.state.selection) };
+  },
+  provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
+});
 
 export function createCommentAnchorPlugin(state) {
   const plugin = ViewPlugin.fromClass(
@@ -333,5 +361,5 @@ export function createCommentAnchorPlugin(state) {
     },
     { decorations: (v) => v.decorations }
   );
-  return [activeCommentField, plugin, commentHoverTooltip(state)];
+  return [activeCommentField, definitionField, plugin, commentHoverTooltip(state)];
 }
