@@ -30,6 +30,7 @@ import { exportCurrentFile } from "./sidebar-export.js";
 import { loadReferences } from "../zotero.js";
 import { isIOS } from "../settings/settings-ui.js";
 import { applyCitations } from "./export-citations.js";
+import { filterMarkdown, dropProjectSeparators } from "./export-filters.js";
 import { markdownToRtf } from "./markdown-to-rtf.js";
 import {
   paintPdfPreview,
@@ -41,6 +42,7 @@ import {
   isAbort,
   deriveDocName,
   sanitize,
+  stripLeadingTitleLine,
   escHtml,
   escAttr,
 } from "./doc-export-render.js";
@@ -55,7 +57,8 @@ export async function openDocExportModal(state) {
   // The current doc text — also doubles as the "is there anything to
   // export?" signal. An empty doc still exports fine, but it lets us
   // skip citation detection when there are no cites.
-  let content = state.editor.getContent();
+  const source = state.editor.getContent();
+  let content = source;
   if (state.currentProjectId) {
     content = content.replace(/\n---ennous-separator---\n/g, "\n\n");
   }
@@ -123,6 +126,9 @@ export async function openDocExportModal(state) {
     // The opening heading is the document's name, which the export's
     // filename already carries, so it is left off unless asked for.
     showTitle: false,
+    // In Markdown that heading is part of the text, and what Ennous names
+    // the file by if it comes back in, so there it stays unless unticked.
+    showTitleMd: true,
   };
 
   modal.innerHTML = `
@@ -172,8 +178,8 @@ export async function openDocExportModal(state) {
           <input type="range" class="nxm-heading-space" min="0" max="12" step="1" value="0" />
         </div>
 
-        <div class="nxm-section" data-visible-when="format=pdf">
-          <div class="nxm-label">Layout</div>
+        <div class="nxm-section" data-visible-in="pdf md">
+          <div class="nxm-label">Content</div>
           <label class="nxm-checkbox-label">
             <input type="checkbox" data-choice="stripComments" checked />
             Strip comments
@@ -186,6 +192,18 @@ export async function openDocExportModal(state) {
             <input type="checkbox" data-choice="includeTabs" checked />
             Include tabs
           </label>
+          <label class="nxm-checkbox-label" data-visible-in="pdf">
+            <input type="checkbox" data-choice="showTitle" />
+            Show title (the opening heading)
+          </label>
+          <label class="nxm-checkbox-label" data-visible-in="md">
+            <input type="checkbox" data-choice="showTitleMd" checked />
+            Show title (the opening heading)
+          </label>
+        </div>
+
+        <div class="nxm-section" data-visible-when="format=pdf">
+          <div class="nxm-label">Layout</div>
           <label class="nxm-checkbox-label">
             <input type="checkbox" data-choice="numberHeadings" />
             Number headings (1, 1.1, 1.1.1)
@@ -193,10 +211,6 @@ export async function openDocExportModal(state) {
           <label class="nxm-checkbox-label">
             <input type="checkbox" data-choice="pageNumbers" checked />
             Page numbers
-          </label>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="showTitle" />
-            Show title (the opening heading)
           </label>
         </div>
 
@@ -453,12 +467,23 @@ export async function openDocExportModal(state) {
     previewEl.replaceChildren(div);
   }
 
+  // The Markdown export's body: what the Content toggles leave. Filtered
+  // from the source, before a project's documents are joined, so a `---%`
+  // comments out the rest of its own document and not the ones after it.
+  function filteredMarkdown() {
+    const body = dropProjectSeparators(filterMarkdown(source, choices));
+    return choices.showTitleMd ? body : stripLeadingTitleLine(body, name);
+  }
+
   // The markdown that the text-shaped formats (Markdown / RTF / Google
   // Doc) start from — citation processing applied per the Zotero toggles.
+  // Filtering comes first, so a work cited only in a comment that was
+  // left out stays out of the bibliography too.
   async function processedTextContent() {
-    if (!showCiteControls) return content;
+    const body = choices.format === "md" ? filteredMarkdown() : content;
+    if (!showCiteControls) return body;
     const refs = await getReferences();
-    return applyCitations(content, refs, {
+    return applyCitations(body, refs, {
       renderCitations: choices.renderCitations,
       includeBibliography: choices.includeBibliographyText,
     });
@@ -468,11 +493,13 @@ export async function openDocExportModal(state) {
     if (choices.format === "md") {
       // Defer to the established markdown path so iOS share-sheet
       // handling and folder-with-images export stays in one place. The
-      // citation-processed body is handed over so the Zotero toggles
-      // apply (when no toggles fire, this equals the raw content).
+      // processed body is handed over so the Content and Zotero toggles
+      // apply, and the name with it: the body may no longer open with the
+      // title a name would be derived from.
       const processed = await processedTextContent();
+      const baseName = sanitize(choices.filename).replace(/\.md$/i, "") || name;
       cleanup();
-      await exportCurrentFile(state, { content: processed });
+      await exportCurrentFile(state, { content: processed, name: baseName });
       return;
     }
 

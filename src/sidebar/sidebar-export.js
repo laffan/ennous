@@ -4,8 +4,8 @@ import { isIOS } from "../settings/settings-ui.js";
 export async function exportCurrentFile(state, opts = {}) {
   if (!state.editor) return;
   // Callers (the export modal's Markdown path) may hand us a body that's
-  // already had separators stripped and citation processing applied —
-  // use it verbatim rather than re-reading the editor.
+  // already had separators stripped and the modal's filters and citation
+  // processing applied — use it verbatim rather than re-reading the editor.
   let content;
   if (typeof opts.content === "string") {
     content = opts.content;
@@ -16,9 +16,9 @@ export async function exportCurrentFile(state, opts = {}) {
       content = content.replace(/\n---ennous-separator---\n/g, "\n\n");
     }
   }
-  const name = state.currentProjectId
+  const name = opts.name || (state.currentProjectId
     ? (findNode(state.fileTree, state.currentProjectId)?.name || "project-export")
-    : (state._deriveName(content) || "ennous-export");
+    : (state._deriveName(content) || "ennous-export"));
 
   const { collectImageRefs } = await import("../state/state-images.js");
   const images = collectImageRefs(state, content);
