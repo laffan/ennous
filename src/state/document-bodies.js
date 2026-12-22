@@ -20,6 +20,7 @@
  */
 
 import { logActivity } from "../activity-log.js";
+import { rememberSubtitles } from "../sidebar/files-panel-subtitle.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -47,5 +48,6 @@ export async function hydrateDocumentBodies(state) {
     filled,
     ms: Math.round(performance.now() - started),
   });
+  rememberSubtitles(state);
   if (filled) state.emit("files-changed");
 }

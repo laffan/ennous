@@ -54,6 +54,9 @@ async function init() {
   // the user's colours. See main-boot.js.
   const state = await bootAppState(IS_TAURI);
 
+  // Before the editor exists: its first column layout reads the inset.
+  installPanelMode(state);
+
   const editorContainer = document.getElementById("editor-container");
   const notebookContainer = document.getElementById("notebook-container");
   const stackContainer = document.getElementById("stack-container");
@@ -245,6 +248,33 @@ async function init() {
   editor.focus();
 
   phaseSync("create sidebar", () => createSidebar(state));
+  // Sync notebook left inset with the sidebar's edge as drawn — the grip strip stays visible even when the panel body is
+  // collapsed. Read from the sidebar's live box, and on every frame of its width transition and of a resize drag (the
+  // ResizeObserver below), so a toolbar on the left edge moves with the sidebar instead of jumping ahead of it.
+  function syncNotebookInset() {
+    if (!state.currentNotebookFileId) return;
+    const po = document.getElementById("panel-overlay");
+    const panelOpen = po && !po.classList.contains("hidden");
+    const panelW = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-width"), 10) || 300;
+    const gripW = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--sidebar-grip-width"), 10) || 24;
+    const drawn = po ? po.getBoundingClientRect().right : 0;
+    setNotebookLeftInset(drawn > 0 ? Math.round(drawn) : (panelOpen ? panelW : gripW));
+  }
+  function syncStackInset() {
+    if (!state.currentStackFileId) return;
+    const po = document.getElementById("panel-overlay");
+    const open = po && !po.classList.contains("hidden") && po.classList.contains("panel-inset");
+    const cs = getComputedStyle(document.documentElement);
+    const sb = open ? (parseInt(cs.getPropertyValue("--panel-width"), 10) || 300) : 0;
+    const de = parseInt(cs.getPropertyValue("--pane-dock-left-edge"), 10) || 0;
+    stackContainer.style.left = Math.max(sb, de) + "px";
+  }
+  const panelObs = new MutationObserver(() => { syncNotebookInset(); syncStackInset(); });
+  panelObs.observe(document.getElementById("panel-overlay"), { attributes: true, attributeFilter: ["class"] });
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => syncNotebookInset()).observe(document.getElementById("panel-overlay"));
+  state.on("stack-open", syncStackInset);
+  document.addEventListener("pane-dock-changed", syncStackInset);
+  syncStackInset(); // a stack restored at boot is already mounted
   setupFileDrop(state);
   initZenFocus(state);
   initSelectionFocus(state);
@@ -338,52 +368,6 @@ async function init() {
       console.error("Failed to listen for local-sync-folders-updated:", e);
     }
   }
-
-  // Sync notebook left inset with the sidebar's edge as drawn — the grip strip stays visible even when the panel body is
-  // collapsed. Read from the sidebar's live box, and on every frame of its width transition and of a resize drag (the
-  // ResizeObserver below), so a toolbar on the left edge moves with the sidebar instead of jumping ahead of it.
-  function syncNotebookInset() {
-    if (!state.currentNotebookFileId) return;
-    const po = document.getElementById("panel-overlay");
-    const panelOpen = po && !po.classList.contains("hidden");
-    const panelW = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-width"), 10) || 300;
-    const gripW = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--sidebar-grip-width"), 10) || 24;
-    const drawn = po ? po.getBoundingClientRect().right : 0;
-    setNotebookLeftInset(drawn > 0 ? Math.round(drawn) : (panelOpen ? panelW : gripW));
-  }
-  function syncStackInset() {
-    if (!state.currentStackFileId) return;
-    const po = document.getElementById("panel-overlay");
-    const open = po && !po.classList.contains("hidden") && po.classList.contains("panel-inset");
-    const cs = getComputedStyle(document.documentElement);
-    const sb = open ? (parseInt(cs.getPropertyValue("--panel-width"), 10) || 300) : 0;
-    const de = parseInt(cs.getPropertyValue("--pane-dock-left-edge"), 10) || 0;
-    stackContainer.style.left = Math.max(sb, de) + "px";
-  }
-  const panelObs = new MutationObserver(() => { syncNotebookInset(); syncStackInset(); });
-  panelObs.observe(document.getElementById("panel-overlay"), { attributes: true, attributeFilter: ["class"] });
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => syncNotebookInset()).observe(document.getElementById("panel-overlay"));
-  state.on("stack-open", syncStackInset);
-  document.addEventListener("pane-dock-changed", syncStackInset);
-
-  // Panel inset mode — wide viewports inset the sidebar alongside the editor; narrow ones overlay with pin + click-outside.
-  const panelOverlay = document.getElementById("panel-overlay");
-  const OVERLAY_BREAKPOINT = 700;
-  function updatePanelMode() {
-    const w = window.innerWidth;
-    if (w > OVERLAY_BREAKPOINT) {
-      panelOverlay.classList.add("panel-inset");
-      panelOverlay.classList.remove("panel-overlay-mode");
-      document.body.classList.add("wide-viewport");
-    } else {
-      panelOverlay.classList.remove("panel-inset");
-      panelOverlay.classList.add("panel-overlay-mode");
-      document.body.classList.remove("wide-viewport");
-    }
-  }
-  updatePanelMode();
-  window.addEventListener("resize", updatePanelMode);
-  state.on("settings-changed", updatePanelMode);
 
   // Re-apply column layout (makeSpaceForPanes etc.) + keep CSS vars in sync.
   state.on("settings-changed", () => { if (state.runtime.columnResizeHandler) state.runtime.columnResizeHandler(); applyFocusModeOpacity(state); });
@@ -654,6 +638,28 @@ async function init() {
   // during launch (a widget tap that opened the app) waits for this.
   state.runtime.appReady = true;
   state.emit("app-ready");
+}
+
+/** Panel inset mode — wide viewports inset the sidebar alongside the
+ *  editor; narrow ones overlay it with pin + click-outside.
+ *
+ *  Runs before `createEditor`, because the editor column centres itself in
+ *  what the inset sidebar leaves. It used to be set near the end of
+ *  init(), behind a run of awaited IPC calls and well after the reveal, so
+ *  every launch showed the column centred on the whole window and then
+ *  slid it right by half the sidebar's width. */
+function installPanelMode(state) {
+  const panelOverlay = document.getElementById("panel-overlay");
+  const OVERLAY_BREAKPOINT = 700;
+  function updatePanelMode() {
+    const inset = window.innerWidth > OVERLAY_BREAKPOINT;
+    panelOverlay.classList.toggle("panel-inset", inset);
+    panelOverlay.classList.toggle("panel-overlay-mode", !inset);
+    document.body.classList.toggle("wide-viewport", inset);
+  }
+  updatePanelMode();
+  window.addEventListener("resize", updatePanelMode);
+  state.on("settings-changed", updatePanelMode);
 }
 
 /** Take the boot splash down and close the startup trace. Deferred a frame

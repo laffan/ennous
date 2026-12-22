@@ -20,12 +20,17 @@
  * `hydrateDocumentBodies` fills them in. Each read is a `load_file`, which
  * takes the file manager's lock and looks the id up in every desk index,
  * so a big library queued hundreds of them, again per render, ahead of
- * the document being opened: up to 20 s before it drew. The bodies arrive
- * a moment after launch anyway, with a `files-changed` that redraws the
- * sidebar, and the subtitles appear then.
+ * the document being opened: up to 20 s before it drew.
  *
- * The subtitle is remembered per file for the body it came from, so a
- * render with nothing changed doesn't scan the text again.
+ * Until the bodies arrive, a row shows the subtitle it had last session,
+ * kept per device in `localStorage` — so the sidebar comes up at its
+ * final height instead of growing lines a second after launch. The body
+ * is still the authority: `rememberSubtitles` runs once they are in
+ * (state/document-bodies.js), and a subtitle that changed while the app
+ * was closed is corrected by the redraw that follows.
+ *
+ * The subtitle is also remembered per file for the body it came from, so
+ * a render with nothing changed doesn't scan the text again.
  */
 import { escHtml } from "./files-panel-shared.js";
 import { cachedDocContent } from "./inbox-preview.js";
@@ -81,12 +86,62 @@ export function subtitledLabel(item, numPrefix, nameHtml) {
  *  it came from. */
 const memo = new Map();
 
+const STORE_KEY = "ennous-doc-subtitles";
+const SAVE_DELAY_MS = 1000;
+/** fileId → subtitle, only for Docs that have one: what the next launch
+ *  draws before it has read any document. Loaded on first use. */
+let stored = null;
+let saveTimer = null;
+
+function storedSubtitles() {
+  if (stored) return stored;
+  stored = new Map();
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    for (const [id, sub] of Object.entries(raw || {})) {
+      if (typeof sub === "string" && sub) stored.set(id, sub);
+    }
+  } catch (_) { /* unreadable: the bodies fill it in again */ }
+  return stored;
+}
+
+function store(fileId, sub) {
+  const map = storedSubtitles();
+  if ((map.get(fileId) || "") === sub) return;
+  if (sub) map.set(fileId, sub); else map.delete(fileId);
+  scheduleSave();
+}
+
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries(storedSubtitles()))); }
+    catch (_) { /* quota: next launch's subtitles arrive with the bodies */ }
+  }, SAVE_DELAY_MS);
+}
+
 function subtitleOf(fileId, content) {
   const m = memo.get(fileId);
   if (m && m.content === content) return m.sub;
   const sub = docSubtitle(content);
   memo.set(fileId, { content, sub });
+  store(fileId, sub);
   return sub;
+}
+
+/** Bring the remembered subtitles in line with the library: every body in
+ *  memory, and no entry for a file that has left it. */
+export function rememberSubtitles(state) {
+  const present = new Set();
+  for (const f of state.files || []) {
+    if (!f?.id) continue;
+    present.add(f.id);
+    if (typeof f.content === "string") subtitleOf(f.id, f.content);
+  }
+  for (const id of [...storedSubtitles().keys()]) {
+    if (!present.has(id)) store(id, "");
+  }
 }
 
 /** id → file for `state.files`, rebuilt when the array or its length
@@ -105,14 +160,16 @@ function fileById(state, id) {
   return byId.get(id);
 }
 
-/** Fill in `row`'s subtitle from the text in memory, if there is any. */
+/** Fill in `row`'s subtitle from the text in memory, or — before there is
+ *  any — the one remembered from last session. */
 export function fillSubtitle(state, row, item) {
   const el = row.querySelector(".tree-item-subtitle");
   if (!el) return;
   const f = fileById(state, item.fileId);
   const content = typeof f?.content === "string" ? f.content : cachedDocContent(item.fileId, f?.modified || 0);
-  if (typeof content !== "string") return;
-  const sub = subtitleOf(item.fileId, content);
+  const sub = typeof content === "string"
+    ? subtitleOf(item.fileId, content)
+    : storedSubtitles().get(item.fileId) || "";
   el.hidden = !sub;
   el.innerHTML = sub ? escHtml(sub) : "";
   row.classList.toggle("has-subtitle", !!sub);
