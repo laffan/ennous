@@ -4,8 +4,8 @@
  * viewer factory can wire event handlers in one place; `syncToolbar`
  * lights the buttons for the modes in force.
  *
- * The bar is in sections, 14px apart, their controls tight within:
- * thumbnails; the outline, bookmarks and find; pages per screen (fit
+ * The bar is docked under the pages, which are fitted to the space it
+ * leaves. It is in sections with a line between them: thumbnails; the outline, bookmarks and find; pages per screen (fit
  * one / two / three); scroll direction; paged / continuous; folding;
  * zoom (− and + as a group, the zoom or fit to their right) — then the
  * Zotero title and author, the page indicator and Open in Zotero (or
@@ -74,57 +74,62 @@ function svgBtn(cls, title, svgContent, shortcut) {
   return b;
 }
 
+/** Buttons that belong together: `ui-segmented`, one field of cells, for
+ *  a choice; else side by side. */
 function group(cls, ...children) {
   const g = document.createElement("span");
   g.className = cls;
+  if (cls.includes("ui-segmented")) g.setAttribute("role", "group");
   g.append(...children);
   return g;
 }
 
 export function buildPdfToolbar() {
   const toolbar = document.createElement("div");
-  toolbar.className = "pdf-zoom-toolbar";
+  toolbar.className = "pdf-zoom-toolbar ui ui-bar";
+  toolbar.setAttribute("role", "toolbar");
+  toolbar.setAttribute("aria-label", "PDF");
 
-  const thumbnailBtn = svgBtn("pdf-zoom-btn pdf-thumbnail-btn", "Thumbnail view", THUMBNAIL_ICON, "shortcutPdfThumbnails");
+  const thumbnailBtn = svgBtn("ui-icon-button pdf-thumbnail-btn", "Thumbnail view", THUMBNAIL_ICON, "shortcutPdfThumbnails");
 
   // The outline shows only when the PDF has one; the bookmarks button
   // (pdf-bookmarks.js) joins this section from the viewer.
-  const outlineBtn = svgBtn("pdf-zoom-btn pdf-outline-btn", "Outline", OUTLINE_ICON, "shortcutPdfOutline");
+  const outlineBtn = svgBtn("ui-icon-button pdf-outline-btn", "Outline", OUTLINE_ICON, "shortcutPdfOutline");
   outlineBtn.style.display = "none";
-  const findBtn = svgBtn("pdf-zoom-btn pdf-find-btn", "Find in this PDF", SEARCH_ICON, "shortcutQuickFind");
+  const findBtn = svgBtn("ui-icon-button pdf-find-btn", "Find in this PDF", SEARCH_ICON, "shortcutQuickFind");
   const navWrap = group("pdf-toolbar-section pdf-nav-section", outlineBtn, findBtn);
 
-  const fitOneBtn = svgBtn("pdf-toggle-option active", "Fit one page", FIT_ONE_ICON, "shortcutPdfFit1");
-  const fitTwoBtn = svgBtn("pdf-toggle-option", "Fit two pages", FIT_TWO_ICON, "shortcutPdfFit2");
-  const fitThreeBtn = svgBtn("pdf-toggle-option", "Fit three pages", FIT_THREE_ICON, "shortcutPdfFit3");
-  const fitToggleWrap = group("pdf-toggle-group", fitOneBtn, fitTwoBtn, fitThreeBtn);
-  fitToggleWrap.style.display = "none";
+  const fitOneBtn = svgBtn("", "Fit one page", FIT_ONE_ICON, "shortcutPdfFit1");
+  const fitTwoBtn = svgBtn("", "Fit two pages", FIT_TWO_ICON, "shortcutPdfFit2");
+  const fitThreeBtn = svgBtn("", "Fit three pages", FIT_THREE_ICON, "shortcutPdfFit3");
+  const fitToggleWrap = group("ui-segmented", fitOneBtn, fitTwoBtn, fitThreeBtn);
+  fitToggleWrap.hidden = true;
 
-  const scrollHBtn = svgBtn("pdf-toggle-option active", "Horizontal scroll", HORIZONTAL_ICON, "shortcutPdfHorizontal");
-  const scrollVBtn = svgBtn("pdf-toggle-option", "Vertical scroll", VERTICAL_ICON, "shortcutPdfVertical");
-  const scrollToggleWrap = group("pdf-toggle-group", scrollHBtn, scrollVBtn);
+  const scrollHBtn = svgBtn("", "Horizontal scroll", HORIZONTAL_ICON, "shortcutPdfHorizontal");
+  const scrollVBtn = svgBtn("", "Vertical scroll", VERTICAL_ICON, "shortcutPdfVertical");
+  const scrollToggleWrap = group("ui-segmented", scrollHBtn, scrollVBtn);
 
   // Paged: a set of pages at a time (as many as the fit buttons say), swiped
   // through, or the pages as one strip.
-  const pagedBtn = svgBtn("pdf-toggle-option", "Paged — one, two or three pages at a time; swipe to turn", PAGED_ICON, "shortcutPdfPaged");
-  const continuousBtn = svgBtn("pdf-toggle-option active", "Continuous — the pages as one strip", CONTINUOUS_ICON, "shortcutPdfContinuous");
-  const pageModeWrap = group("pdf-toggle-group pdf-page-mode", pagedBtn, continuousBtn);
+  const pagedBtn = svgBtn("", "Paged — one, two or three pages at a time; swipe to turn", PAGED_ICON, "shortcutPdfPaged");
+  const continuousBtn = svgBtn("", "Continuous — the pages as one strip", CONTINUOUS_ICON, "shortcutPdfContinuous");
+  const pageModeWrap = group("ui-segmented pdf-page-mode", pagedBtn, continuousBtn);
 
   // Folded view: always available — entering it switches the viewer to
   // vertical scroll at single-page width. The filter button only shows
   // while folded; it picks which annotations make folds.
-  const foldBtn = svgBtn("pdf-zoom-btn pdf-fold-btn", "Folded view — collapse to annotated regions", FOLD_ICON, "shortcutPdfFolded");
-  const foldFilterBtn = svgBtn("pdf-zoom-btn pdf-fold-filter-btn", "Filter fold annotations", FILTER_ICON, "shortcutPdfFoldFilters");
+  const foldBtn = svgBtn("ui-icon-button pdf-fold-btn", "Folded view — collapse to annotated regions", FOLD_ICON, "shortcutPdfFolded");
+  const foldFilterBtn = svgBtn("ui-icon-button pdf-fold-filter-btn", "Filter fold annotations", FILTER_ICON, "shortcutPdfFoldFilters");
   foldFilterBtn.style.display = "none";
   const foldWrap = group("pdf-toolbar-section", foldBtn, foldFilterBtn);
 
   // − and + as one group, the zoom (or fit) they set to their right.
-  const zoomOutBtn = btn("pdf-toggle-option pdf-zoom-step", "−", "Zoom out", "Mod+-");
-  const zoomInBtn = btn("pdf-toggle-option pdf-zoom-step", "+", "Zoom in", "Mod+=");
+  const zoomOutBtn = btn("ui-icon-button pdf-zoom-step", "−", "Zoom out", "Mod+-");
+  const zoomInBtn = btn("ui-icon-button pdf-zoom-step", "+", "Zoom in", "Mod+=");
   const zoomLabel = document.createElement("span");
   zoomLabel.className = "pdf-zoom-label";
   zoomLabel.textContent = "Fit";
-  const zoomWrap = group("pdf-toolbar-section", group("pdf-toggle-group", zoomOutBtn, zoomInBtn), zoomLabel);
+  const zoomWrap = group("pdf-toolbar-section", zoomOutBtn, zoomInBtn, zoomLabel);
 
   const toolbarInfo = document.createElement("span");
   toolbarInfo.className = "pdf-toolbar-info";
@@ -138,10 +143,11 @@ export function buildPdfToolbar() {
   zoteroLink.textContent = `Open in ${zoteroAppName()} ↗`;
   zoteroLink.style.display = "none";
 
+  const line = () => document.createElement("hr");
   toolbar.append(
-    thumbnailBtn, navWrap,
-    fitToggleWrap, scrollToggleWrap, pageModeWrap, foldWrap,
-    zoomWrap,
+    thumbnailBtn, line(), navWrap, line(),
+    fitToggleWrap, line(), scrollToggleWrap, line(), pageModeWrap, line(), foldWrap, line(),
+    zoomWrap, line(),
     toolbarInfo, pageIndicator, zoteroLink,
   );
 
@@ -156,6 +162,9 @@ export function buildPdfToolbar() {
     pageIndicator, zoteroLink, thumbnailBtn, toolbarInfo,
   };
 }
+
+/** Show a button as on (or off). */
+export const press = (b, on) => b.setAttribute("aria-pressed", String(!!on));
 
 /**
  * Light the buttons for the modes in force, label the zoom, and show
@@ -172,16 +181,16 @@ export function syncToolbar(tb, s) {
   } else {
     tb.zoomLabel.textContent = `${Math.round(s.zoom() * 100)}%`;
   }
-  tb.scrollHBtn.classList.toggle("active", s.layoutMode === "horizontal");
-  tb.scrollVBtn.classList.toggle("active", isVert);
+  press(tb.scrollHBtn, s.layoutMode === "horizontal");
+  press(tb.scrollVBtn, isVert);
   // The fit buttons apply top to bottom, and to the paged view's sets.
-  tb.fitToggleWrap.style.display = isVert || s.paged ? "" : "none";
+  tb.fitToggleWrap.hidden = !isVert && !s.paged;
   tb.pageModeWrap.classList.toggle("vertical", s.layoutMode !== "horizontal");
-  tb.pagedBtn.classList.toggle("active", s.paged);
-  tb.continuousBtn.classList.toggle("active", !s.folded && !s.paged);
-  tb.fitOneBtn.classList.toggle("active", s.fitMode === "fit" && !s.folded);
-  tb.fitTwoBtn.classList.toggle("active", s.fitMode === "fit-2");
-  tb.fitThreeBtn.classList.toggle("active", s.fitMode === "fit-3");
-  tb.foldBtn.classList.toggle("active", s.folded);
+  press(tb.pagedBtn, s.paged);
+  press(tb.continuousBtn, !s.folded && !s.paged);
+  press(tb.fitOneBtn, s.fitMode === "fit" && !s.folded);
+  press(tb.fitTwoBtn, s.fitMode === "fit-2");
+  press(tb.fitThreeBtn, s.fitMode === "fit-3");
+  press(tb.foldBtn, s.folded);
   tb.foldFilterBtn.style.display = s.folded ? "" : "none";
 }

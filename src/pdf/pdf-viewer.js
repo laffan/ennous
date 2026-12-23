@@ -27,7 +27,7 @@ import { createPdfSuspendManager } from "./pdf-viewer-suspend.js";
 import { createThumbnailManager } from "./pdf-viewer-thumbnails.js";
 import { createPageRenderer } from "./pdf-viewer-render.js";
 import { createLinkLayerManager } from "./pdf-viewer-links.js";
-import { buildPdfToolbar, applyToolbarInfo, syncToolbar, showZoteroLink, wireZoteroLink } from "./pdf-toolbar-build.js";
+import { buildPdfToolbar, press, applyToolbarInfo, syncToolbar, showZoteroLink, wireZoteroLink } from "./pdf-toolbar-build.js";
 import { attachTooltips } from "./pdf-viewer-tooltips.js";
 import { createToolbarBookmarkButton } from "./pdf-bookmarks.js";
 import { createPageRecords, drawPagesSnapshot, pdfInput, scrollToPage } from "./pdf-viewer-pages.js";
@@ -155,7 +155,7 @@ export function createPdfViewer(container, opts = {}) {
   root.appendChild(tb.toolbar);
   container.appendChild(root);
   const detachTooltips = attachTooltips(tb.toolbar, root);
-  foldLayer.attachFilterUI(tb.foldFilterBtn, root);
+  foldLayer.attachFilterUI(tb.foldFilterBtn);
   attachSelectionCopy(root);
 
   // The main viewer's view, for opening this PDF the same way next time —
@@ -225,9 +225,9 @@ export function createPdfViewer(container, opts = {}) {
     isDestroyed: () => destroyed,
     getAnnotations: () => annotLayer.getAnnotations(),
     goToPage: (n) => goToPage(n),
-    onHide: () => tb.thumbnailBtn.classList.remove("active"),
+    onHide: () => press(tb.thumbnailBtn, false),
   });
-  tb.thumbnailBtn.addEventListener("click", () => tb.thumbnailBtn.classList.toggle("active", thumbs.toggle()));
+  tb.thumbnailBtn.addEventListener("click", () => press(tb.thumbnailBtn, thumbs.toggle()));
 
   const search = createPdfSearch({
     getPdfDoc: () => pdfDoc,
@@ -252,7 +252,7 @@ export function createPdfViewer(container, opts = {}) {
     goTo: (idx, top) => goToPosition(idx, top),
     currentPage: () => currentPage(),
     onToggle: (on) => {
-      tb.outlineBtn.classList.toggle("active", on);
+      press(tb.outlineBtn, on);
       viewReporter.changed();
     },
   });
@@ -593,7 +593,7 @@ export function createPdfViewer(container, opts = {}) {
     onSuspendStart: () => {
       viewReporter.flush();
       thumbs.destroy();
-      tb.thumbnailBtn.classList.remove("active");
+      press(tb.thumbnailBtn, false);
       findBar.close();
       resizeObserver?.disconnect();
       renderer.destroy();

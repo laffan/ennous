@@ -130,13 +130,3 @@ export function zenCells(state) {
     },
   ];
 }
-
-/** "Mod+Shift+S" → "⌘⇧S". */
-export function shortcutText(shortcut) {
-  const isMac = /mac/i.test(navigator.platform || "");
-  const names = isMac
-    ? { mod: "⌘", cmdorctrl: "⌘", cmd: "⌘", ctrl: "⌃", alt: "⌥", option: "⌥", shift: "⇧" }
-    : { mod: "Ctrl", cmdorctrl: "Ctrl", cmd: "Win", ctrl: "Ctrl", alt: "Alt", option: "Alt", shift: "Shift" };
-  return String(shortcut || "").split("+").map((p) => p.trim()).filter(Boolean)
-    .map((p) => names[p.toLowerCase()] || (p.length === 1 ? p.toUpperCase() : p)).join(isMac ? "" : "+");
-}

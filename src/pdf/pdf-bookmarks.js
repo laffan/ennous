@@ -467,7 +467,8 @@ export function attachFoldBookmarkButton(wrapper, pageNum, getFileId) {
 /** The viewer toolbar's Bookmarks button — first control in the bar. */
 export function createToolbarBookmarkButton({ getFileId, goToPage }) {
   const btn = document.createElement("button");
-  btn.className = "pdf-zoom-btn pdf-bookmark-btn";
+  btn.type = "button";
+  btn.className = "ui-icon-button pdf-bookmark-btn";
   btn.title = "Bookmarks";
   btn.innerHTML = BOOKMARK_ICON;
   btn.addEventListener("click", () => {

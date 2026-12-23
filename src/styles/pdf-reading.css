@@ -3,22 +3,8 @@
    outline. See src/pdf/pdf-viewer*.js. ===== */
 
 /* ----- Bottom bar ----- */
-.pdf-toolbar-section {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-/* − and +, a group of their own: always at full strength (the group's
-   options dim when not the one chosen). */
-.pdf-toggle-option.pdf-zoom-step {
-  opacity: 1;
-  padding: 2px 9px;
-  font-size: 13px;
-}
-.pdf-zoom-toolbar .pdf-zoom-label {
-  min-width: 3.4em;
-  text-align: left;
-}
+.pdf-toolbar-section { display: inline-flex; align-items: center; gap: 2px; }
+.pdf-zoom-step { font-size: 16px; line-height: 1; }
 .pdf-zoom-toolbar {
   -webkit-touch-callout: none;
   /* A narrow pane or stack column scrolls the bar rather than clip it. */
