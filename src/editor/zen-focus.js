@@ -27,15 +27,13 @@ import { zenTitleLock, settleZenTitleLock } from "./zen-title-lock.js";
 import { createProjectViewField, createSeparatorFilter } from "./plugins/project-view.js";
 import { applyBlockCursor } from "./block-cursor.js";
 import { bindLineIndicatorToContainer } from "./line-indicator.js";
+import { mountFocusBar, shortcutText, zenCells } from "./focus-bar.js";
 import { panes } from "../pane/pane-state.js";
 import { getActivePaneId } from "../pane/pane-manager.js";
 import { getStackInstance } from "../stack/stack-bridge.js";
 import { mainEditorHoldsDoc } from "../state/open-surface.js";
 
 let active = null;
-let hintFadeTimer = null;
-
-const HINT_FADE_MS = 1500;
 
 /** The frost bands' blur radii (px) at the stock setting, edge-most
  *  last. `zenFocusBlur` multiplies them: 0 is off, 5 the ceiling. */
@@ -371,11 +369,6 @@ export function enterZenFocus(state) {
   applyZenFrost(overlay, state);
   placeZenFrost(overlay, state, null);
 
-  const hint = document.createElement("div");
-  hint.className = "zen-focus-hint";
-  hint.textContent = formatShortcutForHint(state.settings.shortcutZenFocus || "Mod+Shift+S");
-  overlay.appendChild(hint);
-
   // Auto-enable focus mode (only the active sentence is fully visible —
   // the rest dims to 50% via --focus-mode-opacity overridden in CSS).
   const wasFocusMode = state.focusMode;
@@ -478,9 +471,7 @@ export function enterZenFocus(state) {
       state.toggleZenFocus();
     }
   };
-  const onMouseMove = () => showHint(hint);
   document.addEventListener("keydown", onKeydown, true);
-  overlay.addEventListener("mousemove", onMouseMove);
 
   // The shadow editor's update-driven plugins (focus mode, in
   // particular) only rebuild on its own transactions. Forward
@@ -509,7 +500,12 @@ export function enterZenFocus(state) {
   requestAnimationFrame(initialScroll);
   setTimeout(initialScroll, 60);
 
-  showHint(hint);
+  const unmountBar = mountFocusBar(overlay, state, {
+    cells: zenCells(state),
+    exitKeys: shortcutText(state.settings.shortcutZenFocus || "Escape"),
+    onExit: () => state.toggleZenFocus(),
+    onDone: () => zenView.focus(),
+  });
 
   // What a surface above Zen (the command palette) hands focus back to
   // when it closes — the main editor is behind the overlay, and anything
@@ -520,9 +516,8 @@ export function enterZenFocus(state) {
     source,
     zenView,
     overlay,
-    hint,
     onKeydown,
-    onMouseMove,
+    unmountBar,
     onModeChanged,
     wasFocusMode,
     zenResizerCleanup,
@@ -541,9 +536,8 @@ export function exitZenFocus(state) {
   const finalSel = a.zenView.state.selection.main;
 
   document.removeEventListener("keydown", a.onKeydown, true);
-  a.overlay.removeEventListener("mousemove", a.onMouseMove);
   if (a.onModeChanged) state.off("mode-changed", a.onModeChanged);
-  if (hintFadeTimer) { clearTimeout(hintFadeTimer); hintFadeTimer = null; }
+  a.unmountBar();
 
   if (a.zenResizerCleanup) { try { a.zenResizerCleanup(); } catch (_) {} }
   if (a.unbindLineIndicator) a.unbindLineIndicator();
@@ -653,28 +647,4 @@ function installZenResizers(state, overlay, stage) {
     window.removeEventListener("resize", onResize);
     clearTimeout(hideTimeout);
   };
-}
-
-function showHint(hint) {
-  hint.classList.add("visible");
-  if (hintFadeTimer) clearTimeout(hintFadeTimer);
-  hintFadeTimer = setTimeout(() => {
-    hint.classList.remove("visible");
-    hintFadeTimer = null;
-  }, HINT_FADE_MS);
-}
-
-/** Render a shortcut string like "Mod+Shift+S" with platform glyphs. */
-function formatShortcutForHint(shortcut) {
-  const isMac = typeof navigator !== "undefined" && /mac/i.test(navigator.platform || "");
-  const parts = String(shortcut || "").split("+").map((p) => p.trim()).filter(Boolean);
-  return parts.map((p) => {
-    const key = p.toLowerCase();
-    if (key === "mod" || key === "cmdorctrl") return isMac ? "⌘" : "Ctrl";
-    if (key === "cmd") return isMac ? "⌘" : "Win";
-    if (key === "ctrl") return "Ctrl";
-    if (key === "alt" || key === "option") return isMac ? "⌥" : "Alt";
-    if (key === "shift") return "⇧";
-    return p.length === 1 ? p.toUpperCase() : p;
-  }).join(isMac ? "" : "+") + "  to exit";
 }

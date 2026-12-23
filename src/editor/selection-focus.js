@@ -10,7 +10,7 @@
  * cursor types, all base-extension plugins). Unlike Zen, the editor
  * only carries the selected range (not the whole doc), so the user's
  * eye lands on exactly that block; type defaults to the source's own
- * size bumped 20 % (with a Zen-style font slider for live tuning),
+ * size bumped 20 % (the bar at the foot has a slider for it),
  * and the column width tracks the source view's width so the line
  * measure the user dialled in is preserved.
  *
@@ -24,6 +24,7 @@ import { EditorState, EditorSelection } from "@codemirror/state";
 import { createBaseExtensions } from "./base-extensions.js";
 import { applyBlockCursor } from "./block-cursor.js";
 import { bindLineIndicatorToContainer } from "./line-indicator.js";
+import { mountFocusBar } from "./focus-bar.js";
 
 let active = null;
 
@@ -75,8 +76,7 @@ function enterSelectionFocus(state) {
   overlay.appendChild(stage);
 
   // Bumped font size — the source's own size scaled by the saved
-  // multiplier (defaults to 1.2x). The font slider mounts next to
-  // the overlay and writes back to the multiplier live.
+  // multiplier (defaults to 1.2x), which the bar's Size slider sets.
   const basePx = payload.fontSizePx || 16;
   function applyFontSize() {
     overlay.style.setProperty(
@@ -126,17 +126,20 @@ function enterSelectionFocus(state) {
   };
   document.addEventListener("keydown", onKeydown, true);
 
-  // Font-size pill — same visual language as Zen's cmd-held sliders,
-  // but only the Font control (no Dim, no Window). Mounts as a child
-  // of the overlay so it tears down automatically on exit, and lives
-  // outside the stage so it stays out of the centred text block.
-  const fontPill = mountFontPill(overlay, state, basePx, () => applyFontSize());
-
-  const onSettingsChanged = () => {
-    applyFontSize();
-    fontPill.refresh();
-  };
-  state.on("settings-changed", onSettingsChanged);
+  // The size, as a percentage of the source's own so it carries across
+  // styles; it reads in px.
+  const unmountBar = mountFocusBar(overlay, state, {
+    cells: [{
+      label: "Size", min: 50, max: 250, step: 1,
+      read: () => Math.round((resolveFontSize(state, basePx) / basePx) * 100),
+      write: (pct) => { state.updateSettings({ selectionFocusFontMultiplier: pct / 100 }); applyFontSize(); },
+      format: (pct) => `${Math.round((pct / 100) * basePx)}px`,
+    }],
+    exitKeys: "Esc",
+    onExit: () => state.toggleSelectionFocus(),
+    onDone: () => view.focus(),
+  });
+  state.on("settings-changed", applyFontSize);
 
   view.focus();
 
@@ -144,7 +147,8 @@ function enterSelectionFocus(state) {
     overlay,
     view,
     onKeydown,
-    onSettingsChanged,
+    applyFontSize,
+    unmountBar,
     unbindLineIndicator,
     sourceView: payload.sourceView,
     from: payload.from,
@@ -163,7 +167,8 @@ function exitSelectionFocus(state) {
   const finalSel = a.view.state.selection.main;
 
   document.removeEventListener("keydown", a.onKeydown, true);
-  if (a.onSettingsChanged) state.off("settings-changed", a.onSettingsChanged);
+  state.off("settings-changed", a.applyFontSize);
+  a.unmountBar();
   if (a.unbindLineIndicator) a.unbindLineIndicator();
   a.view.destroy();
   a.overlay.remove();
@@ -194,79 +199,4 @@ function exitSelectionFocus(state) {
     src.dispatch({ effects: EditorView.scrollIntoView(newTo, { y: "center" }) });
     src.focus();
   } catch (_) { /* source went away mid-focus */ }
-}
-
-/** Mount a cmd-held-styled Font pill into the overlay. The slider
- *  adjusts the saved multiplier so the size scales relative to the
- *  source's own font-size — switching between styles after a tweak
- *  keeps the relative size the user dialled in. Returns a `refresh`
- *  hook the entry path uses to re-seed the slider when settings
- *  change underneath the overlay. */
-function mountFontPill(overlay, state, basePx, onUpdate) {
-  const wrap = document.createElement("div");
-  wrap.className = "cmd-held-sliders-wrap selection-focus-sliders";
-
-  const caret = document.createElement("div");
-  caret.className = "cmd-held-sliders-caret";
-  caret.setAttribute("aria-hidden", "true");
-  caret.innerHTML = `<svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true">
-    <path d="M2 9 L8 1.5 L14 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-  </svg>`;
-  wrap.appendChild(caret);
-
-  const pill = document.createElement("div");
-  pill.className = "cmd-held-sliders";
-
-  const group = document.createElement("div");
-  group.className = "cmd-held-slider-group";
-
-  const label = document.createElement("span");
-  label.className = "cmd-held-slider-label";
-  label.textContent = "Font";
-
-  // Slider range expressed as a percentage of the source's own size
-  // (50 % – 250 %). The readout shows the resolved px so the user
-  // can match a specific style's typography by eye.
-  const input = document.createElement("input");
-  input.type = "range";
-  input.min = "50";
-  input.max = "250";
-  input.step = "1";
-  function currentMultiplier() {
-    const m = Number(state.settings?.selectionFocusFontMultiplier);
-    return Number.isFinite(m) && m > 0 ? m : DEFAULT_FONT_SIZE_MULTIPLIER;
-  }
-  input.value = String(Math.round(currentMultiplier() * 100));
-
-  const readout = document.createElement("span");
-  readout.className = "cmd-held-slider-readout";
-  function updateReadout(pct) {
-    readout.textContent = `${Math.round((pct / 100) * basePx)}px`;
-  }
-  updateReadout(parseFloat(input.value));
-
-  input.addEventListener("input", () => {
-    const pct = parseFloat(input.value);
-    updateReadout(pct);
-    state.updateSettings({ selectionFocusFontMultiplier: pct / 100 });
-    onUpdate();
-  });
-
-  group.addEventListener("pointerdown", (e) => e.stopPropagation());
-
-  group.appendChild(label);
-  group.appendChild(input);
-  group.appendChild(readout);
-  pill.appendChild(group);
-  wrap.appendChild(pill);
-  overlay.appendChild(wrap);
-
-  return {
-    refresh() {
-      if (document.activeElement === input) return; // mid-drag — leave alone
-      const pct = Math.round(currentMultiplier() * 100);
-      input.value = String(pct);
-      updateReadout(pct);
-    },
-  };
 }

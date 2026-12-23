@@ -19,7 +19,6 @@ import { setupModeSwitching } from "./main-modes.js";
 import { installAppListeners } from "./main-listeners.js";
 import { initPaneManager } from "./pane/pane-manager.js";
 import { initCmdButton } from "./cmd-button.js";
-import { initCmdHeldSliders } from "./cmd-held-sliders.js";
 import { applyActiveStyle, applyFocusModeOpacity, syncWindowStyle } from "./style-application.js";
 import { installWindowShortcuts, installActivationFocus } from "./window-shortcuts.js";
 import { installInlineTextCommands } from "./editor/textarea-commands.js";
@@ -324,7 +323,6 @@ async function init() {
 
   // iOS-only on-screen Cmd button (gated by `showCmdButton` setting); plus pencil bridge on iOS Tauri.
   initCmdButton(state);
-  initCmdHeldSliders(state);
   if (IS_TAURI) import("./notebook/pencil-bridge.js").then((m) => m.initPencilBridge?.(state)).catch(() => {});
 
   // Local Sync watcher — refresh the files panel when mounted folders

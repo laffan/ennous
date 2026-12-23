@@ -183,31 +183,52 @@ body.zen-focus-active .typewriter-boundary {
 
 /* Hide the main editor's column resizers + mover while Zen is open —
    Zen mounts its own pair inside the overlay so two sets stacking
-   would just confuse the click path. The cmd-held floating sliders
-   stay visible because they're useful in Zen too (Zen font size!). */
+   would just confuse the click path. */
 body.zen-focus-active > .column-resizer,
 body.zen-focus-active > .column-mover {
   display: none !important;
 }
 
-/* Shortcut hint — quiet by default, fades in on mousemove. */
-.zen-focus-hint {
+/* The bar at the foot of Zen and Selection Focus (editor/focus-bar.js). */
+.focus-bar-dock {
   position: absolute;
-  right: 32px;
-  bottom: 32px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--panel-bg, rgba(0, 0, 0, 0.08));
-  color: var(--fg);
-  font: 600 12px/1 var(--ui-font-family);
-  letter-spacing: 0.05em;
-  opacity: 0;
+  inset: auto 0 0;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  padding: 0 12px max(16px, env(safe-area-inset-bottom, 0px));
   pointer-events: none;
-  transition: opacity 200ms ease-out;
-  z-index: 3;
 }
-.zen-focus-hint.visible {
-  opacity: 0.7;
+.focus-bar-handle {
+  position: absolute;
+  bottom: 10px;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ui-track);
+  opacity: 0;
+  transition: opacity 180ms;
+}
+.focus-bar-dock.is-near:not(.is-open) .focus-bar-handle { opacity: 1; }
+/* Out of sight but still there for the Tab key, which opens it. */
+.focus-bar {
+  max-width: 100%;
+  padding: 0 4px;
+  font-family: system-ui, sans-serif;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 180ms, transform 180ms;
+}
+.focus-bar-dock.is-open .focus-bar { opacity: 1; transform: none; pointer-events: auto; }
+.focus-bar > hr { margin: 0; }
+.focus-bar-cell { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.focus-bar-cell .ui-slider { width: 136px; }
+.focus-bar kbd { margin-left: 6px; font: inherit; color: var(--ui-ink-2); }
+.focus-bar > .ui-button { margin: 0 4px; }
+/* No room for one line: a grid of cells instead. */
+@media (max-width: 860px) {
+  .focus-bar.ui-bar { flex-wrap: wrap; justify-content: center; gap: 4px 0; padding: 8px 4px; }
+  .focus-bar > hr { display: none; }
 }
 
 /* A title is off limits in Zen (editor/zen-title-lock.js): faded, and
