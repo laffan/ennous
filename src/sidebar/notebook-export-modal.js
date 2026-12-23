@@ -1,152 +1,64 @@
 /**
- * Notebook export modal.
- *
- * Shown when the user presses Export while a notebook is open (doc
- * export stays on its existing fast path in sidebar.js). Collects
- * scope, optional margin, format, scale, and a background toggle,
- * then hands the choices to `exportNotebook()`.
+ * Export notebook: format, and — for anything but the notebook's own file
+ * — what of it, at what scale, with or without its background. The
+ * choices go to `exportNotebook()`.
  */
 
 import { isIOS } from "../settings/settings-ui.js";
+import { numberField, row, segmented, switchBox } from "../ui/controls.js";
+import { openDialog } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
-const DEFAULT_MARGIN = 40;
-
-/** Open the modal. Returns a cleanup function. */
 export async function openNotebookExportModal(state) {
   const { getCanvasInstance } = await import("../notebook/notebook-bridge.js");
   const canvasInstance = getCanvasInstance();
-  if (!canvasInstance) return () => {};
+  if (!canvasInstance) return;
 
-  // Remove any previous instance
-  document.querySelectorAll(".notebook-export-modal").forEach((el) => el.remove());
-  document.querySelectorAll(".notebook-export-backdrop").forEach((el) => el.remove());
-
-  const backdrop = document.createElement("div");
-  backdrop.className = "notebook-export-backdrop";
-
-  const modal = document.createElement("div");
-  modal.className = "notebook-export-modal";
-
-  // State captured in closure
-  const choices = {
-    scope: "visible",
-    margin: DEFAULT_MARGIN,
-    format: "png",
-    scale: 1,
-    includeBackground: true,
-  };
-
-  modal.innerHTML = `
-    <div class="nxm-title">Export notebook</div>
-
-    <div class="nxm-section" data-hide-when="format=ennousnote">
-      <div class="nxm-label">Scope</div>
-      <div class="nxm-seg" data-group="scope">
-        <button data-value="visible" class="active">Visible window</button>
-        <button data-value="all">All content</button>
-      </div>
-      <div class="nxm-margin" data-visible-when="scope=all">
-        <label>Margin
-          <input type="number" min="0" max="500" step="10" value="${DEFAULT_MARGIN}" class="nxm-margin-input" />
-          <span class="nxm-units">px</span>
-        </label>
-      </div>
-    </div>
-
-    <div class="nxm-section">
-      <div class="nxm-label">Format</div>
-      <div class="nxm-seg" data-group="format">
-        <button data-value="ennousnote">.ennousnote</button>
-        <button data-value="png" class="active">PNG</button>
-        <button data-value="jpg">JPG</button>
-        <button data-value="pdf">PDF</button>
-      </div>
-    </div>
-
-    <div class="nxm-section" data-hide-when="format=ennousnote">
-      <div class="nxm-label">Scale</div>
-      <div class="nxm-seg" data-group="scale">
-        <button data-value="1" class="active">1×</button>
-        <button data-value="2">2×</button>
-        <button data-value="3">3×</button>
-      </div>
-    </div>
-
-    <div class="nxm-section" data-hide-when="format=ennousnote">
-      <label class="nxm-checkbox-label">
-        <input type="checkbox" class="nxm-bg-toggle" checked />
-        Include background
-      </label>
-    </div>
-
-    <div class="nxm-actions">
-      <button class="nxm-cancel">Cancel</button>
-      <button class="nxm-alt" data-visible-when="format=pdf">Save to Desk</button>
-      <button class="nxm-confirm">Export</button>
-    </div>
-  `;
-
-  document.body.appendChild(backdrop);
-  document.body.appendChild(modal);
-
-  const cleanup = () => {
-    backdrop.remove();
-    modal.remove();
-    document.removeEventListener("keydown", onKey);
-  };
-  const onKey = (e) => {
-    if (e.key === "Escape") cleanup();
-    if (e.key === "Enter" && !e.isComposing) {
-      const active = document.activeElement;
-      const inInput = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
-      if (!inInput) { e.preventDefault(); void runExport(); }
-    }
-  };
-  document.addEventListener("keydown", onKey);
-  backdrop.addEventListener("click", cleanup);
-
-  // Segment button wiring
-  modal.querySelectorAll(".nxm-seg").forEach((group) => {
-    group.addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-value]");
-      if (!btn) return;
-      const key = group.getAttribute("data-group");
-      const value = btn.dataset.value;
-      choices[key] = key === "scale" ? parseInt(value, 10) : value;
-      group.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-      applyConditionalVisibility();
-    });
+  const choices = { scope: "visible", margin: 40, format: "png", scale: 1, includeBackground: true };
+  const pick = (key, label, options) => row({
+    label, className: "is-form", attrs: { "data-row": key },
+    control: segmented({ options, value: choices[key], label, attrs: { "data-group": key } }),
   });
 
-  // Margin input
-  const marginInput = modal.querySelector(".nxm-margin-input");
-  marginInput.addEventListener("input", () => {
-    const v = parseInt(marginInput.value, 10);
-    choices.margin = Number.isFinite(v) && v >= 0 ? v : 0;
+  const dialog = openDialog({
+    title: "Export notebook",
+    width: 420,
+    body: `
+      ${pick("format", "Format", [["png", "PNG"], ["jpg", "JPG"], ["pdf", "PDF"], ["ennousnote", "Notebook"]])}
+      ${pick("scope", "Area", [["visible", "What's on screen"], ["all", "Everything"]])}
+      ${row({ label: "Margin", for: "export-margin", className: "is-form", attrs: { "data-row": "margin" }, control: numberField({ id: "export-margin", value: choices.margin, unit: "px", digits: 3, attrs: { "data-step": 10 } }) })}
+      ${pick("scale", "Scale", [["1", "1×"], ["2", "2×"], ["3", "3×"]])}
+      ${row({ label: "Background", for: "export-bg", attrs: { "data-row": "bg" }, control: switchBox("export-bg", true) })}`,
+    buttons: [
+      { id: "desk", label: "Save to desk", run: saveToDesk },
+      { id: "ok", label: "Export", kind: "primary", run: runExport },
+    ],
   });
+  const { el } = dialog;
 
-  // Background toggle
-  const bgToggle = modal.querySelector(".nxm-bg-toggle");
-  bgToggle.addEventListener("change", () => { choices.includeBackground = bgToggle.checked; });
+  const sync = () => {
+    const picture = choices.format !== "ennousnote";
+    for (const key of ["scope", "scale", "bg"]) el.querySelector(`[data-row="${key}"]`).hidden = !picture;
+    el.querySelector('[data-row="margin"]').hidden = !picture || choices.scope !== "all";
+    dialog.button("desk").hidden = choices.format !== "pdf";
+  };
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-group] button");
+    if (!b) return;
+    const key = b.parentElement.dataset.group;
+    choices[key] = key === "scale" ? +b.dataset.value : b.dataset.value;
+    for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x === b));
+    sync();
+  });
+  el.querySelector("#export-margin").addEventListener("input", (e) => { choices.margin = Math.min(500, parseInt(e.target.value, 10) || 0); });
+  el.querySelector("#export-bg").addEventListener("change", (e) => { choices.includeBackground = e.target.checked; });
+  sync();
 
-  // Buttons
-  modal.querySelector(".nxm-cancel").addEventListener("click", cleanup);
-  modal.querySelector(".nxm-confirm").addEventListener("click", () => { void runExport(); });
-  modal.querySelector(".nxm-alt").addEventListener("click", () => { void runSaveToDesk(); });
-
-  applyConditionalVisibility();
-
-  function applyConditionalVisibility() {
-    for (const el of modal.querySelectorAll("[data-visible-when]")) {
-      const [key, val] = el.dataset.visibleWhen.split("=");
-      el.style.display = choices[key] === val ? "" : "none";
-    }
-    for (const el of modal.querySelectorAll("[data-hide-when]")) {
-      const [key, val] = el.dataset.hideWhen.split("=");
-      el.style.display = choices[key] === val ? "none" : "";
-    }
+  async function render(say) {
+    say("Rendering…");
+    const { exportNotebook } = await import("../notebook/notebook-export.ts");
+    return exportNotebook(canvasInstance, choices);
   }
 
   /** Land the exported PDF in the desk's PDFs folder instead of on
@@ -154,88 +66,50 @@ export async function openNotebookExportModal(state) {
    *  mark up a proof, export it, and have the result back in the desk
    *  ready to read — or to proofread again — without a trip through the
    *  file system. */
-  async function runSaveToDesk() {
-    const btn = modal.querySelector(".nxm-alt");
-    const original = btn.textContent;
-    btn.disabled = true;
-    try {
-      const name = deriveNotebookName(state) || "notebook-export";
-      const { exportNotebook } = await import("../notebook/notebook-export.ts");
-      btn.textContent = "Rendering…";
-      const bytes = await exportNotebook(canvasInstance, choices);
-      btn.textContent = "Saving…";
-      const { savePdfBytesToDesk } = await import("../pdf/save-pdf-to-desk.js");
-      await savePdfBytesToDesk(state, bytes, name);
-      cleanup();
-    } catch (err) {
-      console.error("Save to Desk failed:", err);
-      btn.textContent = "Save failed";
-      btn.disabled = false;
-      setTimeout(() => { btn.textContent = original; }, 2200);
-    }
+  async function saveToDesk(say) {
+    const bytes = await render(say);
+    say("Saving…");
+    const { savePdfBytesToDesk } = await import("../pdf/save-pdf-to-desk.js");
+    await savePdfBytesToDesk(state, bytes, deriveNotebookName(state) || "notebook-export");
   }
 
-  async function runExport() {
-    const flashFail = () => {
-      const confirmBtn = modal.querySelector(".nxm-confirm");
-      if (!confirmBtn) return;
-      const prev = confirmBtn.textContent;
-      confirmBtn.textContent = "Export failed";
-      setTimeout(() => { confirmBtn.textContent = prev; }, 1800);
-    };
+  /** False when the save was called off, which keeps the dialog. */
+  async function runExport(say) {
+    const bytes = await render(say);
+    say("Exporting…");
+    const { extensionForFormat } = await import("../notebook/notebook-export.ts");
+    const fileName = `${deriveNotebookName(state) || "notebook-export"}.${extensionForFormat(choices.format)}`;
+    const type = mimeForFormat(choices.format);
 
-    try {
-      const name = deriveNotebookName(state) || "notebook-export";
-      const { exportNotebook, extensionForFormat } = await import("../notebook/notebook-export.ts");
-      const bytes = await exportNotebook(canvasInstance, choices);
-      const ext = extensionForFormat(choices.format);
-      const fileName = `${name}.${ext}`;
-
-      if (IS_TAURI) {
-        if (isIOS()) {
-          // iOS path: hand the file straight to the webview's
-          // navigator.share (Web Share API). The iOS share sheet lets
-          // the user pick Files / AirDrop / Mail / etc. — no Rust
-          // bridge, no Swift plugin, no security-scoped URLs.
-          const file = new File([bytes], fileName, { type: mimeForFormat(choices.format) });
-          if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-            throw new Error("Web Share API cannot share this file on this device");
-          }
-          try {
-            await navigator.share({ files: [file] });
-          } catch (e) {
-            // User-dismissed share sheets throw AbortError — not a failure.
-            if (e && (e.name === "AbortError" || /aborted|cancel/i.test(e.message || ""))) {
-              cleanup();
-              return;
-            }
-            throw e;
-          }
-        } else {
-          const { save } = await import("@tauri-apps/plugin-dialog");
-          const filePath = await save({ defaultPath: fileName, filters: filterForFormat(choices.format) });
-          if (!filePath) return; // user cancelled, keep modal open
-          const { invoke } = await import("@tauri-apps/api/core");
-          await invoke("write_binary_file", { path: filePath, bytes: Array.from(bytes) });
-        }
-      } else {
-        const blob = new Blob([bytes], { type: mimeForFormat(choices.format) });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(url);
+    if (!IS_TAURI) {
+      const url = URL.createObjectURL(new Blob([bytes], { type }));
+      Object.assign(document.createElement("a"), { href: url, download: fileName }).click();
+      URL.revokeObjectURL(url);
+      return true;
+    }
+    if (isIOS()) {
+      // Straight to the webview's navigator.share: the iOS share sheet
+      // lets the user pick Files / AirDrop / Mail / etc. — no Rust
+      // bridge, no Swift plugin, no security-scoped URLs.
+      const file = new File([bytes], fileName, { type });
+      if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
+        throw new Error("This device can't share that file from Ennous.");
       }
-
-      cleanup();
-    } catch (err) {
-      console.error("Notebook export failed:", err);
-      flashFail();
+      try {
+        await navigator.share({ files: [file] });
+      } catch (e) {
+        // A dismissed share sheet throws AbortError — not a failure.
+        if (!(e && (e.name === "AbortError" || /aborted|cancel/i.test(e.message || "")))) throw e;
+      }
+      return true;
     }
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const path = await save({ defaultPath: fileName, filters: filterForFormat(choices.format) });
+    if (!path) return false;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("write_binary_file", { path, bytes: Array.from(bytes) });
+    return true;
   }
-
-  return cleanup;
 }
 
 function deriveNotebookName(state) {
@@ -284,4 +158,3 @@ function mimeForFormat(format) {
   }
   return "application/octet-stream";
 }
-

@@ -18,15 +18,10 @@
  * palette entry).
  */
 
-import { row } from "./controls.js";
+import { numberField, row } from "./controls.js";
 import { openDialog } from "./dialog.js";
 import { getWordLimit, setWordLimit, wordLimitTargetFileId, normalizeWordLimit } from "../editor/word-limit-store.js";
 import { countWords } from "../editor/plugins/word-count.js";
-
-/** Digits only, and never a leading zero — the field's whole vocabulary. */
-function sanitize(raw) {
-  return raw.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
-}
 
 export function openWordLimitModal(state) {
   const fileId = wordLimitTargetFileId(state);
@@ -42,7 +37,7 @@ export function openWordLimitModal(state) {
     body: row({
       label: "Words",
       for: "word-limit-input",
-      control: `<input class="ui-field" id="word-limit-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="1000" value="${existing || ""}" />`,
+      control: numberField({ id: "word-limit-input", value: existing || "", digits: 8, attrs: { placeholder: 1000, "data-step": 50 } }),
       help: `This document has ${count}.`,
     }),
     buttons: [
@@ -61,11 +56,7 @@ export function openWordLimitModal(state) {
     note.classList.toggle("invalid", tooLow);
   };
   sync();
-  input.addEventListener("input", () => {
-    const cleaned = sanitize(input.value);
-    if (cleaned !== input.value) input.value = cleaned;
-    sync();
-  });
+  input.addEventListener("input", sync);
 
   // Selected, so re-running the command types over the current cap.
   // Synchronous, inside the gesture that opened it, so iOS raises the

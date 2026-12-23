@@ -8,7 +8,7 @@
  * / Linux the standard save dialog applies.
  */
 
-import { errorText, openDialog } from "./ui/dialog.js";
+import { openDialog } from "./ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -38,52 +38,46 @@ export async function openBackupAppDataModal(_state) {
         <div class="ui-progress"><i></i></div>
         <p class="ui-help" aria-live="polite">Preparing…</p>
       </div>`,
-    buttons: [{ id: "go", label: "Choose location…", kind: "primary", run: () => { void run(); return false; } }],
+    buttons: [{ id: "go", label: "Choose location…", kind: "primary", run }],
   });
   const stateEl = dialog.el.querySelector(".backup-state");
   const bar = stateEl.querySelector(".ui-progress");
   const status = stateEl.querySelector(".ui-help");
-  const go = dialog.button("go");
-  const say = (text, { progress = false } = {}) => {
-    stateEl.hidden = false;
-    bar.hidden = !progress;
-    status.textContent = text;
-  };
 
   async function run() {
-    if (!IS_TAURI) { say("Backups require the desktop or iOS app."); return; }
-    let unlisten = null;
+    stateEl.hidden = true;
+    if (!IS_TAURI) throw new Error("Backups require the desktop or iOS app.");
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const dest = await save({
+      defaultPath: `ennous-backup-${timestampSlug()}.zip`,
+      filters: [{ name: "Zip archive", extensions: ["zip"] }],
+    });
+    if (!dest) return false; // user cancelled
+
+    bar.style.setProperty("--p", "0%");
+    bar.hidden = stateEl.hidden = false;
+    status.textContent = "Preparing…";
+    const { listen } = await import("@tauri-apps/api/event");
+    const unlisten = await listen("backup-progress", (e) => {
+      const p = e.payload || {};
+      bar.style.setProperty("--p", `${p.total > 0 ? Math.min(100, Math.round((p.processed / p.total) * 100)) : 0}%`);
+      status.textContent = p.currentFile
+        ? `Packing ${p.currentFile} (${p.processed}/${p.total})`
+        : `Packed ${p.processed}/${p.total}`;
+    });
     try {
-      const { save } = await import("@tauri-apps/plugin-dialog");
-      const dest = await save({
-        defaultPath: `ennous-backup-${timestampSlug()}.zip`,
-        filters: [{ name: "Zip archive", extensions: ["zip"] }],
-      });
-      if (!dest) return; // user cancelled
-
-      dialog.hold(true); // don't yank a running zip
-      bar.style.setProperty("--p", "0%");
-      say("Preparing…", { progress: true });
-      const { listen } = await import("@tauri-apps/api/event");
-      unlisten = await listen("backup-progress", (e) => {
-        const p = e.payload || {};
-        bar.style.setProperty("--p", `${p.total > 0 ? Math.min(100, Math.round((p.processed / p.total) * 100)) : 0}%`);
-        status.textContent = p.currentFile
-          ? `Packing ${p.currentFile} (${p.processed}/${p.total})`
-          : `Packed ${p.processed}/${p.total}`;
-      });
-
       const { invoke } = await import("@tauri-apps/api/core");
       const result = await invoke("backup_app_data", { destination: dest });
-      say(`Saved ${result.fileCount ?? result.file_count ?? 0} files (${fmt(result.bytes || 0)}) to ${result.path}`);
-      go.hidden = true;
+      status.textContent = `Saved ${result.fileCount ?? result.file_count ?? 0} files (${fmt(result.bytes || 0)}) to ${result.path}`;
+      bar.hidden = true;
+      dialog.button("go").hidden = true;
       dialog.el.querySelector("[data-cancel]").textContent = "Close";
     } catch (e) {
-      console.error("backup failed:", e);
-      say(`Backup failed: ${errorText(e)}`);
+      stateEl.hidden = true;
+      throw e;
     } finally {
-      dialog.hold(false);
       try { unlisten?.(); } catch (_) {}
     }
+    return false;
   }
 }

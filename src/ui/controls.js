@@ -124,6 +124,28 @@ export function segmented({ options, value, label, attrs: extra }) {
     `<button type="button"${attrs({ "data-value": v, "aria-pressed": String(String(v) === String(value)) })}>${text}</button>`).join("")}</div>`;
 }
 
+/** A whole number to type, and its unit. */
+export function numberField({ id, value, unit = "", digits = 4, attrs: extra }) {
+  return `<input class="ui-field ui-number" type="text" inputmode="numeric" autocomplete="off"${attrs({ id, value, maxlength: digits, ...extra })} />${unit ? `<span class="ui-help">${unit}</span>` : ""}`;
+}
+
+/** Digits only in every number field under `root`; the arrow keys step
+ *  it by `data-step`. */
+export function installNumberFields(root) {
+  root.addEventListener("input", (e) => {
+    if (!e.target.matches?.(".ui-number")) return;
+    const digits = e.target.value.replace(/\D+/g, "").replace(/^0+(?=\d)/, "");
+    if (digits !== e.target.value) e.target.value = digits;
+  }, true);
+  root.addEventListener("keydown", (e) => {
+    if (!e.target.matches?.(".ui-number") || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    e.preventDefault();
+    const by = (+e.target.dataset.step || 1) * (e.key === "ArrowUp" ? 1 : -1);
+    e.target.value = String(Math.max(0, (parseInt(e.target.value, 10) || 0) + by));
+    e.target.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
 /** `kind`: "" | "primary" | "quiet" | "danger". */
 export function button(label, { id, kind = "", attrs: extra } = {}) {
   return `<button type="button" class="ui-button${kind ? ` ${kind}` : ""}"${attrs({ id, ...extra })}>${label}</button>`;

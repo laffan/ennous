@@ -1,25 +1,18 @@
 /**
- * Start timer — the sheet the command palette's "Start timer" opens.
- * Built like Courier (courier-sheet.js): a sheet of paper that slides up
- * from the bottom of the window, controls that read as text, Escape /
- * Cancel to dismiss.
- *
- * Top to bottom, every row centred: the task; Timer / Alarm; either
- * hours and minutes (a timer's length) or a clock time (an alarm's — the
- * next time the clock reads it, today or tomorrow); one line of minutes
- * that reads as a sentence — "5 min warmup, then 3 min breaks every 25
- * min. or No Breaks" — the warmup being a break before the work begins
- * (the store calls it the lead-in), and No Breaks a toggle that greys the
- * break settings out and turns red; then a timeline of the session laid
- * out from the current time — the warmup and each break drawn at their
- * real length, re-laid on every change (and every few seconds, since
- * "now" moves) — and its summary line; and the buttons. Start replaces any timer already
- * there: there is only ever one (timer-store.js).
+ * Start timer — what the command palette's "Start timer" opens. The task;
+ * a Timer for a length, or an Alarm for a clock time (the next time the
+ * clock reads it, today or tomorrow); the warmup, which is a break before
+ * the work begins (the store calls it the lead-in); breaks; then a
+ * timeline of the session laid out from the current time — the warmup and
+ * each break drawn at their real length, re-laid on every change (and
+ * every few seconds, since "now" moves) — and its summary line. Start
+ * replaces any timer already there: there is only ever one
+ * (timer-store.js).
  */
 
-import {
-  lastValues, startTimer, breakTimes, formatClock, nextOccurrence, uses12HourClock,
-} from "./timer-store.js";
+import { escAttr, numberField, row, segmented, switchBox } from "../ui/controls.js";
+import { openDialog } from "../ui/dialog.js";
+import { lastValues, startTimer, breakTimes, formatClock, nextOccurrence } from "./timer-store.js";
 
 const MINUTE = 60 * 1000;
 /** How far ahead of now an alarm starts out. */
@@ -28,147 +21,70 @@ const ALARM_DEFAULT_AHEAD = 120 * MINUTE;
 const LABEL_GAP = 6;
 /** The height of one row of timeline labels, in px. */
 const LABEL_ROW = 14;
+const MAX_LENGTH = 24 * 60 - 1;
 const MAX_BREAK_EVERY = 600;
 const MAX_BREAK_LENGTH = 60;
 const MAX_LEAD_IN = 120;
 
-let open = null; // the live sheet's handle, or null
-
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-
-function clampInt(raw, max, min = 0) {
-  const n = parseInt(String(raw).replace(/\D+/g, ""), 10);
+const clampInt = (raw, max, min = 0) => {
+  const n = parseInt(raw, 10);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
-}
-
-const MODES = [{ id: "timer", label: "Timer" }, { id: "alarm", label: "Alarm" }];
+};
+const pad = (n) => String(n).padStart(2, "0");
 
 export function openTimerSheet(state) {
-  if (open) return;
-  const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const last = lastValues(state);
+  let mode = last.mode === "alarm" ? "alarm" : "timer";
+  const seed = new Date(Date.now() + ALARM_DEFAULT_AHEAD);
+  const minutes = (label, id, value, step, extra) => row({ label, for: `timer-${id}`, control: numberField({ id: `timer-${id}`, value, unit: "min", attrs: { "data-step": step } }), ...extra });
 
-  const root = document.createElement("div");
-  root.className = "timer-root";
-  root.innerHTML = `
-    <div class="timer-backdrop"></div>
-    <div class="timer-sheet" role="dialog" aria-modal="true" aria-label="Start timer">
-      <input class="timer-task" type="text" placeholder="What (specifically) are you working on?" aria-label="Task"
-        autocomplete="off" spellcheck="false" />
-      <div class="timer-seg timer-modes" role="group" aria-label="Timer or alarm">
-        ${MODES.map((m) => `<button type="button" class="timer-mode" data-mode="${m.id}">${m.label}</button>`).join("")}
-      </div>
-      <div class="timer-fields timer-fields-length">
-        <label class="timer-field">
-          <input class="timer-num timer-hours" type="text" inputmode="numeric" maxlength="2" aria-label="Hours" />
-          <span>hours</span>
-        </label>
-        <label class="timer-field">
-          <input class="timer-num timer-minutes" type="text" inputmode="numeric" maxlength="2" aria-label="Minutes" />
-          <span>minutes</span>
-        </label>
-      </div>
-      <div class="timer-fields timer-fields-clock" hidden>
-        <div class="timer-field timer-clock">
-          <input class="timer-num timer-clock-hour" type="text" inputmode="numeric" maxlength="2" aria-label="Alarm hour" />
-          <span class="timer-colon">:</span>
-          <input class="timer-num timer-clock-minute" type="text" inputmode="numeric" maxlength="2" aria-label="Alarm minute" />
-        </div>
-        <div class="timer-seg timer-periods" role="group" aria-label="AM or PM">
-          <button type="button" class="timer-period" data-period="am">AM</button>
-          <button type="button" class="timer-period" data-period="pm">PM</button>
-        </div>
-      </div>
-      <div class="timer-minutes timer-plan">
-        <label class="timer-field">
-          <input class="timer-num timer-small timer-lead-in" type="text" inputmode="numeric" maxlength="3" aria-label="Warmup, minutes" />
-          <span>min warmup,</span>
-        </label>
-        <span class="timer-field timer-break-field">
-          <span>then</span>
-          <input class="timer-num timer-small timer-break-length" type="text" inputmode="numeric" maxlength="2" aria-label="Break length, minutes" />
-          <span>min breaks every</span>
-          <input class="timer-num timer-small timer-break-every" type="text" inputmode="numeric" maxlength="3" aria-label="Break every, minutes" />
-          <span>min.</span>
-        </span>
-        <span class="timer-field timer-or"><span>or</span>
-          <button type="button" class="timer-nobreaks" aria-pressed="false">No Breaks</button>
-        </span>
-      </div>
+  const dialog = openDialog({
+    title: "New session",
+    className: "timer-dialog",
+    width: 460,
+    head: segmented({ options: [["timer", "Timer"], ["alarm", "Alarm"]], value: mode, label: "Timer or alarm" }),
+    onClose: () => clearInterval(clock),
+    body: `
+      <input class="ui-field" id="timer-task" type="text" placeholder="What, specifically, are you working on?" aria-label="Task" autocomplete="off" spellcheck="false" />
+      ${minutes("Length", "length", clampInt(clampInt(last.hours, 23) * 60 + clampInt(last.minutes, 59), MAX_LENGTH), 5)}
+      ${row({ label: "Until", for: "timer-until", control: `<input class="ui-field" id="timer-until" type="time" value="${pad(seed.getHours())}:${pad(seed.getMinutes())}" />` })}
+      ${minutes("Warmup", "lead-in", clampInt(last.leadIn, MAX_LEAD_IN), 1)}
+      ${row({ label: "Breaks", for: "timer-breaks", control: switchBox("timer-breaks", !last.breakNever) })}
+      ${minutes("Break length", "break-length", clampInt(last.breakLength, MAX_BREAK_LENGTH, 1), 1, { className: "is-sub" })}
+      ${minutes("Every", "break-every", clampInt(last.breakEvery, MAX_BREAK_EVERY, 1), 5, { className: "is-sub" })}
       <div class="timer-timeline" aria-hidden="true">
         <div class="timer-track"><div class="timer-rule"></div></div>
         <div class="timer-labels"></div>
       </div>
-      <div class="timer-summary"></div>
-      <div class="timer-actions">
-        <button type="button" class="timer-cancel">Cancel</button>
-        <button type="button" class="timer-start">Start</button>
-      </div>
-    </div>`;
-  document.body.appendChild(root);
+      <p class="ui-help timer-summary" aria-live="polite"></p>`,
+    buttons: [{ id: "ok", label: "Start", kind: "primary", run: () => { start(); } }],
+  });
+  const { el } = dialog;
+  const $ = (id) => el.querySelector(`#timer-${id}`);
+  const rowOf = (id) => $(id).closest(".ui-row");
+  const trackEl = el.querySelector(".timer-track");
+  const labelsEl = el.querySelector(".timer-labels");
+  const summaryEl = el.querySelector(".timer-summary");
 
-  const sheet = root.querySelector(".timer-sheet");
-  const taskEl = root.querySelector(".timer-task");
-  const hoursEl = root.querySelector(".timer-hours");
-  const minutesEl = root.querySelector(".timer-minutes");
-  const trackEl = root.querySelector(".timer-track");
-  const labelsEl = root.querySelector(".timer-labels");
-  const summaryEl = root.querySelector(".timer-summary");
-  const startEl = root.querySelector(".timer-start");
-  const lengthEl = root.querySelector(".timer-fields-length");
-  const clockEl = root.querySelector(".timer-fields-clock");
-  const clockHourEl = root.querySelector(".timer-clock-hour");
-  const clockMinuteEl = root.querySelector(".timer-clock-minute");
-  const periodsEl = root.querySelector(".timer-periods");
-  const breakEveryEl = root.querySelector(".timer-break-every");
-  const breakLengthEl = root.querySelector(".timer-break-length");
-  const leadInEl = root.querySelector(".timer-lead-in");
-  const noBreaksEl = root.querySelector(".timer-nobreaks");
-
-  let breakNever = !!last.breakNever;
-  breakEveryEl.value = String(clampInt(last.breakEvery, MAX_BREAK_EVERY, 1));
-  breakLengthEl.value = String(clampInt(last.breakLength, MAX_BREAK_LENGTH, 1));
-  leadInEl.value = String(clampInt(last.leadIn, MAX_LEAD_IN));
+  const length = () => clampInt($("length").value, MAX_LENGTH);
+  const until = () => $("until").value.split(":").map((n) => parseInt(n, 10));
   /** Minutes between breaks, 0 when there are none. */
-  const breakEvery = () => (breakNever ? 0 : clampInt(breakEveryEl.value, MAX_BREAK_EVERY, 1));
-  const breakLength = () => clampInt(breakLengthEl.value, MAX_BREAK_LENGTH, 1);
-  const leadIn = () => clampInt(leadInEl.value, MAX_LEAD_IN);
-  let mode = last.mode === "alarm" ? "alarm" : "timer";
-  hoursEl.value = String(clampInt(last.hours, 23));
-  minutesEl.value = String(clampInt(last.minutes, 59));
+  const breakEvery = () => ($("breaks").checked ? clampInt($("break-every").value, MAX_BREAK_EVERY, 1) : 0);
+  const breakLength = () => clampInt($("break-length").value, MAX_BREAK_LENGTH, 1);
+  const leadIn = () => clampInt($("lead-in").value, MAX_LEAD_IN);
 
-  // The alarm clock follows the locale: 1-12 with AM / PM, or 0-23. It
-  // opens two hours on from the moment the sheet came up.
-  const twelve = uses12HourClock();
-  periodsEl.hidden = !twelve;
-  const seed = new Date(Date.now() + ALARM_DEFAULT_AHEAD);
-  const seedHour = seed.getHours();
-  let pm = seedHour >= 12;
-  clockHourEl.value = String(twelve ? (seedHour % 12 || 12) : seedHour);
-  clockMinuteEl.value = String(seed.getMinutes()).padStart(2, "0");
-  const hourMax = twelve ? 12 : 23;
-  const hourMin = twelve ? 1 : 0;
-
-  /** The alarm's hour on a 24-hour clock. */
-  function alarmHour24() {
-    const h = clampInt(clockHourEl.value, hourMax, hourMin);
-    return twelve ? (h % 12) + (pm ? 12 : 0) : h;
-  }
-
-  /** The session's length from `now`: hours and minutes for a timer, the
+  /** The session's length from `now`: the minutes typed for a timer, the
    *  time left until the clock reads the alarm for an alarm. */
   function durationFrom(now) {
-    if (mode === "alarm") return nextOccurrence(alarmHour24(), clampInt(clockMinuteEl.value, 59), now) - now;
-    return (clampInt(hoursEl.value, 23) * 60 + clampInt(minutesEl.value, 59)) * MINUTE;
+    if (mode === "timer") return length() * MINUTE;
+    const [h, m] = until();
+    return Number.isFinite(h) && Number.isFinite(m) ? nextOccurrence(h, m, now) - now : 0;
   }
 
-  function applyMode() {
-    for (const b of root.querySelectorAll(".timer-mode")) b.classList.toggle("active", b.dataset.mode === mode);
-    lengthEl.hidden = mode !== "timer";
-    clockEl.hidden = mode !== "alarm";
-    for (const b of root.querySelectorAll(".timer-period")) b.classList.toggle("active", (b.dataset.period === "pm") === pm);
+  function sync() {
+    rowOf("length").hidden = mode !== "timer";
+    rowOf("until").hidden = mode !== "alarm";
+    for (const id of ["break-length", "break-every"]) rowOf(id).hidden = !$("breaks").checked;
     renderTimeline();
   }
 
@@ -176,21 +92,17 @@ export function openTimerSheet(state) {
    *  break drawn along the rule at their real length — blue, and the
    *  text colour — and a time under each (see `stackLabels`). */
   function renderTimeline() {
-    noBreaksEl.classList.toggle("active", breakNever);
-    noBreaksEl.setAttribute("aria-pressed", String(breakNever));
-    for (const f of root.querySelectorAll(".timer-break-field")) f.classList.toggle("timer-off", breakNever);
-    breakEveryEl.disabled = breakLengthEl.disabled = breakNever;
     const now = Date.now();
     const durationMs = durationFrom(now);
-    startEl.disabled = durationMs <= 0;
+    const empty = durationMs <= 0;
+    dialog.button("ok").disabled = empty;
+    el.querySelector(".timer-timeline").classList.toggle("is-empty", empty);
     for (const t of trackEl.querySelectorAll(".timer-tick, .timer-span")) t.remove();
-    if (durationMs <= 0) {
+    if (empty) {
       labelsEl.innerHTML = "";
-      summaryEl.textContent = "Set a length to begin.";
-      root.classList.add("timer-empty");
+      summaryEl.textContent = mode === "timer" ? "Set a length to begin." : "Set a time to begin.";
       return;
     }
-    root.classList.remove("timer-empty");
     const end = now + durationMs;
     const leadMs = Math.min(leadIn() * MINUTE, durationMs);
     const leadEnd = now + leadMs;
@@ -223,7 +135,7 @@ export function openTimerSheet(state) {
       { t: end, kind: "end" },
     ];
     labelsEl.innerHTML = labels.map((l) =>
-      `<span class="timer-label timer-label-${l.kind}" style="left:${at(l.t) * 100}%">${esc(formatClock(l.t, { period: false }))}</span>`).join("");
+      `<span class="timer-label timer-label-${l.kind}" style="left:${at(l.t) * 100}%">${escAttr(formatClock(l.t, { period: false }))}</span>`).join("");
     stackLabels();
 
     const n = breaks.length;
@@ -252,130 +164,38 @@ export function openTimerSheet(state) {
     labelsEl.style.height = `${16 + Math.max(0, rows.length - 1) * LABEL_ROW}px`;
   }
 
-  async function start() {
-    if (startEl.disabled) return;
+  function start() {
     const now = Date.now();
     const durationMs = durationFrom(now);
-    if (durationMs <= 0) return;
-    const opts = {
-      task: taskEl.value,
+    const [alarmHour, alarmMinute] = until();
+    void startTimer(state, {
+      task: $("task").value,
       mode,
       durationMs,
       breakEvery: breakEvery(),
       breakLength: breakLength(),
       leadIn: leadIn(),
       last: {
-        ...(mode === "alarm"
-          ? { alarmHour: alarmHour24(), alarmMinute: clampInt(clockMinuteEl.value, 59) }
-          : { hours: clampInt(hoursEl.value, 23), minutes: clampInt(minutesEl.value, 59) }),
-        breakNever,
-        breakEvery: clampInt(breakEveryEl.value, MAX_BREAK_EVERY, 1),
+        ...(mode === "alarm" ? { alarmHour, alarmMinute } : { hours: Math.floor(length() / 60), minutes: length() % 60 }),
+        breakNever: !$("breaks").checked,
+        breakEvery: clampInt($("break-every").value, MAX_BREAK_EVERY, 1),
         breakLength: breakLength(),
         leadIn: leadIn(),
       },
-    };
-    close();
-    await startTimer(state, opts, now);
+    }, now);
   }
 
-  function close() {
-    if (!open) return;
-    open = null;
-    clearInterval(clock);
-    window.removeEventListener("keydown", onWindowKey, true);
-    root.classList.remove("open");
-    let done = false;
-    const finish = () => { if (!done) { done = true; root.remove(); } };
-    sheet.addEventListener("transitionend", finish, { once: true });
-    setTimeout(finish, 320);
-    if (returnFocus && returnFocus.isConnected) {
-      try { returnFocus.focus({ preventScroll: true }); } catch (_) {}
-    }
-  }
-
-  // Escape at window capture — ahead of Zen's document-capture Escape,
-  // as Courier does.
-  function onWindowKey(e) {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    close();
-  }
-  window.addEventListener("keydown", onWindowKey, true);
-
-  // Keys stop at the sheet so the window-level shortcut fallback and the
-  // sidebar's typing-fade never hear them.
-  sheet.addEventListener("keydown", (e) => {
-    e.stopPropagation();
-    if (e.key === "Enter" && !e.shiftKey && !e.altKey && e.target instanceof HTMLInputElement) {
-      e.preventDefault();
-      void start();
-    }
-  });
-
-  // Number fields: digits only; the arrow keys step an hour / five
-  // minutes. The alarm's minute keeps its leading zero.
-  const fields = [
-    { el: hoursEl, min: 0, max: 23, step: 1 },
-    { el: minutesEl, min: 0, max: 59, step: 5 },
-    { el: clockHourEl, min: hourMin, max: hourMax, step: 1 },
-    { el: clockMinuteEl, min: 0, max: 59, step: 5, pad: true },
-    { el: breakEveryEl, min: 1, max: MAX_BREAK_EVERY, step: 5 },
-    { el: breakLengthEl, min: 1, max: MAX_BREAK_LENGTH, step: 1 },
-    { el: leadInEl, min: 0, max: MAX_LEAD_IN, step: 1 },
-  ];
-  for (const { el, min, max, step, pad } of fields) {
-    const tidy = (n) => (pad ? String(n).padStart(2, "0") : String(n));
-    el.addEventListener("input", () => {
-      const digits = el.value.replace(/\D+/g, "");
-      if (digits !== el.value) el.value = digits;
-      renderTimeline();
-    });
-    el.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-      e.preventDefault();
-      const n = clampInt(el.value, max, min) + (e.key === "ArrowUp" ? step : -step);
-      el.value = tidy(Math.min(max, Math.max(min, n)));
-      renderTimeline();
-    });
-    el.addEventListener("blur", () => { el.value = tidy(clampInt(el.value, max, min)); });
-    el.addEventListener("focus", () => el.select());
-  }
-
-  root.querySelector(".timer-modes").addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest(".timer-mode") : null;
-    if (!b || b.dataset.mode === mode) return;
-    mode = b.dataset.mode;
-    applyMode();
-    (mode === "alarm" ? clockHourEl : hoursEl).focus();
-  });
-
-  periodsEl.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest(".timer-period") : null;
+  el.addEventListener("input", sync);
+  el.querySelector(".ui-segmented").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
     if (!b) return;
-    pm = b.dataset.period === "pm";
-    applyMode();
+    mode = b.dataset.value;
+    for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x === b));
+    sync();
   });
 
-  // No Breaks greys the break settings out (they keep their numbers);
-  // pressed again it brings them back.
-  noBreaksEl.addEventListener("click", () => {
-    breakNever = !breakNever;
-    renderTimeline();
-    if (!breakNever) breakLengthEl.focus();
-  });
-
-  root.querySelector(".timer-backdrop").addEventListener("pointerdown", (e) => { e.preventDefault(); close(); });
-  root.querySelector(".timer-cancel").addEventListener("click", close);
-  startEl.addEventListener("click", () => void start());
-
-  // "Now" moves while the sheet is up; keep the timeline honest.
+  // "Now" moves while it is up; keep the timeline honest.
   const clock = setInterval(renderTimeline, 15000);
-
-  open = { close };
-  applyMode();
-  requestAnimationFrame(() => {
-    root.classList.add("open");
-    taskEl.focus();
-  });
+  sync();
+  $("task").focus();
 }

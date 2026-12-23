@@ -108,14 +108,6 @@ export function nextOccurrence(hour24, minute, now = Date.now()) {
   return d.getTime();
 }
 
-/** Whether this locale writes times on a 12-hour clock (with AM / PM). */
-export function uses12HourClock() {
-  const fmt = new Intl.DateTimeFormat([], { hour: "numeric" });
-  const hc = fmt.resolvedOptions().hourCycle;
-  if (hc) return hc === "h11" || hc === "h12";
-  return fmt.formatToParts(new Date()).some((p) => p.type === "dayPeriod");
-}
-
 /** Change the task's wording; the clock is left exactly as it was. */
 export function renameTimer(state, task) {
   const t = getTimer(state);

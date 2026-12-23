@@ -40,7 +40,6 @@ export async function paintPdfPreview(previewEl, bytes) {
     const cssScale = avail / base.width;
     const viewport = page.getViewport({ scale: cssScale * dpr });
     const canvas = document.createElement("canvas");
-    canvas.className = "nxm-preview-page";
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
     canvas.style.width = "100%";
@@ -50,8 +49,8 @@ export async function paintPdfPreview(previewEl, bytes) {
     frag.appendChild(canvas);
   }
   if (doc.numPages > pageCount) {
-    const note = document.createElement("div");
-    note.className = "nxm-preview-note";
+    const note = document.createElement("p");
+    note.className = "ui-help";
     note.textContent = `… ${doc.numPages - pageCount} more page${doc.numPages - pageCount === 1 ? "" : "s"} not shown`;
     frag.appendChild(note);
   }
@@ -139,7 +138,7 @@ export async function deliver(bytes, fileName) {
   if (isIOS()) {
     const file = new File([bytes], fileName, { type: "application/pdf" });
     if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-      throw new Error("Web Share API cannot share this file on this device");
+      throw new Error("This device can't share that file from Ennous.");
     }
     try {
       await navigator.share({ files: [file] });
@@ -155,7 +154,7 @@ export async function deliver(bytes, fileName) {
     defaultPath: fileName,
     filters: [{ name: "PDF", extensions: ["pdf"] }],
   });
-  if (!filePath) return; // user cancelled
+  if (!filePath) return false; // user cancelled
   const { invoke } = await import("@tauri-apps/api/core");
   await invoke("write_binary_file", { path: filePath, bytes: Array.from(bytes) });
 }
@@ -166,7 +165,7 @@ export async function deliverText(fileName, text, ext, mime) {
   if (isIOS()) {
     const file = new File([text], fileName, { type: mime });
     if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-      throw new Error("Web Share API cannot share this file on this device");
+      throw new Error("This device can't share that file from Ennous.");
     }
     await navigator.share({ files: [file] });
     return;
@@ -176,7 +175,7 @@ export async function deliverText(fileName, text, ext, mime) {
     defaultPath: fileName,
     filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
   });
-  if (!filePath) return; // user cancelled
+  if (!filePath) return false; // user cancelled
   const { writeTextFile } = await import("@tauri-apps/plugin-fs");
   await writeTextFile(filePath, text);
 }

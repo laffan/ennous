@@ -30,7 +30,7 @@
   opacity: 0.6;
 }
 
-.word-limit #word-limit-input { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
+.word-limit #word-limit-input { width: 88px; }
 .word-limit .ui-help { grid-column: 1 / -1; }
 /* A number the document is already past. */
 .word-limit .ui-help.invalid { color: var(--ui-danger, #c4262e); }

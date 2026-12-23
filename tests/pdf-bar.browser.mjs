@@ -1,21 +1,7 @@
 // The PDF viewer's bar: docked under the pages at every layout and width,
 // its buttons lit for what is on, and the fold filter.
 import assert from 'node:assert/strict';
-import { closeApp, openApp } from './app-harness.mjs';
-
-const N = 6;
-function pdf() {
-  const objects = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Count ${N}/Kids[${Array.from({ length: N }, (_, i) => `${4 + i * 2} 0 R`).join(' ')}]>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
-  for (let i = 0; i < N; i++) {
-    const text = `BT /F1 24 Tf 72 700 Td (Page ${i + 1} on slowness) Tj ET`;
-    objects.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${5 + i * 2} 0 R>>`, `<</Length ${text.length}>>stream\n${text}\nendstream`);
-  }
-  let out = '%PDF-1.4\n';
-  const at = objects.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj${o}endobj\n`; return p; });
-  const xref = out.length;
-  out += `xref\n0 ${at.length + 1}\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size ${at.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
-  return [...Buffer.from(out, 'latin1')];
-}
+import { closeApp, openApp, pdf } from './app-harness.mjs';
 
 const node = (id, name, type) => ({ id: `node-${id}`, fileId: id, type, name, children: [] });
 const tree = [{ id: 'essays', type: 'desk', name: 'Essays', children: [
@@ -23,7 +9,7 @@ const tree = [{ id: 'essays', type: 'desk', name: 'Essays', children: [
   ...['images', 'archive', 'trash'].map((k) => ({ id: `__${k}__:essays`, type: 'folder', name: k, children: [] })),
 ] }];
 
-const bytes = pdf();
+const bytes = pdf(6);
 for (const [width, appearance] of [[1300, 'light'], [560, 'dark']]) {
   const page = await openApp({ width, height: 800, tree, settings: { appearance }, init: `window.__answer = (c) => c === 'pdf_exists' ? true : c === 'load_pdf' ? new Uint8Array(${JSON.stringify(bytes)}) : undefined;` });
   await page.evaluate(() => window.__ennousState__.openPdf('paper'));

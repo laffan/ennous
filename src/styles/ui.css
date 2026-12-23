@@ -70,16 +70,20 @@
   inset: 0;
   z-index: var(--z-dialog, 600); /* the settings window has no bands */
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   background: rgb(0 0 0 / .32);
 }
 .ui-modal.is-light { background: rgb(0 0 0 / .1); }
-.ui-modal > .ui-dialog { width: min(100%, var(--ui-dialog-width, 360px)); max-height: 100%; overflow-y: auto; -webkit-user-select: none; user-select: none; }
-.ui-dialog-body { margin-top: 10px; }
+.ui-modal > .ui-dialog { display: flex; flex-direction: column; width: min(100%, var(--ui-dialog-width, 360px)); max-height: 100%; -webkit-user-select: none; user-select: none; }
+.ui-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Only what is between the title and the buttons scrolls. */
+.ui-dialog-body { min-height: 0; margin: 10px -20px 0; padding: 0 20px; overflow-y: auto; }
+.ui-dialog-error { margin: 12px 0 0; font-size: 12px; line-height: 1.45; color: var(--ui-danger, #c4262e); overflow-wrap: anywhere; }
 .ui-dialog-text { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .ui-dialog-text + * { margin-top: 12px; }
-.ui-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.ui-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .ui-dialog-foot .is-start { margin-right: auto; }
 .ui-dialog-foot .ui-button { min-width: 72px; }
 /* Pick one of a few: each a label over a line about it. */
@@ -100,6 +104,9 @@
 .ui-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
 .ui-label { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.4; }
 .ui-help { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ui-ink-2); }
+
+/* Rows that belong together, under a .ui-label. */
+.ui-section { margin-top: 16px; }
 
 /* ---- Row: label left, control right, help under the label ---- */
 
@@ -223,6 +230,7 @@
 .ui select:focus-visible,
 .ui-field:focus-visible { outline: 1px solid var(--ui-ink-2); outline-offset: 0; }
 textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertical; }
+.ui-number { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .ui-field::placeholder { color: var(--ui-ink-2); opacity: 1; }
 .ui-field[type="search"] { -webkit-appearance: none; appearance: none; }
 .ui-field[type="search"]::-webkit-search-cancel-button { display: none; }

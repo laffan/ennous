@@ -87,14 +87,8 @@ export async function openDeskBackupPrompt(deskId, {
       onCancel: () => resolve(undefined),
       buttons: [{ id: "ok", label: confirmLabel, kind: "primary", run: async () => {
         const target = field.value();
-        try {
-          await setDeskBackupTarget(deskId, target);
-          resolve(target);
-          return true;
-        } catch (e) {
-          void showNotice("Couldn't use that folder for backups", errorText(e));
-          return false;
-        }
+        await setDeskBackupTarget(deskId, target);
+        resolve(target);
       } }],
     });
     field.focusCheck();

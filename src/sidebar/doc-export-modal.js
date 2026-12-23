@@ -21,11 +21,10 @@
  *     them — "Include bibliography" — only controls whether a sorted
  *     bibliography section is appended (and, when on, switches inline
  *     cites to the chosen CSL grammar).
- *
- * The visual shell reuses the notebook-export-modal CSS classes — the
- * styling is purely cosmetic and the visual language should match.
  */
 
+import { row, segmented, select, slider, switchBox } from "../ui/controls.js";
+import { openDialog } from "../ui/dialog.js";
 import { exportCurrentFile } from "./sidebar-export.js";
 import { loadReferences } from "../zotero.js";
 import { isIOS } from "../settings/settings-ui.js";
@@ -52,7 +51,7 @@ const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 const CITE_RE = /\[@([A-Za-z0-9_:.+-]+)\](?:\([^)\n]*\))?/;
 
 export async function openDocExportModal(state) {
-  if (!state.editor) return () => {};
+  if (!state.editor) return;
 
   // The current doc text — also doubles as the "is there anything to
   // export?" signal. An empty doc still exports fine, but it lets us
@@ -85,22 +84,6 @@ export async function openDocExportModal(state) {
     referencesCache = await loadReferences().catch(() => []);
     return referencesCache;
   }
-
-  // Desktop save dialogs surface a filename field already, so the
-  // modal-level input only mounts on iOS — where the system share
-  // sheet has nowhere for the user to override the export name.
-  const showFilenameField = isIOS();
-
-  // Remove any stale modal first — keeps the export button idempotent
-  // even if the user clicks twice.
-  document.querySelectorAll(".notebook-export-modal").forEach((el) => el.remove());
-  document.querySelectorAll(".notebook-export-backdrop").forEach((el) => el.remove());
-
-  const backdrop = document.createElement("div");
-  backdrop.className = "notebook-export-backdrop";
-
-  const modal = document.createElement("div");
-  modal.className = "notebook-export-modal nxm-2col";
 
   const choices = {
     filename: name,
@@ -135,271 +118,116 @@ export async function openDocExportModal(state) {
     showTitleMd: true,
   };
 
-  modal.innerHTML = `
-    <div class="nxm-title">Export document</div>
+  const form = (label, control, formats, id) => row({ label, control, for: id, className: "is-form", attrs: { "data-in": formats } });
+  // `leaves` marks a choice that takes something out: its switch is on
+  // when the thing stays in.
+  const include = (label, key, formats, { leaves = false, help, cite = false } = {}) => (cite && !showCiteControls ? "" : row({
+    label, help, for: `export-${key}`, attrs: { "data-in": formats },
+    control: switchBox(`export-${key}`, leaves ? !choices[key] : choices[key], { "data-choice": key, "data-leaves": leaves }),
+  }));
+  const names = (list) => list.map((s) => [s.id, escHtml(s.name)]);
 
-    <div class="nxm-columns">
-      <div class="nxm-left">
-        ${showFilenameField ? `
-        <div class="nxm-section">
-          <div class="nxm-label">Filename</div>
-          <input type="text" class="nxm-filename-input" value="${escAttr(name)}" />
-        </div>
-        ` : ""}
-
-        <div class="nxm-section">
-          <div class="nxm-label">Format</div>
-          <div class="nxm-seg" data-group="format">
-            <button data-value="md">Markdown</button>
-            <button data-value="pdf" class="active">PDF</button>
-            <button data-value="rtf">RTF</button>
-          </div>
-        </div>
-
-        <div class="nxm-section" data-visible-when="format=pdf">
-          <div class="nxm-label">Document style</div>
-          <select class="nxm-style-select">
-            ${styles.map((s) => `<option value="${escAttr(s.id)}">${escHtml(s.name)}</option>`).join("")}
-          </select>
-        </div>
-
-        <div class="nxm-section" data-visible-when="format=pdf">
-          <div class="nxm-label">Line spacing</div>
-          <select class="nxm-spacing-select">
-            <option value="1">1</option>
-            <option value="1.5" selected>1.5</option>
-            <option value="2">2</option>
-          </select>
-        </div>
-
-        <div class="nxm-section" data-visible-when="format=pdf">
-          <div class="nxm-label">Header size <span class="nxm-header-scale-val">100%</span></div>
-          <input type="range" class="nxm-header-scale" min="60" max="180" step="5" value="100" />
-        </div>
-
-        <div class="nxm-section" data-visible-when="format=pdf">
-          <div class="nxm-label">Header top margin <span class="nxm-heading-space-val">Style default</span></div>
-          <input type="range" class="nxm-heading-space" min="0" max="12" step="1" value="0" />
-        </div>
-
-        <div class="nxm-section" data-visible-in="pdf md">
-          <div class="nxm-label">Content</div>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="stripComments" checked />
-            Strip comments
-          </label>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="stripFlags" checked />
-            Strip flags
-          </label>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="includeTabs" checked />
-            Include tabs
-          </label>
-          <label class="nxm-checkbox-label" data-visible-in="pdf">
-            <input type="checkbox" data-choice="showTitle" />
-            Show title (the opening heading)
-          </label>
-          <label class="nxm-checkbox-label" data-visible-in="md">
-            <input type="checkbox" data-choice="showTitleMd" checked />
-            Show title (the opening heading)
-          </label>
-        </div>
-
-        <div class="nxm-section" data-visible-when="format=pdf">
-          <div class="nxm-label">Layout</div>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="numberHeadings" />
-            Number headings (1, 1.1, 1.1.1)
-          </label>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="pageNumbers" checked />
-            Page numbers
-          </label>
-        </div>
-
-        <div class="nxm-section" data-visible-when="format=pdf" data-cite-row style="${hasZotero && hasCitations ? "" : "display:none"}">
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" class="nxm-cite-toggle" ${choices.includeBibliography ? "checked" : ""} />
-            Include bibliography
-          </label>
-          <div class="nxm-cite-style-row" style="${choices.includeBibliography ? "" : "display:none"}">
-            <label class="nxm-inline-label">Bibliography style
-              <select class="nxm-cite-style-select">
-                ${citationStyles.map((s) => `<option value="${escAttr(s.id)}">${escHtml(s.name)}</option>`).join("")}
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <div class="nxm-section" data-visible-in="md rtf" data-cite-text-row style="${showCiteControls ? "" : "display:none"}">
-          <div class="nxm-label">Zotero</div>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="renderCitations" ${choices.renderCitations ? "checked" : ""} />
-            Render citations
-          </label>
-          <label class="nxm-checkbox-label">
-            <input type="checkbox" data-choice="includeBibliographyText" ${choices.includeBibliographyText ? "checked" : ""} />
-            Include bibliography
-          </label>
+  const dialog = openDialog({
+    title: `Export “${name}”`,
+    className: "doc-export",
+    width: 820,
+    onClose: () => { clearTimeout(previewTimer); previewToken++; },
+    body: `
+      <div class="doc-export-options">
+        ${/* the share sheet has no field for the name; a save dialog does */ isIOS() ? row({ label: "Name", for: "export-name", className: "is-form", control: `<input class="ui-field" id="export-name" type="text" value="${escAttr(name)}" />` }) : ""}
+        ${row({ label: "Format", className: "is-form", control: segmented({ options: [["md", "Markdown"], ["pdf", "PDF"], ["rtf", "RTF"]], value: choices.format, label: "Format" }) })}
+        ${form("Style", select("export-style", names(styles), choices.style), "pdf", "export-style")}
+        ${form("Line spacing", select("export-spacing", [["1", "1"], ["1.5", "1.5"], ["2", "2"]], "1.5"), "pdf", "export-spacing")}
+        ${form("Heading size", slider({ id: "export-heading", min: 60, max: 180, step: 5, value: 100, text: "100%" }), "pdf", "export-heading")}
+        ${form("Space above", slider({ id: "export-space", min: 0, max: 12, step: 1, value: 0, text: "Auto", attrs: { "aria-label": "Space above headings" } }), "pdf", "export-space")}
+        <div class="ui-section" data-in="${showCiteControls ? "pdf md rtf" : "pdf md"}">
+          <h3 class="ui-label">Include</h3>
+          ${include("Title", "showTitle", "pdf", { help: "The opening heading." })}
+          ${include("Title", "showTitleMd", "md", { help: "The opening heading." })}
+          ${include("Tabs", "includeTabs", "pdf md")}
+          ${include("Comments", "stripComments", "pdf md", { leaves: true })}
+          ${include("Flags", "stripFlags", "pdf md", { leaves: true })}
+          ${include("Heading numbers", "numberHeadings", "pdf")}
+          ${include("Page numbers", "pageNumbers", "pdf")}
+          ${include("Formatted citations", "renderCitations", "md rtf", { cite: true })}
+          ${include("Bibliography", "includeBibliographyText", "md rtf", { cite: true })}
+          ${include("Bibliography", "includeBibliography", "pdf", { cite: true })}
+          ${showCiteControls ? row({ label: "Style", for: "export-cites", className: "is-form is-sub", attrs: { "data-in": "pdf" }, control: select("export-cites", names(citationStyles), choices.citationStyle) }) : ""}
         </div>
       </div>
-
-      <div class="nxm-right">
-        <div class="nxm-label">Preview</div>
-        <div class="nxm-preview"></div>
-      </div>
-    </div>
-
-    <div class="nxm-actions">
-      <button class="nxm-cancel">Cancel</button>
-      <button class="nxm-alt" data-visible-in="pdf">Save to Desk</button>
-      <button class="nxm-confirm">Export</button>
-    </div>
-  `;
-
-  document.body.appendChild(backdrop);
-  document.body.appendChild(modal);
-
-  const previewEl = modal.querySelector(".nxm-preview");
+      <div class="doc-export-preview" aria-label="Preview"></div>`,
+    buttons: [
+      { id: "desk", label: "Save to desk", run: saveToDesk },
+      { id: "ok", label: "Export", kind: "primary", run: runExport },
+    ],
+  });
+  const { el } = dialog;
+  const $ = (id) => el.querySelector(`#export-${id}`);
+  const previewEl = el.querySelector(".doc-export-preview");
   // Cache of the most recently rendered PDF so Export can reuse the bytes
   // the preview already produced instead of rendering twice.
   let lastRender = { key: null, bytes: null };
   let previewToken = 0;
   let previewTimer = null;
 
-  const cleanup = () => {
-    if (previewTimer) clearTimeout(previewTimer);
-    backdrop.remove();
-    modal.remove();
-    document.removeEventListener("keydown", onKey);
-  };
-  const onKey = (e) => {
-    if (e.key === "Escape") cleanup();
-    if (e.key === "Enter" && !e.isComposing) {
-      const active = document.activeElement;
-      const inInput = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
-      if (!inInput) { e.preventDefault(); void runExport(); }
-    }
-  };
-  document.addEventListener("keydown", onKey);
-  backdrop.addEventListener("click", cleanup);
-
+  function applyVisibility() {
+    for (const r of el.querySelectorAll("[data-in]")) r.hidden = !r.dataset.in.split(" ").includes(choices.format);
+    if ($("cites") && !choices.includeBibliography) $("cites").closest(".ui-row").hidden = true;
+    dialog.button("desk").hidden = choices.format !== "pdf";
+  }
   // Anything that changes the *rendered* output re-runs the preview. The
-  // filename doesn't, so its input deliberately skips this.
+  // name doesn't, so its field skips this. A drag fires continuously; the
+  // preview waits (350 ms), so a quick one only renders once it settles.
   function markChanged() {
     applyVisibility();
     schedulePreview();
   }
 
-  modal.querySelectorAll(".nxm-seg").forEach((group) => {
-    group.addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-value]");
-      if (!btn) return;
-      const key = group.getAttribute("data-group");
-      choices[key] = btn.dataset.value;
-      group.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-      markChanged();
-    });
+  $("name")?.addEventListener("input", (e) => { choices.filename = e.target.value; });
+  el.querySelector(".ui-segmented").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    choices.format = b.dataset.value;
+    for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x === b));
+    markChanged();
   });
-
-  const filenameInput = modal.querySelector(".nxm-filename-input");
-  if (filenameInput) {
-    filenameInput.addEventListener("input", () => { choices.filename = filenameInput.value; });
-  }
-
-  const styleSelect = modal.querySelector(".nxm-style-select");
-  const spacingSelect = modal.querySelector(".nxm-spacing-select");
-  styleSelect.addEventListener("change", () => {
-    choices.style = styleSelect.value;
+  $("style").addEventListener("change", () => {
+    choices.style = $("style").value;
     // A style designed around a spacing (Draft: double) switches the
-    // dropdown to it; the user can still change it afterwards.
+    // menu to it; the user can still change it afterwards.
     const hint = styles.find((st) => st.id === choices.style)?.lineSpacing;
     if (Number.isFinite(hint)) {
       choices.lineSpacing = hint;
-      spacingSelect.value = String(hint);
+      $("spacing").value = String(hint);
     }
     markChanged();
   });
-
-  spacingSelect.addEventListener("change", () => {
-    const v = parseFloat(spacingSelect.value);
-    choices.lineSpacing = Number.isFinite(v) ? v : 1.5;
+  $("spacing").addEventListener("change", () => { choices.lineSpacing = parseFloat($("spacing").value) || 1.5; markChanged(); });
+  $("heading").addEventListener("input", (e) => {
+    choices.headerScale = +e.target.value / 100;
+    e.target.nextElementSibling.textContent = `${e.target.value}%`;
     markChanged();
   });
-
-  const headerScaleInput = modal.querySelector(".nxm-header-scale");
-  const headerScaleVal = modal.querySelector(".nxm-header-scale-val");
-  headerScaleInput.addEventListener("input", () => {
-    const pct = parseInt(headerScaleInput.value, 10) || 100;
-    choices.headerScale = pct / 100;
-    headerScaleVal.textContent = `${pct}%`;
-    // `input` fires continuously while dragging; the preview is already
-    // debounced (350 ms) so a quick drag only renders once it settles.
-    markChanged();
-  });
-
   // Quarter-em steps up to 3em, so the slider's integer positions map
   // to round typographic values rather than arbitrary decimals.
-  const headingSpaceInput = modal.querySelector(".nxm-heading-space");
-  const headingSpaceVal = modal.querySelector(".nxm-heading-space-val");
-  headingSpaceInput.addEventListener("input", () => {
-    const em = (parseInt(headingSpaceInput.value, 10) || 0) * 0.25;
+  $("space").addEventListener("input", (e) => {
+    const em = +e.target.value * 0.25;
     choices.headingSpace = em;
-    // 0 isn't "no margin" — it's "leave the style's own spacing alone",
-    // which is a different enough thing to say in words.
-    headingSpaceVal.textContent = em === 0 ? "Style default" : `${em}em`;
+    // 0 isn't "no margin" — it leaves the style's own spacing alone.
+    e.target.nextElementSibling.textContent = em === 0 ? "Auto" : `${em}em`;
     markChanged();
   });
-
-  const citeToggle = modal.querySelector(".nxm-cite-toggle");
-  const citeStyleRow = modal.querySelector(".nxm-cite-style-row");
-  const citeStyleSelect = modal.querySelector(".nxm-cite-style-select");
-  citeToggle.addEventListener("change", () => {
-    choices.includeBibliography = citeToggle.checked;
-    citeStyleRow.style.display = citeToggle.checked ? "" : "none";
+  $("cites")?.addEventListener("change", (e) => { choices.citationStyle = e.target.value; markChanged(); });
+  el.addEventListener("change", (e) => {
+    const { choice, leaves } = e.target.dataset;
+    if (!choice) return;
+    choices[choice] = leaves === undefined ? e.target.checked : !e.target.checked;
     markChanged();
   });
-  citeStyleSelect.addEventListener("change", () => { choices.citationStyle = citeStyleSelect.value; markChanged(); });
-
-  // Generic checkbox wiring keyed by `data-choice`. Lets us add more
-  // layout toggles in HTML without touching the JS plumbing.
-  modal.querySelectorAll("input[data-choice]").forEach((cb) => {
-    cb.addEventListener("change", () => {
-      choices[cb.dataset.choice] = cb.checked;
-      markChanged();
-    });
-  });
-
-  modal.querySelector(".nxm-cancel").addEventListener("click", cleanup);
-  modal.querySelector(".nxm-confirm").addEventListener("click", () => { void runExport(); });
-  modal.querySelector(".nxm-alt").addEventListener("click", () => { void runSaveToDesk(); });
 
   applyVisibility();
   // Kick off the first preview now that the layout has a measurable width.
   requestAnimationFrame(() => { void renderPreview(); });
-
-  function applyVisibility() {
-    for (const el of modal.querySelectorAll("[data-visible-when]")) {
-      const [key, val] = el.dataset.visibleWhen.split("=");
-      // The citation row has an additional precondition — only show
-      // when Zotero is set up and the document actually contains cites.
-      if (el.hasAttribute("data-cite-row")) {
-        el.style.display = (choices[key] === val && showCiteControls) ? "" : "none";
-      } else {
-        el.style.display = choices[key] === val ? "" : "none";
-      }
-    }
-    // `data-visible-in="md rtf"` — show when the active format is in
-    // the space-separated list. The text-format cite row layers on the
-    // same Zotero precondition as the PDF one.
-    for (const el of modal.querySelectorAll("[data-visible-in]")) {
-      const formats = el.dataset.visibleIn.split(/\s+/).filter(Boolean);
-      let visible = formats.includes(choices.format);
-      if (el.hasAttribute("data-cite-text-row")) visible = visible && showCiteControls;
-      el.style.display = visible ? "" : "none";
-    }
-  }
 
   // Identity of the current render-relevant choice set. When it's
   // unchanged we can reuse the cached PDF bytes on Export.
@@ -436,7 +264,7 @@ export async function openDocExportModal(state) {
       const text = await processedTextContent();
       if (token !== previewToken) return;
       const pre = document.createElement("pre");
-      pre.className = "nxm-preview-text";
+      pre.className = "doc-export-text";
       pre.textContent = text || "(empty document)";
       previewEl.replaceChildren(pre);
       return;
@@ -465,10 +293,7 @@ export async function openDocExportModal(state) {
   }
 
   function setPreviewMessage(text) {
-    const div = document.createElement("div");
-    div.className = "nxm-preview-note";
-    div.textContent = text;
-    previewEl.replaceChildren(div);
+    previewEl.replaceChildren(Object.assign(document.createElement("p"), { className: "ui-help", textContent: text }));
   }
 
   // The Markdown export's body: what the Content toggles leave.
@@ -491,64 +316,42 @@ export async function openDocExportModal(state) {
     });
   }
 
-  async function runExport() {
+  const baseName = (ext) => (sanitize(choices.filename) || name).replace(new RegExp(`\\.${ext}$`, "i"), "") || name;
+
+  /** False when the save was called off, which keeps the dialog. */
+  async function runExport(say) {
     if (choices.format === "md") {
       // Defer to the established markdown path so iOS share-sheet
       // handling and folder-with-images export stays in one place. The
-      // processed body is handed over so the Content and Zotero toggles
-      // apply, and the name with it: the body may no longer open with the
-      // title a name would be derived from.
+      // processed body is handed over so the Include switches apply, and
+      // the name with it: the body may no longer open with the title a
+      // name would be derived from.
       const processed = await processedTextContent();
-      const baseName = sanitize(choices.filename).replace(/\.md$/i, "") || name;
-      cleanup();
-      await exportCurrentFile(state, { content: processed, name: baseName });
-      return;
+      const as = baseName("md");
+      dialog.close();
+      await exportCurrentFile(state, { content: processed, name: as });
+      return true;
     }
-
-    const confirmBtn = modal.querySelector(".nxm-confirm");
-    const original = confirmBtn.textContent;
-    confirmBtn.textContent = "Exporting…";
-    confirmBtn.disabled = true;
-    const fail = (msg, err) => {
-      console.error(msg, err);
-      confirmBtn.textContent = "Export failed";
-      confirmBtn.disabled = false;
-      setTimeout(() => { confirmBtn.textContent = original; }, 2200);
-    };
-
+    say("Exporting…");
     if (choices.format === "rtf") {
       try {
-        const processed = await processedTextContent();
-        const rtf = markdownToRtf(processed);
-        const baseName = sanitize(choices.filename) || name;
-        await deliverText(`${baseName.replace(/\.rtf$/i, "")}.rtf`, rtf, "rtf",
-          "application/rtf");
-        cleanup();
+        const rtf = markdownToRtf(await processedTextContent());
+        return await deliverText(`${baseName("rtf")}.rtf`, rtf, "rtf", "application/rtf");
       } catch (err) {
-        if (isAbort(err)) { cleanup(); return; }
-        fail("RTF export failed:", err);
+        if (!isAbort(err)) throw err;
+        return true;
       }
-      return;
     }
-
-    try {
-      const bytes = await pdfBytes((t) => { confirmBtn.textContent = t; });
-      const baseName = sanitize(choices.filename) || name;
-      const fileName = `${baseName.replace(/\.pdf$/i, "")}.pdf`;
-      await deliver(bytes, fileName);
-      cleanup();
-    } catch (err) {
-      fail("PDF export failed:", err);
-    }
+    return deliver(await pdfBytes(say), `${baseName("pdf")}.pdf`);
   }
 
   /** Render (or reuse) the PDF bytes for the current choices. Shared by
    *  Export and Save to Desk so switching between them never re-renders
    *  output the preview already produced. */
-  async function pdfBytes(onStatus) {
+  async function pdfBytes(say) {
     const key = renderKey();
     if (lastRender.key === key && lastRender.bytes) return lastRender.bytes;
-    onStatus?.("Rendering…");
+    say("Rendering…");
     const bytes = await renderPdfBytes(state, source, choices, name);
     lastRender = { key, bytes };
     return bytes;
@@ -557,24 +360,10 @@ export async function openDocExportModal(state) {
   /** Land the rendered PDF in the desk's PDFs folder instead of on disk
    *  — the export half of the read-and-mark-up loop, which otherwise
    *  needs a round trip through the file system and a re-import. */
-  async function runSaveToDesk() {
-    const btn = modal.querySelector(".nxm-alt");
-    const original = btn.textContent;
-    btn.disabled = true;
-    try {
-      const bytes = await pdfBytes((t) => { btn.textContent = t; });
-      btn.textContent = "Saving…";
-      const { savePdfBytesToDesk } = await import("../pdf/save-pdf-to-desk.js");
-      const baseName = sanitize(choices.filename) || name;
-      await savePdfBytesToDesk(state, bytes, baseName);
-      cleanup();
-    } catch (err) {
-      console.error("Save to Desk failed:", err);
-      btn.textContent = "Save failed";
-      btn.disabled = false;
-      setTimeout(() => { btn.textContent = original; }, 2200);
-    }
+  async function saveToDesk(say) {
+    const bytes = await pdfBytes(say);
+    say("Saving…");
+    const { savePdfBytesToDesk } = await import("../pdf/save-pdf-to-desk.js");
+    await savePdfBytesToDesk(state, bytes, sanitize(choices.filename) || name);
   }
-
-  return cleanup;
 }

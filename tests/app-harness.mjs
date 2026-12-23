@@ -29,10 +29,25 @@ The word draft promises a second version.
 
 ${'The wall across from the window turned out to be painted.\n\n'.repeat(12)}`;
 
+/** The bytes of a PDF of `n` pages, each with its number on it. */
+export function pdf(n) {
+  const objects = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Count ${n}/Kids[${Array.from({ length: n }, (_, i) => `${4 + i * 2} 0 R`).join(' ')}]>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  for (let i = 0; i < n; i++) {
+    const text = `BT /F1 24 Tf 72 700 Td (Page ${i + 1} on slowness) Tj ET`;
+    objects.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${5 + i * 2} 0 R>>`, `<</Length ${text.length}>>stream\n${text}\nendstream`);
+  }
+  let out = '%PDF-1.4\n';
+  const at = objects.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj${o}endobj\n`; return p; });
+  const xref = out.length;
+  out += `xref\n0 ${at.length + 1}\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size ${at.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+  return [...Buffer.from(out, 'latin1')];
+}
+
 let browser;
 export async function openApp({ width = 1300, height = 800, settings = {}, files = {}, tree, file = 'slow', init } = {}) {
   browser ??= await chromium.launch({ executablePath: process.env.ENNOUS_CHROMIUM || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(15000);
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   await page.addInitScript(({ bodies, tree, settings, file }) => {

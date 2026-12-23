@@ -1,238 +1,17 @@
 /* ===== Focus timer (src/timer/) =====
-   Two pieces in Courier's idiom (courier.css): a sheet of paper with a
-   hairline edge and a soft lift, and controls that read as text.
+   The New session dialog (timer-sheet.js), and the sidebar box, which
+   floats over the foot of the file list, just above Add / Settings, from a
+   zero-height slot sidebar.js keeps there. */
 
-   - The Start timer sheet slides up from the bottom of the window. It
-     rides --z-courier: the palette that opens it works over Zen, so the
-     sheet has to as well.
-   - The sidebar box floats over the foot of the file list, just above
-     Add / Settings, from a zero-height slot sidebar.js keeps there. */
+/* ---- Dialog ---- */
 
-/* ---- Sheet ---- */
-
-.timer-root {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-courier);
-  font-family: var(--ui-font-family);
-  color: var(--fg);
-}
-
-.timer-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.06);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.timer-sheet {
-  position: absolute;
-  left: 50%;
-  bottom: calc(max(var(--ipad-safe-bottom, 0px), env(safe-area-inset-bottom, 0px)) + 20px);
-  width: min(540px, calc(100vw - 32px));
-  max-height: calc(100% - var(--top-chrome-inset, 0px) - 48px);
-  overflow-y: auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 24px 28px 16px;
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
-  border-radius: 5px;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 18px 50px rgba(0, 0, 0, 0.12);
-  transform: translate(-50%, calc(100% + 40px));
-  transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-html[data-theme="dark"] .timer-sheet {
-  border-color: color-mix(in srgb, var(--fg) 18%, transparent);
-}
-
-.timer-root.open .timer-backdrop { opacity: 1; }
-.timer-root.open .timer-sheet { transform: translate(-50%, 0); }
-
-@media (prefers-reduced-motion: reduce) {
-  .timer-sheet, .timer-backdrop { transition-duration: 0.01s; }
-}
-
-.timer-root [hidden] { display: none !important; }
-
-.timer-task,
-.timer-num,
-.timer-break,
-.timer-mode,
-.timer-period,
-.timer-cancel,
-.timer-start {
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  outline: none;
-  box-shadow: none;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.timer-task,
-.timer-num {
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
-  transition: border-color 0.15s;
-}
-
-.timer-task:focus,
-.timer-num:focus {
-  border-bottom-color: color-mix(in srgb, var(--fg) 28%, transparent);
-}
-
-.timer-task {
-  width: 100%;
-  text-align: center;
-  font-size: 16px;
-  padding: 4px 0 7px;
-}
-
-.timer-task::placeholder {
-  color: var(--fg);
-  opacity: 0.3;
-}
-
-/* Timer / Alarm — Courier's mode buttons: the choice in full ink and
-   underlined, the other faded. */
-.timer-modes {
-  justify-content: center;
-  margin-bottom: -6px;
-}
-
-.timer-mode {
-  padding: 2px 0 3px;
-  font-size: 14px;
-  cursor: pointer;
-  opacity: 0.4;
-  border-bottom: 1px solid transparent;
-  transition: opacity 0.15s, border-color 0.15s;
-}
-
-.timer-mode:hover { opacity: 0.75; }
-.timer-mode:focus-visible { opacity: 0.85; }
-.timer-mode.active { opacity: 1; border-bottom-color: currentColor; }
-
-.timer-fields {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 28px;
-}
-
-/* The alarm's clock: hour : minute, then AM / PM where the locale uses
-   them. */
-.timer-clock { gap: 4px; }
-.timer-colon { font-size: 22px; opacity: 0.45; }
-
-.timer-field {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.timer-field span,
-.timer-caption {
-  font-size: 12px;
-  opacity: 0.45;
-}
-
-.timer-num {
-  width: 2.2em;
-  padding: 2px 0 4px;
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.timer-seg {
-  display: flex;
-  gap: 12px;
-}
-
-
-.timer-break,
-.timer-period {
-  padding: 2px 0 3px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  opacity: 0.4;
-  border-bottom: 1px solid transparent;
-  transition: opacity 0.15s, border-color 0.15s;
-}
-
-.timer-break:hover,
-.timer-period:hover { opacity: 0.75; }
-.timer-break:focus-visible,
-.timer-period:focus-visible { opacity: 0.85; }
-
-.timer-break.active,
-.timer-period.active {
-  opacity: 1;
-  border-bottom-color: currentColor;
-}
-
-/* The line of minutes, read as a sentence: warmup, then breaks, or No
-   Breaks. Typed figures, set smaller than the session's length above. */
-.timer-minutes {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-
-.timer-num.timer-small {
-  width: 2em;
-  font-size: 15px;
-  padding: 1px 0 3px;
-}
-
-/* No Breaks — a lone toggle at the end of the line, set as text like
-   Timer / Alarm: faded while breaks are on; pressed, it turns red and
-   underlined, and the break settings before it grey out. */
-.timer-nobreaks {
-  font: inherit;
-  font-size: 13px;
-  color: inherit;
-  padding: 2px 0 3px;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
-  cursor: pointer;
-  opacity: 0.45;
-  -webkit-appearance: none;
-  appearance: none;
-  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
-}
-.timer-nobreaks:hover { opacity: 0.8; }
-.timer-nobreaks:focus-visible { outline: none; opacity: 0.85; }
-.timer-nobreaks.active {
-  opacity: 1;
-  color: var(--timer-alarm-red);
-  border-bottom-color: currentColor;
-}
-.timer-or { gap: 6px; }
-.timer-break-field { transition: opacity 0.15s; }
-.timer-break-field.timer-off { opacity: 0.3; }
-.timer-num:disabled { color: inherit; -webkit-text-fill-color: currentColor; opacity: 1; }
-
+.timer-dialog #timer-task { height: 34px; margin-bottom: 8px; }
+.timer-dialog #timer-until { width: auto; }
+.timer-dialog #timer-until::-webkit-calendar-picker-indicator { display: none; }
+.timer-summary { text-align: center; }
 
 /* The warmup and each break, drawn along the rule at their real
-   length: blue for the warmup, red for a break — the colours the
-   sidebar box wears while each runs. */
+   length: blue for the warmup, as in the sidebar box while it runs. */
 .timer-span {
   position: absolute;
   top: 50%;
@@ -242,20 +21,16 @@ html[data-theme="dark"] .timer-sheet {
   pointer-events: none;
 }
 .timer-span-lead { background: var(--timer-lead-blue); }
-/* Breaks are dashes in the text colour (black on a light sheet), their
-   times grey; the warmup keeps its blue. */
+/* Breaks are dashes in the text colour; every time but now and the
+   finish is grey. */
 .timer-span-break { background: var(--fg); }
-.timer-label-lead { color: var(--timer-lead-blue); opacity: 0.85; }
-.timer-label-break { color: var(--fg); opacity: 0.45; }
 
 /* Timeline — a hairline from now to the finish, a short tick per break
    and a taller one at the end, each time centred under its mark. The
    side inset is room for half a label past either end of the rule. */
-.timer-timeline {
-  padding: 6px 18px 0;
-}
+.timer-timeline { padding: 14px 18px 0; }
 
-.timer-root.timer-empty .timer-timeline { opacity: 0.25; }
+.timer-timeline.is-empty { opacity: 0.25; }
 
 .timer-track {
   position: relative;
@@ -312,49 +87,11 @@ html[data-theme="dark"] .timer-sheet {
   top: 0;
   white-space: nowrap;
   transform: translateX(-50%);
-  opacity: 0.45;
+  color: var(--ui-ink-2);
 }
 
 .timer-label-now,
-.timer-label-end { opacity: 1; }
-
-.timer-summary {
-  margin-top: -6px;
-  text-align: center;
-  font-size: 12px;
-  opacity: 0.45;
-}
-
-.timer-actions {
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-}
-
-.timer-cancel,
-.timer-start {
-  font-size: 13px;
-  padding: 4px 0;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.timer-cancel { opacity: 0.4; }
-.timer-cancel:hover { opacity: 0.8; }
-
-.timer-start { font-weight: 600; }
-.timer-start:hover:not(:disabled) { opacity: 0.7; }
-
-.timer-start:disabled {
-  opacity: 0.2;
-  cursor: default;
-}
-
-.timer-cancel:focus-visible,
-.timer-start:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+.timer-label-end { color: var(--ui-ink); }
 
 /* ---- Sidebar box ---- */
 
@@ -779,7 +516,7 @@ html.dark-surface .timer-ring-track { stroke: rgba(255, 255, 255, 0.2); }
 /* --timer-break-fill is the break red for surfaces carrying white type
    (the box, the ring's disc, the break toast): a shade deeper than the
    bright bar red, so small white figures on it stay legible. */
-.timer-root,
+.timer-dialog,
 .sidebar-timer,
 .timer-ring,
 .import-toast-break {
