@@ -11,6 +11,7 @@
     "check:line-limits": "bash scripts/check-line-limits.sh",
     "check:ui": "node scripts/check-ui.mjs",
     "tauri": "tauri",
+    "deploy:ipad": "node scripts/deploy-ipad.mjs --sync-icons",
     "build:macos": "tauri build",
     "build:windows": "tauri build --target x86_64-pc-windows-msvc",
     "build:linux": "tauri build --target x86_64-unknown-linux-gnu",
