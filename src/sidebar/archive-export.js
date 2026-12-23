@@ -7,6 +7,7 @@
 import { isIOS } from "../settings/settings-ui.js";
 import { logActivity } from "../activity-log.js";
 import { showImportToast } from "../editor/import-toast.js";
+import { errorText, showNotice } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
@@ -16,7 +17,7 @@ async function invoke(cmd, args) {
 }
 
 export async function exportArchive(state, archiveNodeId) {
-  if (!IS_TAURI) { window.alert("Exporting the Archive is only available in the app."); return; }
+  if (!IS_TAURI) { void showNotice("Exporting the Archive is only available in the app"); return; }
   const deskId = String(archiveNodeId).split(":")[1];
   const desk = (state.fileTree || []).find((n) => n.type === "desk" && n.id === deskId);
   if (!desk) return;
@@ -30,7 +31,7 @@ export async function exportArchive(state, archiveNodeId) {
       const bytes = new Uint8Array(await invoke("desk_archive_folder_zip", { deskId }));
       const file = new File([bytes], fileName, { type: "application/zip" });
       if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-        window.alert("This device can't share files from Ennous.");
+        void showNotice("This device can't share files from Ennous");
         return;
       }
       await navigator.share({ files: [file] });
@@ -47,6 +48,6 @@ export async function exportArchive(state, archiveNodeId) {
   } catch (e) {
     if (e && (e.name === "AbortError" || /aborted|cancel/i.test(e.message || ""))) return;
     logActivity("desks", "error", "Exporting the Archive failed", { deskId, error: String(e) });
-    window.alert(`Couldn't export the Archive:\n${e?.message || e}`);
+    void showNotice("Couldn't export the Archive", errorText(e));
   }
 }

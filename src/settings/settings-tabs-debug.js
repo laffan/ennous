@@ -31,6 +31,7 @@ import { button, row as settingRow, select, switchBox } from "../ui/controls.js"
 import { actions, escHtml, group, note } from "./settings-markup.js";
 import { readActivityLog, clearActivityLog, flushActivityLog } from "../activity-log.js";
 import { logWindowSnapshot, readWindowGeometry } from "../window-diagnostics.js";
+import { askConfirm } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
@@ -164,7 +165,7 @@ export function bindDebugTab() {
     await copyText(visibleEntries().map(asText).join("\n"), "debug-log-copy", "Copy all");
   });
   on("debug-log-clear", "click", async () => {
-    if (!window.confirm("Clear the activity log? This can't be undone.")) return;
+    if (!(await askConfirm({ title: "Clear the activity log?", message: "This can't be undone.", confirmLabel: "Clear" }))) return;
     await clearActivityLog();
     await refreshLog();
   });

@@ -6,8 +6,8 @@
  * in the panel footer; closes on click outside, Esc, or after selection.
  */
 
-import { typeIcons } from "./files-panel-shared.js";
-import { showPromptModal, showCreateWithParentModal, collectParentFolders } from "./files-panel-shared.js";
+import { typeIcons, showCreateWithParentModal, collectParentFolders } from "./files-panel-shared.js";
+import { showPromptModal } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 

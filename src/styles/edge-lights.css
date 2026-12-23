@@ -36,360 +36,48 @@ html.dark-surface .edge-lights.edge-lights-unblended {
   -webkit-mask-repeat: no-repeat;
 }
 
-/* The modal previews on the overlay, so its backdrop only just dims. */
-.tree-delete-modal-backdrop.edge-lights-backdrop {
-  background: rgba(0, 0, 0, 0.12);
-}
+/* The options (edge-lights/edge-lights-modal.js): the presets rail, a
+   hairline, and the settings. */
+.edge-lights-modal .ui-dialog-body { display: flex; gap: 20px; margin-top: 14px; }
+.edge-lights-modal .el-form { flex: 1; min-width: 0; --ui-form-label: 76px; }
 
-/* The title across the top, then two columns: the presets rail and the
-   settings. */
-.tree-delete-modal.edge-lights-modal {
-  display: flex;
-  flex-direction: column;
-  max-width: 620px;
-  padding: 0;
-  overflow: hidden;
-}
-
-.edge-lights-modal .el-title {
-  margin: 0;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--panel-border);
-}
-
-.edge-lights-modal .el-columns {
-  display: flex;
-  min-height: 0;
-}
-
-.edge-lights-modal .el-form {
-  flex: 1;
-  min-width: 0;
-  padding: 16px 20px 20px;
-}
-
-.el-rail {
-  width: 190px;
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 12px 12px;
-  border-right: 1px solid var(--panel-border);
-  min-height: 0;
-}
-
-.el-rail-title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--sidebar-fg);
-  opacity: 0.75;
-  padding-left: 4px;
-}
-
-.el-rail-list {
-  flex: 1;
-  min-height: 0;
-  max-height: 340px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 2px;
-}
-
-.el-rail-empty {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--sidebar-fg);
-  opacity: 0.75;
-  padding: 4px;
-}
-
-.el-rail-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  outline: 2px solid transparent;
-}
-
-.el-rail-row:hover {
-  background: rgba(128, 128, 128, 0.12);
-}
-
+.el-rail { display: flex; flex-direction: column; gap: 8px; flex: none; width: 176px; min-height: 0; padding-right: 20px; border-right: 1px solid var(--ui-line); }
+.el-rail-list { flex: 1; min-height: 0; max-height: 340px; margin: 0 -8px; overflow-y: auto; }
+.el-rail-list > .ui-help { padding: 0 8px; }
+.el-rail-row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px 0 8px; border-radius: var(--ui-radius); cursor: pointer; }
+.el-rail-row:hover { background: var(--ui-hover); }
 /* The preset whose settings are the ones on screen. */
-.el-rail-row.current {
-  outline-color: var(--fg);
-}
-
-.el-rail-chip {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--panel-border);
-}
-
-.el-rail-row-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg);
-}
-
+.el-rail-row.current { background: var(--ui-selected); font-weight: 600; }
+.el-rail-chip { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 22%, transparent); }
+.el-rail-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Sun or moon: the appearance the preset was saved in. */
-.el-rail-mode {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--sidebar-fg);
-  opacity: 0.8;
-}
-
-.el-rail-mode svg {
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.el-rail-rename,
-.el-rail-name {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 4px 6px;
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  background: transparent;
-  color: var(--fg);
-  font: 13px system-ui, sans-serif;
-}
-
+.el-rail-mode { flex: none; color: var(--ui-ink-2); }
+.el-rail-mode svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 /* Out of the row until the pointer is on it, so the name keeps the room. */
-.el-rail-delete {
-  display: none;
-  flex: 0 0 auto;
-  padding: 0 5px;
-  height: 20px;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: var(--sidebar-fg);
-  font: 13px/1 system-ui, sans-serif;
-  cursor: pointer;
-}
-
+.el-rail-delete { display: none; flex: none; height: 20px; padding: 0 5px; border: 0; border-radius: 4px; background: none; color: var(--ui-ink-2); line-height: 1; }
 .el-rail-row:hover .el-rail-delete,
-.el-rail-delete.armed {
-  display: inline-block;
-}
-
+.el-rail-delete.armed { display: block; }
 /* A touch screen has no hover to reveal it. */
 @media (hover: none) {
-  .el-rail-delete {
-    display: inline-block;
-  }
+  .el-rail-delete { display: block; }
 }
+.el-rail-delete:hover { background: var(--ui-hover); color: var(--ui-ink); }
+.el-rail-delete.armed { font-size: 12px; font-weight: 400; color: var(--ui-danger, #c4262e); }
 
-.el-rail-delete:hover {
-  background: rgba(128, 128, 128, 0.18);
-  color: var(--fg);
-}
-
-.el-rail-delete.armed {
-  font-size: 11px;
-  color: #dc3232;
-  background: rgba(220, 50, 50, 0.12);
-}
-
-.el-rail-add {
-  padding: 6px;
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--fg);
-  font: 15px/1 system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.el-rail-add:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
-
-.el-rail-add[hidden],
-.el-rail-naming[hidden] {
-  display: none;
-}
+/* Each palette over its name: a dot, ringed when it is the one in use. */
+.el-palettes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 4px; padding: 10px 0; }
+.el-palettes button { display: grid; justify-items: center; gap: 6px; padding: 2px 0; border: 0; border-radius: var(--ui-radius); background: none; font-size: 11px; color: var(--ui-ink-2); }
+.el-palettes i { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 22%, transparent); }
+.el-palettes button:hover { color: var(--ui-ink); }
+.el-palettes [aria-pressed="true"] { color: var(--ui-ink); font-weight: 600; }
+.el-palettes [aria-pressed="true"] i { outline: 1.5px solid var(--ui-ink); outline-offset: 2px; }
+/* Custom's own colours: a row of wells, then − and +. */
+.el-custom-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 10px; }
+.el-custom-row .ui-button { height: var(--ui-control); min-width: 28px; padding: 0; }
 
 /* Narrow windows (a phone, a small iPad window): the rail goes above. */
 @media (max-width: 600px) {
-  .tree-delete-modal.edge-lights-modal {
-    max-height: 92vh;
-    overflow-y: auto;
-  }
-  .edge-lights-modal .el-columns {
-    flex-direction: column;
-  }
-  .el-rail {
-    width: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--panel-border);
-    padding-bottom: 12px;
-  }
-  .el-rail-list {
-    max-height: 140px;
-  }
+  .edge-lights-modal .ui-dialog-body { flex-direction: column; }
+  .el-rail { width: auto; padding: 0 0 12px; border-right: 0; border-bottom: 1px solid var(--ui-line); }
+  .el-rail-list { max-height: 140px; }
 }
-
-.edge-lights-modal .el-label {
-  font-size: 12px;
-  color: var(--sidebar-fg);
-}
-
-.el-palettes {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-  margin: 8px 0 16px;
-}
-
-.el-palette {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--sidebar-fg);
-  font: 11px system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.el-swatch {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--panel-border);
-}
-
-.el-palette.selected .el-swatch {
-  box-shadow: 0 0 0 2px var(--panel-bg, var(--bg)), 0 0 0 3.5px var(--fg);
-}
-
-.el-palette.selected .el-palette-name {
-  color: var(--fg);
-}
-
-/* Custom's own colours: a row of wells, then − and +. */
-.el-custom-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: -6px 0 16px;
-}
-
-.el-custom-row[hidden] {
-  display: none;
-}
-
-/* Round wells, matching the palette swatches above them. */
-.el-custom-row .ennous-color-well {
-  border-radius: 50%;
-}
-
-.el-custom-row input[type="color"] {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  box-shadow: 0 0 0 1px var(--panel-border);
-}
-
-.el-custom-row input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.el-custom-row input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 50%;
-}
-
-.el-custom-row .ennous-color-well-hit {
-  border-radius: 50%;
-}
-
-.el-custom-step {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid var(--panel-border);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--fg);
-  font: 15px/1 system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.el-custom-step:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.el-row {
-  display: grid;
-  grid-template-columns: 74px 1fr 40px;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.el-row input[type="range"] {
-  width: 100%;
-}
-
-.el-value {
-  font: 12px system-ui, sans-serif;
-  color: var(--sidebar-fg);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.edge-lights-modal .tree-delete-modal-btns {
-  margin-top: 16px;
-}
-
-.edge-lights-modal .el-spacer {
-  flex: 1;
-}
-
-.edge-lights-modal .el-begin {
-  background: rgba(128, 128, 128, 0.18);
-}
-
-/* Rows the fill takes away (the animation choices, the palette and
-   saturation for a blur). `display: grid` on the rows
-   would otherwise outrank the attribute. */
-.edge-lights-modal .el-row[hidden],
-.edge-lights-modal .el-palettes[hidden],
-.edge-lights-modal .el-colour-label[hidden] { display: none; }
-
-/* The dropdowns take the app-wide look (styles/select.css) and the
-   row's middle column. */
-.edge-lights-modal .el-row select { width: 100%; }

@@ -45,6 +45,7 @@ import { multiWindowAvailable, openDeskInNewWindow } from "../multi-window.js";
 import { mountDashboardRecents } from "./desk-dashboard-recents.js";
 import { wireDashboardResize } from "./desk-dashboard-resize.js";
 import { wireDashboardKeys } from "./desk-dashboard-keys.js";
+import { isDialogOpen } from "../ui/dialog.js";
 
 /** How many recently edited files a card lists. */
 const RECENT_COUNT = 5;
@@ -156,7 +157,7 @@ export function openDeskDashboard(state) {
     if (e.target instanceof Element && e.target.closest(".desk-dash-yah, .desk-dash-file, .desk-dash-recent-file")) return;
     // A modal opened over the dashboard (the icon picker, a name prompt)
     // takes its own Escape.
-    if (document.querySelector(".tree-delete-modal-backdrop")) return;
+    if (isDialogOpen()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     close();

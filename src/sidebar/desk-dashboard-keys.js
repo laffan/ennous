@@ -29,6 +29,8 @@
  * merely kept the focus after a click doesn't stay lit.
  */
 
+import { isDialogOpen } from "../ui/dialog.js";
+
 const CARD = ".desk-dash-card";
 const NAME = ".desk-dash-name";
 const ITEMS = ".desk-dash-yah, .desk-dash-file";
@@ -185,7 +187,7 @@ export function wireDashboardKeys(root, { activeDeskId = null } = {}) {
     const t = e.target instanceof Element ? e.target : null;
     if (t && root.contains(t)) return;
     const behind = !t || t === document.body || t === document.documentElement || !!t.closest("#app, .cm-editor");
-    if (!behind || document.querySelector(".tree-delete-modal-backdrop")) return;
+    if (!behind || isDialogOpen()) return;
     if (!focusStart()) return;
     e.preventDefault();
     e.stopImmediatePropagation();

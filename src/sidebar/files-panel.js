@@ -9,7 +9,8 @@ import { createPane } from "../pane/pane-manager.js";
 import { paneIndicatorsFor, attachPaneIndicatorTooltip } from "./files-panel-pane-indicators.js";
 import { inboxPreviewFor } from "./inbox-preview.js";
 import { canExpandView, inExpandedView, expandViewButton, toggleExpandedView } from "./expanded-view.js";
-import { escHtml, showPromptModal, computeNumberLabels, DRAG_HANDLE_SVG, isUntitledName } from "./files-panel-shared.js";
+import { escHtml, computeNumberLabels, DRAG_HANDLE_SVG, isUntitledName } from "./files-panel-shared.js";
+import { errorText, showNotice, showPromptModal } from "../ui/dialog.js";
 import {
   isInboxId, isImagesId, isPdfsId, isTrashId, isAnySpecialId,
   isInboxItem, isArchiveItem, inboxNameHtml, sortInboxByEdited,
@@ -499,10 +500,7 @@ function dispatchRowAction(action, nodeId, opts) {
     import("../state/state-desks-ops.js")
       .then((m) => m.convertFolderToDesk(storedState, nodeId))
       .then(refresh)
-      .catch((e) => {
-        console.error("convert to desk failed:", e);
-        window.alert(`Couldn't convert to a desk:\n${e?.message || e}`);
-      });
+      .catch((e) => showNotice("Couldn't convert to a desk", errorText(e)));
   } else if (action === "move-to-desk") {
     import("./send-to-desk-modal.js").then((m) => m.openSendToDeskModal(storedState, nodeId, "send"));
   } else if (action === "convert-project-to-doc") {

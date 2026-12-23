@@ -58,25 +58,3 @@ body.campfire-on .nb-cf-surface {
 body.campfire-on .nb-cf-veil.on {
   opacity: calc((1 - var(--cf-base, 0.02)) * var(--cf-in, 1));
 }
-
-/* ── The options modal (campfire/campfire-modal.js) ─────────────── */
-.tree-delete-modal-backdrop.campfire-backdrop { background: rgba(0, 0, 0, 0.12); }
-.tree-delete-modal.campfire-modal { max-width: 420px; }
-.campfire-modal .cf-form { margin: 14px 0 4px; }
-.campfire-modal .el-row { grid-template-columns: 112px 1fr 44px; }
-.campfire-modal .el-label { font: 12px system-ui, sans-serif; color: var(--sidebar-fg); }
-.campfire-modal .cf-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  font: 12px system-ui, sans-serif;
-  color: var(--sidebar-fg);
-}
-.campfire-modal .cf-note {
-  font: 11px system-ui, sans-serif;
-  color: var(--sidebar-fg);
-  opacity: 0.8;
-  margin: 0 0 12px;
-}
-.campfire-modal .el-spacer { flex: 1; }

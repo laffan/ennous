@@ -1,12 +1,14 @@
 /**
  * Backup App Data — surfaced from the command palette as
- * "Backup App Data". Opens a modal with a progress bar, asks the user
+ * "Backup App Data". Opens a dialog with a progress bar, asks the user
  * for a destination, and zips the entire data directory into a single
  * archive (versions / snapshot history excluded by the Rust side).
  *
  * iOS uses the system share sheet rather than a save dialog; on macOS
  * / Linux the standard save dialog applies.
  */
+
+import { errorText, openDialog } from "./ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -28,73 +30,44 @@ function timestampSlug() {
 }
 
 export async function openBackupAppDataModal(_state) {
-  document.querySelectorAll(".backup-modal-backdrop").forEach((el) => el.remove());
+  const dialog = openDialog({
+    title: "Back up app data",
+    width: 420,
+    body: `<p class="ui-dialog-text">Bundles your documents, notebooks, images, settings, and Zotero and sync caches into one zip file. Version history (snapshots) is left out.</p>
+      <div class="backup-state" hidden>
+        <div class="ui-progress"><i></i></div>
+        <p class="ui-help" aria-live="polite">Preparing…</p>
+      </div>`,
+    buttons: [{ id: "go", label: "Choose location…", kind: "primary", run: () => { void run(); return false; } }],
+  });
+  const stateEl = dialog.el.querySelector(".backup-state");
+  const bar = stateEl.querySelector(".ui-progress");
+  const status = stateEl.querySelector(".ui-help");
+  const go = dialog.button("go");
+  const say = (text, { progress = false } = {}) => {
+    stateEl.hidden = false;
+    bar.hidden = !progress;
+    status.textContent = text;
+  };
 
-  const backdrop = document.createElement("div");
-  backdrop.className = "backup-modal-backdrop";
-  backdrop.innerHTML = `
-    <div class="backup-modal" role="dialog" aria-label="Backup App Data">
-      <div class="backup-modal-title">Backup App Data</div>
-      <p class="backup-modal-help">Bundles your documents, notebooks, images, settings, and Zotero / sync caches into a single zip file. Version history (snapshots) is excluded.</p>
-      <div class="backup-modal-progress" hidden>
-        <div class="backup-progress-bar"><div class="backup-progress-fill"></div></div>
-        <div class="backup-progress-status">Preparing…</div>
-      </div>
-      <div class="backup-modal-result" hidden></div>
-      <div class="backup-modal-btns">
-        <button class="backup-modal-cancel">Cancel</button>
-        <button class="backup-modal-go">Choose location…</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(backdrop);
-
-  const cancelBtn = backdrop.querySelector(".backup-modal-cancel");
-  const goBtn = backdrop.querySelector(".backup-modal-go");
-  const progressWrap = backdrop.querySelector(".backup-modal-progress");
-  const fill = backdrop.querySelector(".backup-progress-fill");
-  const status = backdrop.querySelector(".backup-progress-status");
-  const resultEl = backdrop.querySelector(".backup-modal-result");
-
-  let unlistenProgress = null;
-  let inFlight = false;
-
-  function close() {
-    if (inFlight) return; // don't yank a running zip
-    if (unlistenProgress) { try { unlistenProgress(); } catch (_) {} }
-    backdrop.remove();
-  }
-
-  cancelBtn.addEventListener("click", close);
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
-
-  goBtn.addEventListener("click", async () => {
-    if (!IS_TAURI) {
-      resultEl.hidden = false;
-      resultEl.textContent = "Backups require the desktop or iOS app.";
-      return;
-    }
+  async function run() {
+    if (!IS_TAURI) { say("Backups require the desktop or iOS app."); return; }
+    let unlisten = null;
     try {
       const { save } = await import("@tauri-apps/plugin-dialog");
-      const defaultName = `ennous-backup-${timestampSlug()}.zip`;
       const dest = await save({
-        defaultPath: defaultName,
+        defaultPath: `ennous-backup-${timestampSlug()}.zip`,
         filters: [{ name: "Zip archive", extensions: ["zip"] }],
       });
       if (!dest) return; // user cancelled
 
-      goBtn.disabled = true;
-      cancelBtn.disabled = true;
-      progressWrap.hidden = false;
-      resultEl.hidden = true;
-      inFlight = true;
-
-      // Listen for progress events emitted by the Rust command.
+      dialog.hold(true); // don't yank a running zip
+      bar.style.setProperty("--p", "0%");
+      say("Preparing…", { progress: true });
       const { listen } = await import("@tauri-apps/api/event");
-      unlistenProgress = await listen("backup-progress", (e) => {
+      unlisten = await listen("backup-progress", (e) => {
         const p = e.payload || {};
-        const pct = p.total > 0 ? Math.min(100, Math.round((p.processed / p.total) * 100)) : 0;
-        fill.style.width = pct + "%";
+        bar.style.setProperty("--p", `${p.total > 0 ? Math.min(100, Math.round((p.processed / p.total) * 100)) : 0}%`);
         status.textContent = p.currentFile
           ? `Packing ${p.currentFile} (${p.processed}/${p.total})`
           : `Packed ${p.processed}/${p.total}`;
@@ -102,23 +75,15 @@ export async function openBackupAppDataModal(_state) {
 
       const { invoke } = await import("@tauri-apps/api/core");
       const result = await invoke("backup_app_data", { destination: dest });
-
-      fill.style.width = "100%";
-      status.textContent = "Done";
-      resultEl.hidden = false;
-      resultEl.textContent = `Saved ${result.fileCount ?? result.file_count ?? 0} files (${fmt(result.bytes || 0)}) to ${result.path}`;
-      cancelBtn.disabled = false;
-      cancelBtn.textContent = "Close";
-      goBtn.hidden = true;
+      say(`Saved ${result.fileCount ?? result.file_count ?? 0} files (${fmt(result.bytes || 0)}) to ${result.path}`);
+      go.hidden = true;
+      dialog.el.querySelector("[data-cancel]").textContent = "Close";
     } catch (e) {
       console.error("backup failed:", e);
-      resultEl.hidden = false;
-      resultEl.textContent = "Backup failed: " + (e?.message || e);
-      goBtn.disabled = false;
-      cancelBtn.disabled = false;
+      say(`Backup failed: ${errorText(e)}`);
     } finally {
-      inFlight = false;
-      if (unlistenProgress) { try { unlistenProgress(); } catch (_) {} unlistenProgress = null; }
+      dialog.hold(false);
+      try { unlisten?.(); } catch (_) {}
     }
-  });
+  }
 }

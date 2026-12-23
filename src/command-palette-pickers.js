@@ -51,7 +51,7 @@ function activeContextIdFor(s) {
  *  button — the notebook opens in a floating pane, not the main view,
  *  and the prompt is the only moment to tell the user before it does. */
 export function promptNewNotebookName(onConfirm, { asPane = false } = {}) {
-  import("./sidebar/files-panel-shared.js").then(({ showPromptModal }) => {
+  import("./ui/dialog.js").then(({ showPromptModal }) => {
     showPromptModal({
       title: asPane ? "New Notebook as Pane" : "New notebook",
       label: "Name",
@@ -64,7 +64,7 @@ export function promptNewNotebookName(onConfirm, { asPane = false } = {}) {
 }
 
 export function promptNewStackName(onConfirm) {
-  import("./sidebar/files-panel-shared.js").then(({ showPromptModal }) => {
+  import("./ui/dialog.js").then(({ showPromptModal }) => {
     showPromptModal({
       title: "New stack",
       label: "Name",

@@ -9,7 +9,7 @@ async function open(settings, opts = {}) {
   const page = await browser.newPage({ viewport: { width: 760, height: 640 }, ...opts });
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
-  page.on('dialog', d => d.accept());
+  page.on('dialog', d => d.dismiss()); // nothing asks through the system's own
   await page.addInitScript((disk) => {
     window.saved = {};
     const snapshots = [{ deskId: 'a', file: '1.zip', name: 'Essays <b>', archivedAt: 1700000000, files: 3, bytes: 5000 }];
@@ -118,7 +118,7 @@ async function lists() {
   assert.match(await page.textContent('[data-snapshot]'), /Essays <b> · 3 files · 5 KB/);
   await page.click('[data-recovery-action=restore]'); await page.waitForTimeout(80);
   assert.deepEqual(await page.evaluate(() => { const a = window.calls.find(c => c[0] === 'desk_recovery_restore')[1]; return [a.deskId, a.file]; }), ['a', '1.zip']);
-  await page.click('[data-recovery-action=delete]'); await page.waitForTimeout(80);
+  await page.click('[data-recovery-action=delete]'); await page.click('.ui-modal .primary.danger'); await page.waitForTimeout(80);
   assert.equal(await page.locator('[data-snapshot]').count(), 0);
   for (const id of ['icloud', 'log', 'recovery']) {
     await page.click(`#sync-subtabs [data-value=${id}]`); await page.waitForTimeout(50);

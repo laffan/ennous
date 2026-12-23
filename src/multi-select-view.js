@@ -17,7 +17,8 @@
  * Click on a row → opens that doc and clears the selection (matches
  * the single-click semantics elsewhere in the app).
  */
-import { typeIcons, escHtml, showDeleteConfirmModal, showPromptModal, DRAG_HANDLE_SVG } from "./sidebar/files-panel-shared.js";
+import { typeIcons, escHtml, DRAG_HANDLE_SVG } from "./sidebar/files-panel-shared.js";
+import { showDeleteConfirmModal, showPromptModal } from "./ui/dialog.js";
 import { findNodeByFileId, findAncestorIds, findNode, removeNode, normalizeProjectChildren, enforceSpecialPositions } from "./state/tree-helpers.js";
 import { newProjectSite, placeNodeAt } from "./sidebar/multi-select-project-site.js";
 import { deleteTreeNode } from "./state/state-tree.js";

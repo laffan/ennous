@@ -22,6 +22,7 @@ import { showImportToast } from "../editor/import-toast.js";
 import { backupDeskNow, getBackupTarget } from "../sync/desk-backups.js";
 import { openDeskBackupPrompt } from "./desk-backup-field.js";
 import { renderBackupViewer } from "./desk-backup-viewer.js";
+import { errorText, showNotice } from "../ui/dialog.js";
 
 async function invoke(cmd, args) {
   const { invoke: call } = await import("@tauri-apps/api/core");
@@ -288,6 +289,6 @@ async function recoverSelected(ui) {
   } catch (e) {
     ui.recoverBtn.disabled = false;
     ui.recoverBtn.textContent = "Recover as New Desk";
-    window.alert(`Couldn't recover from that backup:\n${e?.message || e}`);
+    void showNotice("Couldn't recover from that backup", errorText(e));
   }
 }

@@ -18,6 +18,7 @@ import { isDesktopTauri } from "../command-palette-helpers.js";
 import { chevronSvg } from "../ui/chevron.js";
 import { customIconSvg, deskIconName, deskShowsName } from "../ui/custom-icons.js";
 import { deskLayout, commitDeskLayout, addDeskSection, renameDeskSection, deleteDeskSection } from "../state/desk-sections.js";
+import { errorText, showNotice } from "../ui/dialog.js";
 
 let _state = null;
 let _container = null;
@@ -442,7 +443,7 @@ function beginInlineRename(selector, rename) {
       try { await rename(next); }
       catch (e) {
         console.warn("rename failed:", e);
-        window.alert(String(e?.message || e));
+        void showNotice("Couldn't rename the desk", errorText(e));
       }
     }
     // The desks-changed listener re-renders the header; reopen the

@@ -53,7 +53,8 @@ import zoteroRaw from "./sidebar/sidebar_icons/zotero.svg?raw";
 import settingsRaw from "./sidebar/sidebar_icons/settings.svg?raw";
 import searchRaw from "./sidebar/sidebar_icons/search.svg?raw";
 import expandRaw from "./sidebar/sidebar_icons/expand.svg?raw";
-import { typeIcons, showDeleteConfirmModal } from "./sidebar/files-panel-shared.js";
+import { typeIcons } from "./sidebar/files-panel-shared.js";
+import { askConfirm, showDeleteConfirmModal } from "./ui/dialog.js";
 import { getActiveModeContext } from "./state/mode-context.js";
 import { openShuffleEditor, shuffleSelectionAvailable } from "./editor/shuffle-editor.js";
 import {
@@ -302,17 +303,13 @@ function buildCommands(state) {
         openInNewWindow(fileId, fileType, s.getActiveDesk?.()?.id || null);
       } },
     { id: "delete-current", section: "Document", label: "Delete current file", icon: icons.trash, shortcutKey: null, ctx: "shared",
-      // In-app modal, not `window.confirm`: the native dialog doesn't
-      // reliably block in the WebView — it can return before the user has
-      // answered, so the file was already in the Trash behind the prompt
-      // that was still asking whether to put it there.
       action: (s) => {
         const fileId = s.currentNotebookFileId || s.currentFileId;
         if (!fileId) return;
         const node = findNodeByFileId(s.fileTree, fileId);
         if (!node) return;
         showDeleteConfirmModal(
-          `Move "${node.name || "Untitled"}" to Trash?`,
+          `Move “${node.name || "Untitled"}” to Trash?`,
           "You can restore it from the Trash afterwards.",
           () => { void deleteTreeNode(s, node.id); },
         );
@@ -385,7 +382,7 @@ function buildCommands(state) {
     { id: "convert-project-to-doc", section: "Document", label: "Convert this Project to Doc", icon: icons.doc, shortcutKey: null, ctx: "doc",
       hiddenIf: (s) => !s.currentProjectId,
       action: async (s) => {
-        const ok = window.confirm("Convert this project to a tabbed document? Each document in the project will become a tab.");
+        const ok = await askConfirm({ title: "Convert this project to a tabbed doc?", message: "Each document in the project becomes a tab.", confirmLabel: "Convert" });
         if (ok) await s.convertProjectToDoc(s.currentProjectId);
       } },
     { id: "convert-doc-to-project", section: "Document", label: "Convert this Doc to Project", icon: icons.project, shortcutKey: null, ctx: "doc",
@@ -394,7 +391,7 @@ function buildCommands(state) {
         const { findNodeByFileId } = await import("./state/tree-helpers.js");
         const node = findNodeByFileId(s.fileTree, s.currentFileId);
         if (!node) return;
-        const ok = window.confirm("Convert this document to a project? Each tab will become a separate document.");
+        const ok = await askConfirm({ title: "Convert this doc to a project?", message: "Each tab becomes a separate document.", confirmLabel: "Convert" });
         if (ok) await s.convertDocToProject(node.id);
       } },
     { id: "split-at-headings", section: "Document", label: "Split Headings to Files", icon: icons.doc, shortcutKey: null, ctx: "doc",
@@ -612,7 +609,7 @@ function buildCommands(state) {
         const node = fileId ? findNodeByFileId(s.fileTree, fileId) : null;
         if (!node) { closePane(id); return; }
         showDeleteConfirmModal(
-          `Close pane and move "${node.name || "Untitled"}" to Trash?`,
+          `Close pane and move “${node.name || "Untitled"}” to Trash?`,
           "You can restore it from the Trash afterwards.",
           () => { closePane(id); void deleteTreeNode(s, node.id); },
         );

@@ -240,7 +240,7 @@ export function enterConvertFolderPicker(palette, state, { typeIcons, fallbackIc
  *  asks for confirmation first (collapse drops the desk's Inbox/Trash
  *  specials, so it's not a silent no-op). The collapse gate (Inbox +
  *  Trash must be empty) is enforced inside `collapseDeskToFolder`; if it
- *  trips, surface the message via `window.alert` so the user knows what
+ *  trips, say so in a notice so the user knows what
  *  to clear before retrying. */
 export function enterCollapseDeskPicker(palette, state, { fallbackIcon } = {}) {
   const desks = state.settings?.desks || [];
@@ -251,14 +251,14 @@ export function enterCollapseDeskPicker(palette, state, { fallbackIcon } = {}) {
     shortcutKey: null,
     action: () => {
       const name = d.name || "this desk";
-      import("../sidebar/files-panel-shared.js").then(({ showConfirmModal }) => {
+      import("../ui/dialog.js").then(({ showConfirmModal, showNotice }) => {
         showConfirmModal({
-          title: `Collapse "${name}"`,
-          message: `Collapse "${name}" into a folder?\n\nIt stops being a desk and becomes a regular folder; its Inbox and Trash are dropped.`,
+          title: `Collapse “${name}” into a folder?`,
+          message: `It stops being a desk and becomes a regular folder; its Inbox and Trash are dropped.`,
           confirmLabel: "Collapse",
           onConfirm: () => collapseDeskToFolder(state, d.id).catch((e) => {
             if (e?.code === "desk-collapse-blocked") {
-              window.alert(e.message || "Empty Inbox and Trash before collapsing this desk.");
+              void showNotice("This desk can't be collapsed yet", e.message || "Empty Inbox and Trash before collapsing this desk.");
             } else {
               console.error("collapse failed:", e);
             }

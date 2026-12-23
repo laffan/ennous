@@ -82,7 +82,7 @@ async function run(appearance, width = 1300, height = 860) {
   assert.equal(await page.inputValue('#style-name'), 'Night desk copy');
   await page.click('#style-actions');
   await page.getByRole('menuitem', { name: 'Delete' }).click();
-  await page.locator('.tree-delete-modal').getByText('Delete', { exact: true }).click();
+  await page.locator('.ui-modal').getByText('Delete', { exact: true }).click();
   assert.equal(await page.evaluate(() => window.__ennousState__.settings.styles.filter((s) => s.name.startsWith('Night desk')).length), 1);
   assert.equal(await page.textContent('.style-form-head h2'), 'Default');
 

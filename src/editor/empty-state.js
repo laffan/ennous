@@ -9,7 +9,8 @@
  * it via the `empty-mode` body/app class (mirrors notebook/pdf/stack).
  */
 
-import { typeIcons, showPromptModal } from "../sidebar/files-panel-shared.js";
+import { typeIcons } from "../sidebar/files-panel-shared.js";
+import { showPromptModal } from "../ui/dialog.js";
 
 let _mounted = false;
 

@@ -19,7 +19,8 @@
  */
 
 import { findNode, findParentOfNode } from "../state/tree-helpers.js";
-import { escHtml, showPromptModal } from "../sidebar/files-panel-shared.js";
+import { escHtml } from "../sidebar/files-panel-shared.js";
+import { showPromptModal } from "../ui/dialog.js";
 import { getPdfMeta, isPdfDownloaded, getPdfBookmarks } from "../sync/pdf-sync.js";
 import { enforceFlaggedPdfOrder } from "../state/state-pdf-aliases.js";
 import { getCachedAnnotations, getExtractedAnnotations, mergeAnnotationLists } from "../zotero-annotations.js";

@@ -24,7 +24,7 @@
  *
  * Both kinds are offered backups — hourly zips of the desk into a folder
  * of the user's choosing (desk-backup-field.js, desk_backup.rs). The
- * internal prompt carries the "Use Backups" checkbox under the name; a
+ * internal prompt carries the backups switch under the name; a
  * local desk has no name to ask for, so the same field follows the
  * folder pick on its own.
  *
@@ -32,7 +32,9 @@
  * the internal prompt opens directly.
  */
 
-import { showChoiceModal, typeIcons } from "./files-panel-shared.js";
+import { typeIcons } from "./files-panel-shared.js";
+import { button, row } from "../ui/controls.js";
+import { errorText, openNameDialog, showChoiceModal, showNotice } from "../ui/dialog.js";
 import { customIconSvg, isCustomIcon } from "../ui/custom-icons.js";
 import { openIconPicker } from "../ui/icon-picker-modal.js";
 import { setDeskIcon } from "../state/state-desks.js";
@@ -41,58 +43,27 @@ import { setDeskBackupTarget } from "../sync/desk-backups.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
-/** The internal branch's prompt: the desk's name, and — beside it — its
- *  icon, so a new desk can wear one from the start instead of waiting
- *  for "Change Desk Icon". The icon button opens the shared picker over
- *  this modal (its backdrop is its own, so this one stays put) and shows
- *  whatever was chosen; reset in the picker goes back to the stock
- *  glyph. Under the name, "Use Backups". Calls
+/** The internal branch's dialog: the desk's name; its icon, so a new desk
+ *  can wear one from the start instead of waiting for "Change Desk Icon"
+ *  (the shared picker opens over this one, and its reset goes back to the
+ *  stock glyph); and backups. Calls
  *  `onConfirm(name, icon|null, backupTarget|null)`. */
 function showNewDeskPrompt({ onConfirm, onCancel }) {
-  document.querySelectorAll(".tree-delete-modal-backdrop").forEach((el) => el.remove());
-  const backdrop = document.createElement("div");
-  backdrop.className = "tree-delete-modal-backdrop";
-  const modal = document.createElement("div");
-  modal.className = "tree-delete-modal new-desk-modal";
-  modal.innerHTML = `
-    <div class="tree-delete-modal-title">New desk</div>
-    <label class="tree-prompt-modal-label" for="new-desk-name">Name</label>
-    <div class="new-desk-name-row">
-      <button type="button" class="new-desk-icon-btn" title="Choose an icon" aria-label="Choose an icon"></button>
-      <input id="new-desk-name" class="tree-prompt-modal-input" type="text" autocomplete="off" spellcheck="false"
-             placeholder="Untitled desk" />
-    </div>
-    <div class="new-desk-backup"></div>
-    <div class="tree-delete-modal-btns">
-      <button class="tree-delete-cancel">Cancel</button>
-      <button class="tree-delete-confirm tree-prompt-modal-confirm">Create</button>
-    </div>`;
   const backup = createBackupField();
-  if (backup) modal.querySelector(".new-desk-backup").appendChild(backup.el);
-  else modal.querySelector(".new-desk-backup").remove();
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-  const input = modal.querySelector("#new-desk-name");
-  const iconBtn = modal.querySelector(".new-desk-icon-btn");
-  const confirmBtn = modal.querySelector(".tree-prompt-modal-confirm");
   let icon = null;
+  const { el } = openNameDialog({
+    title: "New desk", placeholder: "Untitled desk", initialValue: "Untitled desk", width: 440, onCancel,
+    rows: row({ label: "Icon", className: "is-form", control: `<span class="new-desk-icon"></span>${button("Choose…")}` }),
+    onConfirm: (name) => onConfirm(name, isCustomIcon(icon) ? icon : null, backup?.value() || null),
+  });
+  if (backup) el.querySelector(".ui-dialog-body").append(backup.el);
+  const input = el.querySelector("input");
+  const shown = el.querySelector(".new-desk-icon");
   const paintIcon = () => {
-    iconBtn.innerHTML = isCustomIcon(icon) ? customIconSvg(icon, "new-desk-icon-glyph") : typeIcons.desk;
-    iconBtn.classList.toggle("has-icon", isCustomIcon(icon));
+    shown.innerHTML = isCustomIcon(icon) ? customIconSvg(icon, "new-desk-icon-glyph") : typeIcons.desk;
   };
   paintIcon();
-  input.value = "Untitled desk";
-  const sync = () => { confirmBtn.disabled = input.value.trim().length === 0; };
-  sync();
-  const cleanup = () => backdrop.remove();
-  const submit = () => {
-    const value = input.value.trim();
-    if (!value) return;
-    cleanup();
-    onConfirm(value, isCustomIcon(icon) ? icon : null, backup?.value() || null);
-  };
-  const cancel = () => { cleanup(); onCancel?.(); };
-  iconBtn.addEventListener("click", () => {
+  shown.nextElementSibling.addEventListener("click", () => {
     openIconPicker({
       title: "Desk icon",
       subject: input.value.trim() || "Untitled desk",
@@ -105,18 +76,6 @@ function showNewDeskPrompt({ onConfirm, onCancel }) {
       },
     });
   });
-  modal.querySelector(".tree-delete-cancel").addEventListener("click", cancel);
-  confirmBtn.addEventListener("click", submit);
-  input.addEventListener("input", sync);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); submit(); }
-    else if (e.key === "Escape") { e.preventDefault(); cancel(); }
-  });
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) cancel(); });
-  // Focus + select-all inside the opening gesture, so iOS raises the
-  // keyboard and the default name is ready to be typed over.
-  input.focus();
-  input.select();
 }
 
 /** Run the create-a-desk flow. Resolves to the new desk's id, or null if
@@ -169,7 +128,7 @@ export function startNewDeskFlow(state, { onCreated } = {}) {
         if (id) {
           const name = (state.fileTree || []).find((n) => n.type === "desk" && n.id === id)?.name || "this desk";
           await openDeskBackupPrompt(id, {
-            title: `Backups for "${name}"`,
+            title: `Backups for “${name}”`,
             confirmLabel: "Done",
             cancelLabel: "Skip",
           });
@@ -188,6 +147,6 @@ async function turnOnBackups(deskId, target) {
   try {
     await setDeskBackupTarget(deskId, target);
   } catch (e) {
-    window.alert(`The desk was made, but backups couldn't use that folder:\n${e?.message || e}\n\nChoose another with "Desk Backup Folder…" in the command palette.`);
+    void showNotice("The desk was made, but without backups", `They couldn't use that folder: ${errorText(e)}\n\nChoose another with "Desk Backup Folder…" in the command palette.`);
   }
 }

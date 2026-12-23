@@ -20,6 +20,7 @@
 
 import { button, row } from "../ui/controls.js";
 import { ICON_CLOSE, escHtml, group, note } from "./settings-markup.js";
+import { askConfirm } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -132,9 +133,11 @@ async function restoreSnapshot(entry, btn) {
 }
 
 async function deleteSnapshot(entry) {
-  const ok = window.confirm(
-    `Delete the ${fmtDate(entry.archivedAt)} snapshot of "${entry.name}"?\n\nThis cannot be undone.`,
-  );
+  const ok = await askConfirm({
+    title: "Delete this snapshot?",
+    message: `“${entry.name}”, ${fmtDate(entry.archivedAt)}. This can't be undone.`,
+    confirmLabel: "Delete",
+  });
   if (!ok) return;
   try {
     await invoke("desk_recovery_delete", { deskId: entry.deskId, file: entry.file });

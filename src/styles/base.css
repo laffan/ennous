@@ -91,6 +91,7 @@
    *   --z-popover        detached popovers (footnote, command palette, image preview)
    *   --z-modal          full-screen modal backdrops + standard modals
    *   --z-modal-content  modal content layer above its own backdrop
+   *   --z-dialog         a question (ui/dialog.js), over the sheet that asked it
    *   --z-modal-top      "above all modals" — dropdowns that surface from
    *                      inside a modal (style swatch dropdown, ratchet
    *                      duration grid, sync conflict, zotero search)
@@ -122,6 +123,7 @@
   --z-popover: 400;
   --z-modal: 500;
   --z-modal-content: 510;
+  --z-dialog: 600;
   --z-modal-top: 9999;
   --z-modal-topmost: 10001;
   --z-courier: 10010;

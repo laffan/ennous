@@ -7,6 +7,8 @@
 
 import { isProjectSupplementary } from "../state/tree-helpers.js";
 import { customIconSvg } from "../ui/custom-icons.js";
+import { row, select } from "../ui/controls.js";
+import { openNameDialog } from "../ui/dialog.js";
 
 /**
  * Build outline-number labels (keyed by node id) for every row inside a
@@ -166,7 +168,7 @@ export function escHtml(str) {
 }
 
 export function escAttrValue(str) {
-  return String(str ?? "").replace(/"/g, "&quot;").replace(/&/g, "&amp;");
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 }
 
 /**
@@ -175,142 +177,6 @@ export function escAttrValue(str) {
  * sortable-list/rendering.js). Used by the Flagged section and Local
  * Sync rows, which render outside SortableList's own machinery.
  */
-/** Generic confirmation modal — used by the rename / duplicate / delete
- *  flows. Shares the existing `tree-delete-modal-*` styles. */
-export function showConfirmModal({ title, message, confirmLabel = "Confirm", onConfirm, onCancel }) {
-  document.querySelectorAll(".tree-delete-modal-backdrop").forEach((el) => el.remove());
-  const backdrop = document.createElement("div");
-  backdrop.className = "tree-delete-modal-backdrop";
-  const modal = document.createElement("div");
-  modal.className = "tree-delete-modal";
-  modal.innerHTML = `
-    <div class="tree-delete-modal-title">${escHtml(title)}</div>
-    <pre class="tree-delete-modal-message">${escHtml(message)}</pre>
-    <div class="tree-delete-modal-btns">
-      <button class="tree-delete-cancel">Cancel</button>
-      <button class="tree-delete-confirm">${escHtml(confirmLabel)}</button>
-    </div>`;
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-  const cancel = () => { backdrop.remove(); if (onCancel) onCancel(); };
-  modal.querySelector(".tree-delete-cancel").addEventListener("click", cancel);
-  modal.querySelector(".tree-delete-confirm").addEventListener("click", () => {
-    backdrop.remove();
-    onConfirm();
-  });
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) cancel(); });
-}
-
-export function showDeleteConfirmModal(title, message, onConfirm) {
-  showConfirmModal({ title, message, confirmLabel: "Delete", onConfirm });
-}
-
-/** Pick-one-of-N modal — a stack of full-width option buttons, each with
- *  a label and a line of explanatory text, above a lone Cancel. Used when
- *  a create flow forks before it can ask for anything else (New Desk →
- *  Internal or Local). `options` is `[{ id, label, detail }]`; the
- *  chosen `id` comes back through `onPick`. */
-export function showChoiceModal({ title, message = "", options = [], onPick, onCancel }) {
-  document.querySelectorAll(".tree-delete-modal-backdrop").forEach((el) => el.remove());
-  const backdrop = document.createElement("div");
-  backdrop.className = "tree-delete-modal-backdrop";
-  const modal = document.createElement("div");
-  modal.className = "tree-delete-modal";
-  modal.innerHTML = `
-    <div class="tree-delete-modal-title">${escHtml(title)}</div>
-    ${message ? `<pre class="tree-delete-modal-message">${escHtml(message)}</pre>` : ""}
-    <div class="tree-choice-modal-options">
-      ${options.map((o) => `
-        <button class="tree-choice-modal-option" type="button" data-choice="${escAttrValue(o.id)}">
-          <span class="tree-choice-modal-label">${escHtml(o.label)}</span>
-          ${o.detail ? `<span class="tree-choice-modal-detail">${escHtml(o.detail)}</span>` : ""}
-        </button>`).join("")}
-    </div>
-    <div class="tree-delete-modal-btns">
-      <button class="tree-delete-cancel">Cancel</button>
-    </div>`;
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-  const cleanup = () => {
-    backdrop.remove();
-    document.removeEventListener("keydown", onKey, true);
-  };
-  const cancel = () => { cleanup(); onCancel?.(); };
-  function onKey(e) {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    cancel();
-  }
-  modal.querySelector(".tree-delete-cancel").addEventListener("click", cancel);
-  modal.querySelectorAll(".tree-choice-modal-option").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      // Tear the modal down *before* handing off — the picked branch
-      // usually opens a modal of its own, and these share a backdrop
-      // class that the next open would otherwise sweep away mid-flight.
-      cleanup();
-      onPick?.(btn.dataset.choice);
-    });
-  });
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) cancel(); });
-  document.addEventListener("keydown", onKey, true);
-  modal.querySelector(".tree-choice-modal-option")?.focus();
-}
-
-/** Single-input prompt modal — used by flows that need a name from the
- *  user before they create a file. Calls `onConfirm(trimmedValue)` with
- *  the input value (never empty — the confirm button stays disabled
- *  while the field is blank). Submits on Enter, cancels on Escape or
- *  backdrop click. */
-export function showPromptModal({ title, label = "", note = "", placeholder = "", initialValue = "", confirmLabel = "Create", onConfirm, onCancel }) {
-  document.querySelectorAll(".tree-delete-modal-backdrop").forEach((el) => el.remove());
-  const backdrop = document.createElement("div");
-  backdrop.className = "tree-delete-modal-backdrop";
-  const modal = document.createElement("div");
-  modal.className = "tree-delete-modal";
-  modal.innerHTML = `
-    <div class="tree-delete-modal-title">${escHtml(title)}</div>
-    ${note ? `<div class="tree-delete-modal-message">${escHtml(note)}</div>` : ""}
-    ${label ? `<label class="tree-prompt-modal-label" for="tree-prompt-modal-input">${escHtml(label)}</label>` : ""}
-    <input id="tree-prompt-modal-input" class="tree-prompt-modal-input" type="text" autocomplete="off" spellcheck="false" />
-    <div class="tree-delete-modal-btns">
-      <button class="tree-delete-cancel">Cancel</button>
-      <button class="tree-delete-confirm tree-prompt-modal-confirm">${escHtml(confirmLabel)}</button>
-    </div>`;
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-  const input = modal.querySelector("input");
-  const confirmBtn = modal.querySelector(".tree-prompt-modal-confirm");
-  input.value = initialValue;
-  if (placeholder) input.placeholder = placeholder;
-  const sync = () => { confirmBtn.disabled = input.value.trim().length === 0; };
-  sync();
-  // The prompt-modal confirm sits in the same DOM slot as the
-  // delete-confirm button — strip its red tint so a routine "Create"
-  // doesn't masquerade as a destructive action.
-  confirmBtn.classList.add("tree-prompt-modal-confirm");
-  const cleanup = () => backdrop.remove();
-  const submit = () => {
-    const value = input.value.trim();
-    if (!value) return;
-    cleanup();
-    onConfirm(value);
-  };
-  const cancel = () => { cleanup(); onCancel?.(); };
-  modal.querySelector(".tree-delete-cancel").addEventListener("click", cancel);
-  confirmBtn.addEventListener("click", submit);
-  input.addEventListener("input", sync);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); submit(); }
-    else if (e.key === "Escape") { e.preventDefault(); cancel(); }
-  });
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) cancel(); });
-  // Focus + select-all so the user can immediately overwrite the default.
-  // Done synchronously inside the click that opened the modal so iOS
-  // honours the user-gesture and surfaces the on-screen keyboard.
-  input.focus();
-  input.select();
-}
-
 /** Collect candidate parent folders for the create-with-parent modal:
  *  every plain folder inside the active desk, depth-first, each tagged
  *  with its nesting depth so the picker can indent. Specials (Inbox /
@@ -338,64 +204,20 @@ export function collectParentFolders(state) {
   return out;
 }
 
-/** Name + location prompt modal — the create flow for Projects and
- *  Folders. Same shell as `showPromptModal` with an extra "Location"
- *  select listing the desk root plus every folder in the active desk.
- *  Calls `onConfirm(trimmedName, parentIdOrNull)` — null parent means
- *  "root" (the caller resolves that to the active desk). */
-export function showCreateWithParentModal({ title, label = "Name", placeholder = "", initialValue = "", confirmLabel = "Create", parentFolders = [], onConfirm, onCancel }) {
-  document.querySelectorAll(".tree-delete-modal-backdrop").forEach((el) => el.remove());
-  const backdrop = document.createElement("div");
-  backdrop.className = "tree-delete-modal-backdrop";
-  const modal = document.createElement("div");
-  modal.className = "tree-delete-modal";
-  const folderOptions = parentFolders.map((f) =>
-    `<option value="${escAttrValue(f.id)}">${"&nbsp;&nbsp;".repeat(f.depth + 1)}${escHtml(f.name)}</option>`
-  ).join("");
-  modal.innerHTML = `
-    <div class="tree-delete-modal-title">${escHtml(title)}</div>
-    <label class="tree-prompt-modal-label" for="tree-prompt-modal-input">${escHtml(label)}</label>
-    <input id="tree-prompt-modal-input" class="tree-prompt-modal-input" type="text" autocomplete="off" spellcheck="false" />
-    <label class="tree-prompt-modal-label" for="tree-prompt-modal-parent">Location</label>
-    <select id="tree-prompt-modal-parent" class="tree-prompt-modal-select">
-      <option value="">Root</option>
-      ${folderOptions}
-    </select>
-    <div class="tree-delete-modal-btns">
-      <button class="tree-delete-cancel">Cancel</button>
-      <button class="tree-delete-confirm tree-prompt-modal-confirm">${escHtml(confirmLabel)}</button>
-    </div>`;
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-  const input = modal.querySelector("input");
-  const parentSel = modal.querySelector("#tree-prompt-modal-parent");
-  const confirmBtn = modal.querySelector(".tree-prompt-modal-confirm");
-  input.value = initialValue;
-  if (placeholder) input.placeholder = placeholder;
-  const sync = () => { confirmBtn.disabled = input.value.trim().length === 0; };
-  sync();
-  const cleanup = () => backdrop.remove();
-  const submit = () => {
-    const value = input.value.trim();
-    if (!value) return;
-    cleanup();
-    onConfirm(value, parentSel.value || null);
-  };
-  const cancel = () => { cleanup(); onCancel?.(); };
-  modal.querySelector(".tree-delete-cancel").addEventListener("click", cancel);
-  confirmBtn.addEventListener("click", submit);
-  input.addEventListener("input", sync);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); submit(); }
-    else if (e.key === "Escape") { e.preventDefault(); cancel(); }
+/** A name and where it goes: the create flow for Projects and Folders.
+ *  `onConfirm(name, parentIdOrNull)`; null means "root" (the caller
+ *  resolves that to the active desk). */
+export function showCreateWithParentModal({ parentFolders = [], onConfirm, ...options }) {
+  openNameDialog({
+    ...options,
+    rows: row({
+      label: "Location",
+      control: select("ui-dialog-parent", [["", "Root"], ...parentFolders.map((f) => [f.id, `${"\u00a0\u00a0".repeat(f.depth + 1)}${escHtml(f.name)}`])], ""),
+      for: "ui-dialog-parent",
+      className: "is-form",
+    }),
+    onConfirm: (name, el) => onConfirm(name, el.querySelector("#ui-dialog-parent").value || null),
   });
-  parentSel.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { e.preventDefault(); cancel(); }
-  });
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) cancel(); });
-  // Focus + select-all so the user can immediately overwrite the default.
-  input.focus();
-  input.select();
 }
 
 export function attachLeafHoverHandlers(li) {

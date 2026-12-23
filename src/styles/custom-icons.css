@@ -87,148 +87,35 @@
 
 /* ----- The picker (ui/icon-picker-modal.js) ----- */
 
-.tree-delete-modal.icon-picker-modal {
-  max-width: 404px;
-}
-
-.icon-picker-subject {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  font-size: 14px;
-  font-weight: 500;
-  min-width: 0;
-}
-.icon-picker-subject-icon {
-  display: inline-flex;
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
-  align-items: center;
-  justify-content: center;
-}
-.icon-picker-subject-icon svg {
-  width: 30px;
-  height: 30px;
-}
+.icon-picker-subject { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 12px; font-weight: 500; }
+.icon-picker-subject-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; }
+.icon-picker-subject-icon svg { width: 30px; height: 30px; }
 /* The stock glyphs are drawn on 16- and 24-unit grids; thin their
    strokes at this size so they sit at the 2 px a custom icon draws at. */
 .icon-picker-subject-icon .tree-type-icon { stroke-width: 1.07; }
 .icon-picker-subject-icon .desk-icon { stroke: currentColor; fill: none; stroke-width: 1.6; }
-.icon-picker-subject-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.icon-picker-search.tree-prompt-modal-input { margin-bottom: 10px; }
-
+.icon-picker-subject-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-picker-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   gap: 2px;
   max-height: min(44vh, 360px);
+  margin-top: 10px;
   overflow-y: auto;
-  margin-bottom: 14px;
 }
-
-.icon-picker-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--fg);
-  cursor: pointer;
-}
-.icon-picker-cell[hidden] { display: none; }
-.icon-picker-cell .icon-picker-glyph {
-  width: 30px;
-  height: 30px;
-}
+.icon-picker-cell { display: grid; place-items: center; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; }
+.icon-picker-cell .icon-picker-glyph { width: 30px; height: 30px; }
 @media (hover: hover) {
-  .icon-picker-cell:hover { background: rgba(128, 128, 128, 0.14); }
+  .icon-picker-cell:hover { background: var(--ui-hover); }
 }
-.icon-picker-cell:focus-visible {
-  outline: none;
-  border-color: color-mix(in srgb, var(--fg) 60%, transparent);
-}
-.icon-picker-cell.active {
-  background: rgba(128, 128, 128, 0.18);
-  border-color: var(--panel-border, rgba(128, 128, 128, 0.4));
-}
+.icon-picker-cell:focus-visible { outline-offset: -2px; }
+.icon-picker-cell[aria-pressed="true"] { background: var(--ui-selected); }
 
-.icon-picker-empty {
-  font-size: 12px;
-  opacity: 0.6;
-  margin: -6px 0 14px;
-}
-
-.tree-delete-modal-btns.icon-picker-btns { justify-content: space-between; }
-
-.tree-delete-modal-btns button.icon-picker-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.tree-delete-modal-btns button.icon-picker-reset:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.icon-picker-reset-icon {
-  display: inline-flex;
-  width: 15px;
-  height: 15px;
-}
-.icon-picker-reset-icon svg {
-  width: 15px;
-  height: 15px;
-}
-.icon-picker-reset-icon .desk-icon { stroke: currentColor; fill: none; stroke-width: 1.6; }
-
-/* ----- The New desk prompt (sidebar/new-desk-flow.js): the icon button
-   sits beside the name, at the picker's 30 px. ----- */
-
-.new-desk-name-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.new-desk-name-row .tree-prompt-modal-input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.new-desk-icon-btn {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  margin-top: -1px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  background: transparent;
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  color: var(--fg);
-  cursor: pointer;
-}
-.new-desk-icon-btn:hover {
-  border-color: color-mix(in srgb, var(--fg) 60%, transparent);
-}
-.new-desk-icon-btn svg {
-  width: 15px;
-  height: 15px;
-}
-.new-desk-icon-btn.has-icon svg {
-  width: 30px;
-  height: 30px;
-}
-.new-desk-icon-btn .desk-icon { stroke: currentColor; fill: none; }
+/* The New desk dialog's Icon row (sidebar/new-desk-flow.js). */
+.new-desk-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; }
+.new-desk-icon svg { width: 16px; height: 16px; }
+.new-desk-icon .new-desk-icon-glyph { width: 30px; height: 30px; }
+.new-desk-icon .desk-icon { stroke: currentColor; fill: none; }
 
 /* A refused edit under a desk ratchet (editor/ratchet.js#noticeRefusal):
    the Ratchet mark's ring glows red for a moment — the disc on a desk's

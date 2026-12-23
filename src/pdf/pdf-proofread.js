@@ -35,6 +35,7 @@
 
 import { getPdfjs, PDFJS_ASSETS } from "./pdfjs-loader.js";
 import { drawAnnotationsOnPage, loadPdfAnnotations } from "./pdf-annot-raster.js";
+import { showNotice } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -318,7 +319,7 @@ export async function createProofNotebook(state, fileId) {
     bytes = await tauriInvoke("load_pdf", { fileId });
   } catch (e) {
     console.error("Create Proofread Notebook: failed to load the PDF:", e);
-    window.alert("Could not read that PDF.");
+    void showNotice("Couldn't read that PDF");
     return null;
   }
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -328,7 +329,7 @@ export async function createProofNotebook(state, fileId) {
     total = await pageCountOf(data);
   } catch (e) {
     console.error("Create Proofread Notebook: failed to parse the PDF:", e);
-    window.alert("Could not read that PDF.");
+    void showNotice("Couldn't read that PDF");
     return null;
   }
 
@@ -358,7 +359,7 @@ export async function createProofNotebook(state, fileId) {
     );
   } catch (e) {
     console.error("Create Proofread Notebook: render failed:", e);
-    window.alert("Rendering the proof failed partway through. Nothing was created.");
+    void showNotice("Couldn't make the proof", "Drawing its pages failed partway through. Nothing was created.");
     return null;
   } finally {
     progress.done();

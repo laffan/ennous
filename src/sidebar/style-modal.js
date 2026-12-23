@@ -404,8 +404,8 @@ export function openStyleModal(state, existingStyle, onDone, { host: root, onDup
   }
 
   async function confirmDelete() {
-    const { showDeleteConfirmModal } = await import("./files-panel-shared.js");
-    showDeleteConfirmModal("Delete style", `Delete the style "${draft.name || "Untitled"}"? This can't be undone.`, () => {
+    const { showDeleteConfirmModal } = await import("../ui/dialog.js");
+    showDeleteConfirmModal("Delete style", `Delete the style “${draft.name || "Untitled"}”? This can't be undone.`, () => {
       // Stop this editor from saving the style back, then let the host
       // drop it and mount the Default.
       deleted = true;

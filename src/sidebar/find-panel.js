@@ -25,7 +25,8 @@ import { setFindHighlights, clearFindHighlights } from "../editor/find-decoratio
 import { programmaticChange } from "../editor/base-extensions.js";
 import { getCanvasInstance } from "../notebook/notebook-bridge.js";
 import { buildRegex, escHtml, findMatchesIn } from "./find-panel-search.js";
-import { showConfirmModal, typeIcons } from "./files-panel-shared.js";
+import { typeIcons } from "./files-panel-shared.js";
+import { showConfirmModal } from "../ui/dialog.js";
 import { ICON_CHEVRON_DOWN, ICON_CHEVRON_UP, ICON_CLOSE, iconButton } from "../ui/icons.js";
 import {
   collectSearchableFiles, loadContent, writeDocContent,

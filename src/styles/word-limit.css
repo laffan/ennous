@@ -30,16 +30,7 @@
   opacity: 0.6;
 }
 
-/* Note under the modal's field: the count the cap is chosen against. */
-.word-limit-modal-note {
-  margin-top: 6px;
-  font-size: 12px;
-  opacity: 0.6;
-}
-
-/* The same note when it is refusing the typed number (a cap below what
-   the document already holds). */
-.word-limit-modal-note.invalid {
-  color: #d2453b;
-  opacity: 1;
-}
+.word-limit #word-limit-input { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
+.word-limit .ui-help { grid-column: 1 / -1; }
+/* A number the document is already past. */
+.word-limit .ui-help.invalid { color: var(--ui-danger, #c4262e); }

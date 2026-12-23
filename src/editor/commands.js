@@ -234,7 +234,7 @@ export function buildEditorCommands() {
       // Mirror promptNewNotebookName (command-palette-pickers) without
       // pulling in that module's heavy dependency graph from the editor
       // command registry — lazy-import the modal helper directly.
-      import("../sidebar/files-panel-shared.js").then(({ showPromptModal }) => {
+      import("../ui/dialog.js").then(({ showPromptModal }) => {
         showPromptModal({
           title: "New notebook",
           label: "Name",
@@ -251,7 +251,7 @@ export function buildEditorCommands() {
       // then the created notebook opens as a floating pane instead of
       // taking over the main view. The title and button say so; see
       // promptNewNotebookName's `asPane`.
-      import("../sidebar/files-panel-shared.js").then(({ showPromptModal }) => {
+      import("../ui/dialog.js").then(({ showPromptModal }) => {
         showPromptModal({
           title: "New Notebook as Pane",
           label: "Name",

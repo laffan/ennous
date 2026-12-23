@@ -17,6 +17,7 @@
 
 import { isIOSTauri } from "../command-palette-helpers.js";
 import { logActivity } from "../activity-log.js";
+import { errorText, showNotice } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -29,8 +30,7 @@ async function plugin(cmd, args) {
   return invoke(`plugin:icloud-folder|${cmd}`, args);
 }
 
-/** Present the platform folder picker. Returns
- *  `{ path, bookmark|null }` or null when cancelled. */
+/** The platform folder picker: `{ path, bookmark|null }`, null when cancelled. */
 export async function pickFolder(title) {
   if (isIOSTauri()) {
     try {
@@ -162,7 +162,7 @@ export async function makeDeskLocal(state, deskId) {
   try {
     await invoke("desk_make_local", { deskId, targetPath: picked.path, bookmark: picked.bookmark });
   } catch (e) {
-    window.alert(`Couldn't make the desk local:\n${e}`);
+    void showNotice("Couldn't make the desk local", errorText(e));
     return false;
   }
   await refreshDeskRoots(state);
@@ -184,7 +184,7 @@ export async function makeDeskInternal(state, deskId) {
   try {
     await invoke("desk_make_internal", { deskId });
   } catch (e) {
-    window.alert(`Couldn't make the desk internal:\n${e}`);
+    void showNotice("Couldn't make the desk internal", errorText(e));
     return false;
   }
   await refreshDeskRoots(state);
@@ -217,7 +217,7 @@ export async function adoptDeskFolder(state, title = "Choose a folder to use as 
     outcome = await invoke("desk_open_folder_as_desk", { path: picked.path, bookmark: picked.bookmark });
   } catch (e) {
     logActivity("desks", "error", "Couldn't open a folder as a desk", { path: picked.path, error: String(e) });
-    window.alert(`Couldn't open that folder as a desk:\n${e}`);
+    void showNotice("Couldn't open that folder as a desk", errorText(e));
     return null;
   }
   // Older builds of the command answered with a bare id string.

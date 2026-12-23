@@ -20,43 +20,13 @@ import { panes, DEFAULT_WIDTH as PANE_DEFAULT_WIDTH, TITLEBAR_HEIGHT as PANE_TIT
 import { createPane, getInitialPanePosition, closePane } from "../pane/pane-manager.js";
 import { findNode, findNodeByFileId, nearestAncestorProjectId } from "../state/tree-helpers.js";
 import { useActivePaneAsGutter } from "./gutter.js";
+import { askConfirm } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
 async function tauriInvoke(cmd, args) {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke(cmd, args);
-}
-
-/** Awaited confirmation modal. `window.confirm` doesn't reliably block in the
- *  Tauri webview (it can return truthy immediately while the dialog shows
- *  async), which let the doc→project conversion + gutter creation run *before*
- *  the user actually confirmed. Self-contained (reuses the shared modal CSS)
- *  and resolves ONLY on an explicit button press — no backdrop-auto-cancel, so
- *  the click/keypress that launched the command can't dismiss it. */
-function confirmModal(message, confirmLabel = "Continue") {
-  return new Promise((resolve) => {
-    document.querySelectorAll(".tree-delete-modal-backdrop").forEach((el) => el.remove());
-    const backdrop = document.createElement("div");
-    backdrop.className = "tree-delete-modal-backdrop";
-    const modal = document.createElement("div");
-    modal.className = "tree-delete-modal";
-    modal.innerHTML = `
-      <div class="tree-delete-modal-title">Add Gutter</div>
-      <pre class="tree-delete-modal-message"></pre>
-      <div class="tree-delete-modal-btns">
-        <button class="tree-delete-cancel">Cancel</button>
-        <button class="tree-delete-confirm"></button>
-      </div>`;
-    modal.querySelector(".tree-delete-modal-message").textContent = message;
-    modal.querySelector(".tree-delete-confirm").textContent = confirmLabel;
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
-    let done = false;
-    const finish = (v) => { if (done) return; done = true; backdrop.remove(); resolve(v); };
-    modal.querySelector(".tree-delete-cancel").addEventListener("click", () => finish(false));
-    modal.querySelector(".tree-delete-confirm").addEventListener("click", () => finish(true));
-  });
 }
 
 /** The pane context for a gutter — the document currently in the editor. */
@@ -151,7 +121,7 @@ async function ensureDocInProject(state, convertMessage) {
   if (existing) return { projectId: existing, docFileId, docName: docNode.name };
   // Standalone doc — package it into a project, then open the child doc so the
   // gutter binds to the doc context (not the project's combined view).
-  if (!(await confirmModal(convertMessage))) return null;
+  if (!(await askConfirm({ title: "Add a gutter?", message: convertMessage, confirmLabel: "Continue" }))) return null;
   await state.convertDocToProject(docNode.id);
   const projId = state.currentProjectId;
   if (!projId) return null;
@@ -190,7 +160,7 @@ export async function addGutter(state) {
  *  needed) and pair it with a copy of an existing notebook. */
 export async function addNotebookAsGutter(state, fileLeaf) {
   if (assignedGutterNotebook(state)) return;
-  if (!(await confirmModal("This copies the selected notebook in as this document's gutter. Continue?"))) return;
+  if (!(await askConfirm({ title: "Add a gutter?", message: "This copies the selected notebook in as this document's gutter.", confirmLabel: "Continue" }))) return;
   const info = await ensureDocInProject(state, "Adding a gutter packages this document into a Project. Continue?");
   if (!info) return;
   const content = await loadNotebookContent(state, fileLeaf.fileId);

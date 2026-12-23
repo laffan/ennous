@@ -8,14 +8,15 @@
  * desk). `onPick(name)` receives an icon name from the tiny-icons set,
  * or `null` for "Reset to default", and the modal closes either way.
  *
- * Same shell as the sidebar's prompt modals (`.tree-delete-modal`), with
- * a search field over a grid of the whole set drawn at 30 px — the size
+ * A search field over a grid of the whole set drawn at 30 px — the size
  * the desk switcher shows a desk's icon at. Typing filters the grid by
- * name and by each icon's search words, best match first; Enter takes
- * the first icon still showing.
+ * name and by each icon's search words, best match first; Return takes
+ * the first icon still showing. It opens over the New desk dialog, which
+ * stays put.
  */
 
-import { escHtml } from "../sidebar/files-panel-shared.js";
+import { escAttr } from "./controls.js";
+import { openDialog } from "./dialog.js";
 import { CUSTOM_ICON_NAMES, customIconSvg, customIconLabel, isCustomIcon, searchCustomIcons } from "./custom-icons.js";
 
 /**
@@ -26,60 +27,37 @@ import { CUSTOM_ICON_NAMES, customIconSvg, customIconLabel, isCustomIcon, search
  *   button so it says what resetting gives back.
  */
 export function openIconPicker({ title, subject, current, defaultIcon, onPick }) {
-  document.querySelectorAll(".icon-picker-backdrop").forEach((el) => el.remove());
   const active = isCustomIcon(current) ? current : null;
-
-  const backdrop = document.createElement("div");
-  backdrop.className = "tree-delete-modal-backdrop icon-picker-backdrop";
-  const modal = document.createElement("div");
-  modal.className = "tree-delete-modal icon-picker-modal";
   const cells = CUSTOM_ICON_NAMES.map((name) => {
-    const label = escHtml(customIconLabel(name));
-    return `<button type="button" class="icon-picker-cell${name === active ? " active" : ""}"
+    const label = escAttr(customIconLabel(name));
+    return `<button type="button" class="icon-picker-cell" aria-pressed="${name === active}"
       data-icon="${name}" title="${label}" aria-label="${label}">${customIconSvg(name, "icon-picker-glyph")}</button>`;
   }).join("");
-  modal.innerHTML = `
-    <div class="tree-delete-modal-title">${escHtml(title)}</div>
-    <div class="icon-picker-subject">
-      <span class="icon-picker-subject-icon">${active ? customIconSvg(active, "icon-picker-subject-glyph") : defaultIcon}</span>
-      <span class="icon-picker-subject-name">${escHtml(subject)}</span>
-    </div>
-    <input class="tree-prompt-modal-input icon-picker-search" type="text" placeholder="Search by name or idea — pen, sea, night…"
-           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-    <div class="icon-picker-grid" role="listbox" aria-label="Icons">${cells}</div>
-    <div class="icon-picker-empty" hidden>No icon matches.</div>
-    <div class="tree-delete-modal-btns icon-picker-btns">
-      <button type="button" class="icon-picker-reset"${active ? "" : " disabled"}>
-        <span class="icon-picker-reset-icon">${defaultIcon}</span>Reset to default
-      </button>
-      <button type="button" class="tree-delete-cancel">Cancel</button>
-    </div>`;
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-
-  const search = modal.querySelector(".icon-picker-search");
-  const grid = modal.querySelector(".icon-picker-grid");
-  const empty = modal.querySelector(".icon-picker-empty");
-
-  const close = () => {
-    backdrop.remove();
-    document.removeEventListener("keydown", onKey, true);
-  };
+  const dialog = openDialog({
+    title,
+    className: "icon-picker",
+    width: 404,
+    over: true,
+    body: `
+      <div class="icon-picker-subject">
+        <span class="icon-picker-subject-icon">${active ? customIconSvg(active, "icon-picker-subject-glyph") : defaultIcon}</span>
+        <span class="icon-picker-subject-name">${escAttr(subject)}</span>
+      </div>
+      <input class="ui-field icon-picker-search" type="search" data-own-keys="Enter" placeholder="Search by name or idea — pen, sea, night…" aria-label="Search icons"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+      <div class="icon-picker-grid" role="group" aria-label="Icons">${cells}</div>
+      <p class="ui-help icon-picker-empty" hidden>No icon matches.</p>`,
+    buttons: [
+      ...(active ? [{ id: "reset", label: "Reset to default", kind: "quiet", start: true, run: () => onPick(null) }] : []),
+    ],
+  });
+  const search = dialog.el.querySelector(".icon-picker-search");
+  const grid = dialog.el.querySelector(".icon-picker-grid");
+  const empty = dialog.el.querySelector(".icon-picker-empty");
   const choose = (name) => {
-    close();
+    dialog.close();
     onPick(name);
   };
-  const onKey = (e) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    close();
-  };
-  document.addEventListener("keydown", onKey, true);
-
-  backdrop.addEventListener("mousedown", (e) => { if (e.target === backdrop) close(); });
-  modal.querySelector(".tree-delete-cancel").addEventListener("click", close);
-  modal.querySelector(".icon-picker-reset").addEventListener("click", () => choose(null));
   grid.addEventListener("click", (e) => {
     const cell = e.target.closest(".icon-picker-cell");
     if (cell) choose(cell.dataset.icon);
@@ -104,5 +82,5 @@ export function openIconPicker({ title, subject, current, defaultIcon, onPick })
   });
 
   search.focus();
-  grid.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+  grid.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
 }

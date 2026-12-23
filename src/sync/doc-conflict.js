@@ -209,7 +209,7 @@ async function settle(state, fileId, report, round) {
 }
 
 async function ask(state, fileId, name, theirs, theirsHash) {
-  const { showChoiceModal } = await import("../sidebar/files-panel-shared.js");
+  const { showChoiceModal } = await import("../ui/dialog.js");
   await new Promise((done) => {
     showChoiceModal({
       title: `“${name}” changed on another device`,
@@ -294,7 +294,7 @@ async function settleMissing(state, fileId, name, round) {
     }
     return settle(state, fileId, next, round + 1);
   }
-  const { showChoiceModal } = await import("../sidebar/files-panel-shared.js");
+  const { showChoiceModal } = await import("../ui/dialog.js");
   await new Promise((done) => {
     showChoiceModal({
       title: `“${name}” is gone from the desk folder`,

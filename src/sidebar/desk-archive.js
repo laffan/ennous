@@ -17,7 +17,8 @@
  * like, including alongside the desk it came from.
  */
 
-import { showConfirmModal, showDeleteConfirmModal, escHtml } from "./files-panel-shared.js";
+import { escHtml } from "./files-panel-shared.js";
+import { errorText, showConfirmModal, showDeleteConfirmModal, showNotice } from "../ui/dialog.js";
 import { openArchiveProgress } from "./desk-archive-progress.js";
 import { logActivity } from "../activity-log.js";
 import { isIOS } from "../settings/settings-ui.js";
@@ -37,14 +38,14 @@ export function confirmArchiveDesk(state, deskId, onDone) {
   const isLocal = !!state.deskRoots?.[deskId];
   const remaining = (state.fileTree || []).filter((n) => n.type === "desk").length;
   if (remaining <= 1) {
-    window.alert("This is your only desk — make another one before archiving it.");
+    void showNotice("This is your only desk", "Make another one before archiving it.");
     return;
   }
   showConfirmModal({
-    title: `Archive "${name}"`,
+    title: `Archive “${name}”?`,
     message: isLocal
-      ? `Archive "${name}"?\n\nEverything in it is saved into a single archive file inside Ennous, and the desk closes. The folder on disk stays exactly where it is — nothing there is moved or deleted.\n\nYou can build a new desk from the archive at any time.`
-      : `Archive "${name}"?\n\nEverything in it is saved into a single archive file inside Ennous, and the desk closes.\n\nYou can build a new desk from the archive at any time.`,
+      ? `Everything in it is saved into a single archive file inside Ennous, and the desk closes. The folder on disk stays exactly where it is — nothing there is moved or deleted.\n\nYou can build a new desk from the archive at any time.`
+      : `Everything in it is saved into a single archive file inside Ennous, and the desk closes.\n\nYou can build a new desk from the archive at any time.`,
     confirmLabel: "Archive",
     onConfirm: async () => {
       const progress = openArchiveProgress(name);
@@ -54,7 +55,7 @@ export function confirmArchiveDesk(state, deskId, onDone) {
         if (typeof onDone === "function") onDone();
       } catch (e) {
         progress.close();
-        window.alert(`Couldn't archive "${name}":\n${e?.message || e}`);
+        void showNotice(`Couldn't archive “${name}”`, errorText(e));
       }
     },
   });
@@ -237,7 +238,7 @@ async function restoreArchive(state, entry, btn) {
   } catch (e) {
     btn.disabled = false;
     btn.textContent = original;
-    window.alert(`Couldn't create a desk from that archive:\n${e?.message || e}`);
+    void showNotice("Couldn't create a desk from that archive", errorText(e));
   }
 }
 
@@ -249,7 +250,7 @@ async function shareArchive(entry, btn) {
       const bytes = new Uint8Array(await invoke("desk_archive_bytes", { file: entry.file }));
       const file = new File([bytes], entry.file, { type: "application/zip" });
       if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-        window.alert("This device can't share files from Ennous.");
+        void showNotice("This device can't share files from Ennous");
         return;
       }
       await navigator.share({ files: [file] });
@@ -269,20 +270,20 @@ async function shareArchive(entry, btn) {
   } catch (e) {
     if (e && (e.name === "AbortError" || /aborted|cancel/i.test(e.message || ""))) return;
     logActivity("desks", "error", "Sharing a desk archive failed", { file: entry.file, error: String(e) });
-    window.alert(`Couldn't share that archive:\n${e?.message || e}`);
+    void showNotice("Couldn't share that archive", errorText(e));
   }
 }
 
 function deleteArchive(state, entry) {
   showDeleteConfirmModal(
-    `Delete "${entry.name}" archive`,
-    `Permanently delete the archive of "${entry.name}"?\n\nThis is the only copy inside Ennous. It cannot be undone.`,
+    `Delete “${entry.name}” archive`,
+    `Permanently delete the archive of “${entry.name}”?\n\nThis is the only copy inside Ennous. It cannot be undone.`,
     async () => {
       try {
         await invoke("desk_archive_delete", { file: entry.file });
         await paintList(state);
       } catch (e) {
-        window.alert(`Couldn't delete that archive:\n${e?.message || e}`);
+        void showNotice("Couldn't delete that archive", errorText(e));
       }
     },
   );

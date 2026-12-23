@@ -29,6 +29,7 @@ import { logActivity } from "../activity-log.js";
 import {
   pickFolder, folderName, refreshDeskRoots, setIosFolderWatch,
 } from "./desk-roots.js";
+import { errorText, showNotice } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -95,7 +96,7 @@ export async function moveLocalDeskFolder(state, deskId) {
   if (!IS_TAURI) return null;
   const oldPath = state.deskRoots?.[deskId];
   if (!oldPath) {
-    window.alert("This desk doesn't live in a folder on disk, so there's nothing to move.");
+    void showNotice("Nothing to move", "This desk doesn't live in a folder on disk.");
     return null;
   }
   const picked = await pickFolder("Choose an empty folder to move this desk into");
@@ -114,7 +115,7 @@ export async function moveLocalDeskFolder(state, deskId) {
     await setIosFolderWatch(oldPath, true);
     logActivity("desks", "error", "Moving a local desk folder failed",
       { deskId, from: oldPath, to: picked.path, error: String(e) });
-    window.alert(`Couldn't move the desk's folder:\n${e}\n\nThe desk is still in its old folder.`);
+    void showNotice("Couldn't move the desk's folder", `${errorText(e)}\n\nThe desk is still in its old folder.`);
     return null;
   }
   await refreshDeskRoots(state);

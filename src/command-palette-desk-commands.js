@@ -136,7 +136,7 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
       action: async (s) => {
         const desk = s.getActiveDesk?.();
         if (!desk) return;
-        const { showPromptModal } = await import("./sidebar/files-panel-shared.js");
+        const { showPromptModal, showNotice, errorText } = await import("./ui/dialog.js");
         showPromptModal({
           title: "Rename desk and its folder",
           note: "This desk lives in a folder on disk; the folder is renamed to match.",
@@ -145,7 +145,7 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
           confirmLabel: "Rename",
           onConfirm: async (name) => {
             try { await s.renameDesk(desk.id, name); }
-            catch (e) { window.alert(String(e?.message || e)); }
+            catch (e) { void showNotice("Couldn't rename the desk", errorText(e)); }
           },
         });
       } },

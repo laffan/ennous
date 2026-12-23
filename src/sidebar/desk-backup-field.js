@@ -2,7 +2,7 @@
  * The "Use Backups" field, and the small prompt built around it.
  *
  * The field sits under the desk name in the New desk prompt
- * (new-desk-flow.js): a checkbox, on by default, that reveals the backup
+ * (new-desk-flow.js): a switch, on by default, that reveals the backup
  * folder and a Browse button. The folder starts as the last one chosen,
  * else Documents/Ennous Backups (desk_backup.rs#default_backup_folder).
  *
@@ -12,37 +12,29 @@
  * Backup Desk Now / Recover Desk Version on a desk that has none yet.
  */
 
-import { escHtml } from "./files-panel-shared.js";
+import { button, row, switchBox } from "../ui/controls.js";
+import { errorText, openDialog, showNotice } from "../ui/dialog.js";
 import {
   backupsAvailable, chooseBackupFolder, defaultBackupFolder, getBackupTarget, setDeskBackupTarget,
 } from "../sync/desk-backups.js";
 
-/** Build the field. `value()` is `{ path, bookmark|null }` when checked
- *  with a folder, else null. Returns null outside the app (no folders
- *  to write to). */
+/** Build the field. `value()` is `{ path, bookmark|null }` when on with a
+ *  folder, else null. Returns null outside the app (no folders to write
+ *  to). */
 export function createBackupField({ checked = true, target = null } = {}) {
   if (!backupsAvailable()) return null;
   const el = document.createElement("div");
   el.className = "backup-field";
-  el.innerHTML = `
-    <label class="backup-field-toggle">
-      <input type="checkbox" class="backup-field-check" ${checked ? "checked" : ""} />
-      <span>Use Backups</span>
-    </label>
-    <div class="backup-field-folder">
-      <span class="backup-field-path"></span>
-      <button type="button" class="backup-field-browse">Browse…</button>
-    </div>
-    <div class="backup-field-note">Hourly zips of the whole desk, PDFs left out.</div>`;
-  const check = el.querySelector(".backup-field-check");
-  const folderRow = el.querySelector(".backup-field-folder");
+  el.innerHTML = row({ label: "Backups", for: "backup-on", control: switchBox("backup-on", checked), help: "Hourly zips of the whole desk, PDFs left out." })
+    + row({ label: "Folder", className: "is-form is-sub", control: `<span class="backup-field-path"></span>${button("Browse…")}` });
+  const check = el.querySelector("#backup-on");
+  const folderRow = el.querySelector(".is-sub");
   const pathEl = el.querySelector(".backup-field-path");
   let chosen = target ? { path: target.path, bookmark: target.bookmark || null } : null;
 
   const paint = () => {
     folderRow.hidden = !check.checked;
-    el.querySelector(".backup-field-note").hidden = !check.checked;
-    pathEl.textContent = chosen?.path ? shortPath(chosen.path) : "Choose a folder…";
+    pathEl.textContent = chosen?.path ? shortPath(chosen.path) : "None chosen";
     pathEl.title = chosen?.path || "";
   };
   if (!chosen) {
@@ -51,12 +43,12 @@ export function createBackupField({ checked = true, target = null } = {}) {
     });
   }
   check.addEventListener("change", paint);
-  el.querySelector(".backup-field-browse").addEventListener("click", async () => {
+  folderRow.querySelector("button").addEventListener("click", async () => {
     try {
       const picked = await chooseBackupFolder();
       if (picked) { chosen = picked; paint(); }
     } catch (e) {
-      window.alert(`Couldn't open the folder picker:\n${e?.message || e}`);
+      void showNotice("Couldn't open the folder picker", errorText(e));
     }
   });
   paint();
@@ -87,46 +79,24 @@ export async function openDeskBackupPrompt(deskId, {
   const current = await getBackupTarget(deskId);
   const field = createBackupField({ checked: checked ?? true, target: current });
   return new Promise((resolve) => {
-    document.querySelectorAll(".tree-delete-modal-backdrop").forEach((el) => el.remove());
-    const backdrop = document.createElement("div");
-    backdrop.className = "tree-delete-modal-backdrop";
-    const modal = document.createElement("div");
-    modal.className = "tree-delete-modal desk-backup-prompt";
-    modal.innerHTML = `
-      <div class="tree-delete-modal-title">${escHtml(title)}</div>
-      ${message ? `<p class="desk-backup-prompt-message">${escHtml(message)}</p>` : ""}
-      <div class="desk-backup-prompt-field"></div>
-      <div class="tree-delete-modal-btns">
-        <button class="tree-delete-cancel">${escHtml(cancelLabel)}</button>
-        <button class="tree-delete-confirm tree-prompt-modal-confirm">${escHtml(confirmLabel)}</button>
-      </div>`;
-    modal.querySelector(".desk-backup-prompt-field").appendChild(field.el);
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
-
-    const close = (result) => {
-      backdrop.remove();
-      document.removeEventListener("keydown", onKey, true);
-      resolve(result);
-    };
-    function onKey(e) {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      close(undefined);
-    }
-    modal.querySelector(".tree-delete-cancel").addEventListener("click", () => close(undefined));
-    modal.querySelector(".tree-delete-confirm").addEventListener("click", async () => {
-      const target = field.value();
-      try {
-        await setDeskBackupTarget(deskId, target);
-        close(target);
-      } catch (e) {
-        window.alert(`Couldn't use that folder for backups:\n${e?.message || e}`);
-      }
+    const body = document.createDocumentFragment();
+    if (message) body.append(Object.assign(document.createElement("p"), { className: "ui-dialog-text", textContent: message }));
+    body.append(field.el);
+    openDialog({
+      title, body, cancelLabel, width: 440,
+      onCancel: () => resolve(undefined),
+      buttons: [{ id: "ok", label: confirmLabel, kind: "primary", run: async () => {
+        const target = field.value();
+        try {
+          await setDeskBackupTarget(deskId, target);
+          resolve(target);
+          return true;
+        } catch (e) {
+          void showNotice("Couldn't use that folder for backups", errorText(e));
+          return false;
+        }
+      } }],
     });
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(undefined); });
-    document.addEventListener("keydown", onKey, true);
     field.focusCheck();
   });
 }

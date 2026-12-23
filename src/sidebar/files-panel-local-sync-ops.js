@@ -8,7 +8,7 @@
  * Split out of files-panel-local-sync.js to keep that file (subtree
  * rendering) under the 700-line cap.
  */
-import { showPromptModal, showDeleteConfirmModal } from "./files-panel-shared.js";
+import { showPromptModal, showDeleteConfirmModal } from "../ui/dialog.js";
 import {
   createLocalFile, createLocalDir, renameLocalEntry, deleteLocalEntry,
   copyLocalEntry, writeFileBytes, localKindForName, openLocalEntry,
@@ -251,7 +251,7 @@ async function duplicateEntry(folder, relPath, ctx) {
 function deleteEntry(folder, relPath, name, isDir, ctx) {
   showDeleteConfirmModal(
     `Delete ${isDir ? "folder" : "file"}`,
-    `Permanently delete "${name}" from disk? This can't be undone.`,
+    `Permanently delete “${name}” from disk? This can't be undone.`,
     async () => {
       await deleteLocalEntry(folder.id, relPath);
       // If the deleted file (or a file under the deleted folder) is open,

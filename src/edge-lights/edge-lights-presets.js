@@ -4,14 +4,10 @@
  * lights behind it); the row whose settings are the ones on screen is
  * marked, and a sun or a moon says whether the page was light or dark
  * when it was saved. Double-click a name to rename it; × deletes, after a second
- * press on the same ×. The + at the foot names the current settings.
- *
- * Naming, renaming and confirming all happen in the rail itself rather
- * than in the app's prompt and confirm modals: those clear every modal of
- * this kind (`.tree-delete-modal-backdrop`) when they open, this one
- * included.
+ * press on the same ×. Save preset names the current settings. All of
+ * it happens in the rail itself, with the lights still in view.
  */
-import { escHtml, escAttrValue } from "../sidebar/files-panel-shared.js";
+import { button, escAttr } from "../ui/controls.js";
 import { readPresets, savePresets, sameOptions, describeOptions, paletteColors } from "./edge-lights-store.js";
 
 // The page's appearance when a preset was saved.
@@ -42,16 +38,16 @@ function chipStyle(options) {
  *  the modal to call whenever its settings change. */
 export function mountPresetRail(rail, state, { getDraft, onPick }) {
   rail.innerHTML = `
-    <div class="el-rail-title">Presets</div>
+    <h3 class="ui-label">Presets</h3>
     <div class="el-rail-list" role="listbox" aria-label="Presets"></div>
     <div class="el-rail-naming" hidden>
-      <input type="text" class="el-rail-name" placeholder="Preset name" aria-label="Preset name" />
+      <input type="text" class="ui-field el-rail-name" data-own-keys="Enter Escape" placeholder="Preset name" aria-label="Preset name" />
     </div>
-    <button type="button" class="el-rail-add" title="Save the current settings as a preset">+</button>`;
+    ${button("Save preset", { attrs: { "data-add": true } })}`;
   const list = rail.querySelector(".el-rail-list");
   const naming = rail.querySelector(".el-rail-naming");
   const nameInput = rail.querySelector(".el-rail-name");
-  const addBtn = rail.querySelector(".el-rail-add");
+  const addBtn = rail.querySelector("[data-add]");
   let armedDelete = null;
   let renaming = null;
 
@@ -73,17 +69,17 @@ export function mountPresetRail(rail, state, { getDraft, onPick }) {
       list.innerHTML = items.length
         ? items.map((p) => {
           const name = renaming === p.id
-            ? `<input type="text" class="el-rail-rename" value="${escAttrValue(p.name)}" aria-label="Preset name" />`
-            : `<span class="el-rail-row-name">${escHtml(p.name)}</span>`;
-          return `<div class="el-rail-row" role="option" data-id="${escAttrValue(p.id)}" title="${escAttrValue(describeOptions(p.options))}">
+            ? `<input type="text" class="ui-field el-rail-rename" data-own-keys="Enter Escape" value="${escAttr(p.name)}" aria-label="Preset name" />`
+            : `<span class="el-rail-row-name">${escAttr(p.name)}</span>`;
+          return `<div class="el-rail-row" role="option" data-id="${escAttr(p.id)}" title="${escAttr(describeOptions(p.options))}">
             <span class="el-rail-chip" style="${chipStyle(p.options)}"></span>
             ${name}
             ${appearanceMark(p.appearance)}
-            <button type="button" class="el-rail-delete${armedDelete === p.id ? " armed" : ""}" data-id="${escAttrValue(p.id)}"
+            <button type="button" class="el-rail-delete${armedDelete === p.id ? " armed" : ""}" data-id="${escAttr(p.id)}"
               title="${armedDelete === p.id ? "Press again to delete" : "Delete preset"}">${armedDelete === p.id ? "Delete" : "×"}</button>
           </div>`;
         }).join("")
-        : `<div class="el-rail-empty">Save the settings you like with +.</div>`;
+        : `<p class="ui-help">Settings you save are kept here.</p>`;
       const field = list.querySelector(".el-rail-rename");
       if (field) { field.focus(); field.select(); }
     }

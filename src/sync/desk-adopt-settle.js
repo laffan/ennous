@@ -38,7 +38,7 @@ export function collapseAdoptedFolders(state, deskId) {
 export async function offerArchiveTidy(state, deskId) {
   const archive = (deskNode(state, deskId)?.children || []).find((c) => c.id === `__archive__:${deskId}`);
   if (!archive?.children?.length) return;
-  const { showConfirmModal } = await import("../sidebar/files-panel-shared.js");
+  const { showConfirmModal } = await import("../ui/dialog.js");
   const organize = await new Promise((resolve) => showConfirmModal({
     title: "Organize the Archive?",
     message: "This folder already has an Archive. Ennous can sort what's in it into folders by month"

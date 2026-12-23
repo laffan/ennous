@@ -34,7 +34,7 @@ export const KINDS = [
  *  The menu calls `kind` the Shape. (A Distortion fill offered Liquid
  *  glass and RGB shift beside Blur; options saved with it read as Blur.) */
 export const FILLS = [
-  { id: "colors", name: "Colors" },
+  { id: "colors", name: "Colours" },
   { id: "blur", name: "Blur" },
   { id: "animation", name: "Animation" },
 ];

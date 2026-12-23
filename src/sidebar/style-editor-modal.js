@@ -15,6 +15,7 @@ import appearanceAutoRaw from "./sidebar_icons/appearance-auto.svg?raw";
 import { isMidnightActive } from "../midnight/midnight-mode.js";
 import { setMidnightMode, chooseAppearance, currentAppearanceChoice } from "../midnight/midnight-controller.js";
 import { MIDNIGHT_ICON } from "../midnight/midnight-icon.js";
+import { showNotice } from "../ui/dialog.js";
 
 const APPEARANCES = [["light", appearanceLightRaw, "Light"], ["dark", appearanceDarkRaw, "Dark"], ["auto", appearanceAutoRaw, "System"], ["midnight", MIDNIGHT_ICON, "Midnight"]];
 
@@ -195,14 +196,14 @@ export function openStyleEditorModal(state) {
 
   function importStylesFromText(text) {
     let data;
-    try { data = JSON.parse(text); } catch { window.alert("Import failed: not valid JSON."); return; }
+    try { data = JSON.parse(text); } catch { void showNotice("Couldn't import styles", "That isn't valid JSON."); return; }
     let incoming = [];
     if (Array.isArray(data)) incoming = data;
     else if (data && Array.isArray(data.styles)) incoming = data.styles;
     else if (data && data.style && typeof data.style === "object") incoming = [data.style];
     else if (data && typeof data === "object") incoming = [data];
     incoming = incoming.filter((s) => s && typeof s === "object");
-    if (!incoming.length) { window.alert("Import failed: no styles found in file."); return; }
+    if (!incoming.length) { void showNotice("Couldn't import styles", "There are no styles in that file."); return; }
 
     const existing = state.settings.styles || [];
     const names = new Set(existing.map((s) => s.name));

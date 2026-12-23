@@ -16,6 +16,7 @@
  */
 
 import { logActivity } from "../activity-log.js";
+import { errorText, showNotice } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
@@ -29,7 +30,7 @@ export async function convertLocalDeskToInternal(state, deskId) {
   if (!IS_TAURI || !state.deskRoots?.[deskId]) return;
   const desk = (state.fileTree || []).find((n) => n.type === "desk" && n.id === deskId);
   const name = desk?.name || "this desk";
-  const { showChoiceModal } = await import("../sidebar/files-panel-shared.js");
+  const { showChoiceModal } = await import("../ui/dialog.js");
   showChoiceModal({
     title: `Make “${name}” internal`,
     message: "An internal desk lives inside Ennous rather than in a folder on disk.",
@@ -72,7 +73,7 @@ async function copyIntoEnnous(state, deskId, name) {
   try {
     newId = await invoke("desk_copy_internal", { deskId, newName: name });
   } catch (e) {
-    window.alert(`Couldn't copy the desk into Ennous:\n${e?.message || e}`);
+    void showNotice("Couldn't copy the desk into Ennous", errorText(e));
     return;
   }
   // The copy is on disk; bring it into this window's tree and registry,

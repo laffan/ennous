@@ -100,20 +100,6 @@
   box-shadow: 0 0 0 30px rgba(90, 138, 216, 0.3);
 }
 
-/* Typing-fade — slow opacity ramp on writing surfaces. The grip stays
-   visible so the user can still reach the toggle while typing. */
-.tree-create-btns {
-  transition-property: opacity, color, background-color;
-  transition-duration: 1s, 0.15s, 0.15s;
-  transition-timing-function: ease;
-  will-change: opacity;
-}
-
-body.typing-fade .tree-create-btns {
-  opacity: 0;
-  pointer-events: none;
-}
-
 /* ===== Panel (LEFT side) — now the sidebar itself ===== */
 #panel-overlay {
   position: fixed;

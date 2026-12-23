@@ -59,17 +59,17 @@ async function acrossDesk() {
   // It asks, and Cancel — or Return, by accident — changes nothing.
   const before = await text(page);
   await page.click('.find-panel-replace-all-btn');
-  await page.waitForSelector('.tree-delete-modal');
-  assert.match(await page.textContent('.tree-delete-modal'), /Replace \d+ matches in 2 documents\?.*Only the open document can be undone/s);
+  await page.waitForSelector('.ui-modal');
+  assert.match(await page.textContent('.ui-modal'), /Replace \d+ matches in 2 documents\?.*Only the open document can be undone/s);
   await page.keyboard.press('Enter');
-  await page.click('.tree-delete-cancel');
+  await page.click('.ui-modal [data-cancel]');
   assert.equal(await text(page), before);
   assert.equal(await page.evaluate(() => window.__calls.filter(([c]) => c === 'save_file').length), 0);
 
   // Another file that changed since the search keeps the change.
   await page.evaluate(() => { window.__bodies.letters += '\n\nWritten since, by the gate.'; });
   await page.click('.find-panel-replace-all-btn');
-  await page.click('.tree-delete-confirm');
+  await page.click('.ui-modal .primary');
   await page.waitForFunction(() => window.__calls.some(([c, a]) => c === 'save_file' && a.id === 'letters'));
   const saved = await page.evaluate(() => window.__calls.find(([c, a]) => c === 'save_file' && a.id === 'letters')[1].content);
   assert.match(saved, /THE garden is finished\.[^]*Written since, by THE gate\./);

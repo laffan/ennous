@@ -28,6 +28,7 @@ import { isDocked, applyDockGeometry, reflowAllDockedPanes } from "./pane-dock.j
 import { toggleStretchPaneHeight } from "./pane-layout.js";
 import { schedulePersist } from "./pane-persistence.js";
 import { savePaneContent } from "./pane-content.js";
+import { askConfirm } from "../ui/dialog.js";
 
 // ── SVG icons ─────────────────────────────────────────────────────────
 const ICON_CLOSE = `<svg viewBox="0 0 10 10"><line x1="2" y1="2" x2="8" y2="8"/><line x1="8" y1="2" x2="2" y2="8"/></svg>`;
@@ -294,7 +295,7 @@ async function toggleAttach(pane) {
     stopActivePaneAsGutter();
   }
   if (pane.pinned) {
-    if (!confirm("This pane is pinned globally. Attaching will remove the pin. Continue?")) return;
+    if (!(await askConfirm({ title: "Attach this pane?", message: "It is pinned everywhere. Attaching it takes the pin away.", confirmLabel: "Attach" }))) return;
     setPinned(pane, false);
   }
 
@@ -362,7 +363,7 @@ async function togglePinned(pane, onContextChange) {
     stopActivePaneAsGutter();
   }
   if (pane.attached) {
-    if (!confirm("This pane is attached. Pinning will remove the attachment. Continue?")) return;
+    if (!(await askConfirm({ title: "Pin this pane?", message: "It is attached to this file. Pinning it lets go of the file.", confirmLabel: "Pin" }))) return;
     pane.attached = false;
     stopAttachSync(pane);
     const aBtn = pane.el.querySelector(".fp-btn-attach");

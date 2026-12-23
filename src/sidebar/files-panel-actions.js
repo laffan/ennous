@@ -11,7 +11,7 @@
  * create a circular dependency).
  */
 import { findNode, isCardsHome } from "../state/tree-helpers.js";
-import { showChoiceModal, showConfirmModal, showDeleteConfirmModal, showPromptModal } from "./files-panel-shared.js";
+import { errorText, showChoiceModal, showConfirmModal, showDeleteConfirmModal, showNotice, showPromptModal } from "../ui/dialog.js";
 
 /** Desk row-menu actions (all-desks view): set-active / rename / delete.
  *  Kept here so files-panel.js stays under the line cap. */
@@ -32,7 +32,7 @@ export function handleDeskAction(action, deskId, state) {
       confirmLabel: "Rename",
       onConfirm: async (name) => {
         try { await state.renameDesk(deskId, name); }
-        catch (e) { window.alert(String(e?.message || e)); }
+        catch (e) { void showNotice("Couldn't rename the desk", errorText(e)); }
       },
     });
   } else if (action === "archive-desk") {
@@ -84,7 +84,7 @@ export function handleRename(nodeId, triggerEl, state, refreshAfter) {
       // therefore fail in ways the user has to hear about — a name
       // already taken, a folder the provider hasn't delivered.
       state.renameTreeNode(nodeId, newName)
-        .catch((e) => { window.alert(String(e?.message || e)); })
+        .catch((e) => { void showNotice("Couldn't rename that", errorText(e)); })
         .then(() => refreshAfter());
     } else {
       nameEl.textContent = currentName;
@@ -122,7 +122,7 @@ export function handleConvertContainer(nodeId, targetType, state, refreshAfter) 
   const doConvert = () => state.convertContainerType(nodeId, targetType).then(() => refreshAfter());
   if (node.type === "project" && targetType === "folder") {
     showConfirmModal({
-      title: `Convert "${node.name}" to a folder?`,
+      title: `Convert “${node.name}” to a folder?`,
       message:
         "Switching from a project to a folder will lose project-only functionality: " +
         "the joined preview view that reads all child docs as one buffer, the custom " +
@@ -140,7 +140,7 @@ export function handleConvertProjectToDoc(nodeId, state, refreshAfter) {
   const node = findNode(state.fileTree, nodeId);
   if (!node) return;
   showConfirmModal({
-    title: `Convert "${node.name}" to a document?`,
+    title: `Convert “${node.name}” to a document?`,
     message: "Each document in the project will become a tab in the new document. Non-document files will be moved to a separate folder.",
     confirmLabel: "Convert",
     onConfirm: () => state.convertProjectToDoc(nodeId).then(() => refreshAfter()),
@@ -164,7 +164,7 @@ export function handleConvertProject(nodeId, targets, state, onPick) {
   const options = (targets || []).filter((t) => PROJECT_CONVERSIONS[t])
     .map((t) => ({ id: t, ...PROJECT_CONVERSIONS[t] }));
   if (!options.length) return;
-  showChoiceModal({ title: "Convert Project", message: `Turn "${node.name}" into:`, options, onPick });
+  showChoiceModal({ title: "Convert Project", message: `Turn “${node.name}” into:`, options, onPick });
 }
 
 export function handleDuplicate(nodeId, state, refreshAfter) {
@@ -172,8 +172,8 @@ export function handleDuplicate(nodeId, state, refreshAfter) {
   if (!node) return;
   const typeName = node.type === "notebook" ? "notebook" : "document";
   showConfirmModal({
-    title: `Duplicate ${typeName} "${node.name}"?`,
-    message: `A copy named "${node.name}-Copy" will be created next to the original.`,
+    title: `Duplicate ${typeName} “${node.name}”?`,
+    message: `A copy named “${node.name}-Copy” will be created next to the original.`,
     confirmLabel: "Duplicate",
     onConfirm: () => state.duplicateTreeNode(nodeId).then(() => refreshAfter()),
   });
@@ -191,8 +191,8 @@ export function handleDelete(nodeId, state, refreshAfter) {
       : "  (empty)";
     const typeName = node.type === "folder" ? "folder" : node.type === "project" ? "project" : node.type === "notebook" ? "notebook" : "document";
     const title = inTrash
-      ? `Permanently delete "${node.name}"?`
-      : `Delete ${typeName} "${node.name}"?`;
+      ? `Permanently delete “${node.name}”?`
+      : `Delete ${typeName} “${node.name}”?`;
     const message = inTrash
       ? `This will permanently delete this item and cannot be undone.${items.length > 0 ? `\n\nContents:\n${itemList}` : ""}`
       : `This will move the ${typeName} to Trash.\n\nContents:\n${itemList}`;
@@ -338,7 +338,7 @@ export async function handlePermanentDelete(nodeId, state, refreshAfter) {
   const node = findNode(state.fileTree, nodeId);
   if (!node) return;
   showDeleteConfirmModal(
-    `Permanently delete "${node.name || "Untitled"}"?`,
+    `Permanently delete “${node.name || "Untitled"}”?`,
     "This cannot be undone.",
     async () => {
       const { permanentDelete } = await import("../state/state-tree.js");
