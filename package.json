@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "npm run build:info && vite",
-    "build": "npm run check:line-limits && npm run build:info && vite build",
+    "build": "npm run check:line-limits && npm run check:ui && npm run build:info && vite build",
     "build:info": "node scripts/gen-build-info.mjs",
     "credits": "node scripts/gen-credits.mjs",
     "check:line-limits": "bash scripts/check-line-limits.sh",
+    "check:ui": "node scripts/check-ui.mjs",
     "tauri": "tauri",
     "build:macos": "tauri build",
     "build:windows": "tauri build --target x86_64-pc-windows-msvc",
