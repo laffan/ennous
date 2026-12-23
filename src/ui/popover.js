@@ -13,6 +13,21 @@ const GAP = 6;
 const EDGE = 8;
 let current = null;
 
+/** Beside `panel`, level with the anchor's top, on whichever side of it
+ *  has more room; null when neither has enough. For options about what the
+ *  panel shows, which would otherwise be behind them. */
+export function besideSpot(anchor, panel, size, view) {
+  const before = panel.left - GAP - EDGE;
+  const after = view.width - panel.right - GAP - EDGE;
+  if (Math.max(before, after) < size.width) return null;
+  const height = Math.min(size.height, view.height - 2 * EDGE);
+  return {
+    left: Math.round(before >= after ? panel.left - GAP - size.width : panel.right + GAP),
+    top: Math.round(Math.max(EDGE, Math.min(anchor.top, view.height - EDGE - height))),
+    maxHeight: Math.round(view.height - 2 * EDGE),
+  };
+}
+
 /** The popover's place: under `anchor` when there is room, else above,
  *  lined up with its `align` edge and kept inside the window. */
 export function popoverSpot(anchor, size, view, align = "end") {
@@ -33,7 +48,7 @@ export function closePopover() {
   current?.close();
 }
 
-export function openPopover(anchor, content, { align = "end", label, className = "", onClose, within } = {}) {
+export function openPopover(anchor, content, { align = "end", label, className = "", onClose, within, beside } = {}) {
   const again = current?.anchor === anchor;
   current?.close();
   if (again) return null;
@@ -49,8 +64,10 @@ export function openPopover(anchor, content, { align = "end", label, className =
   const place = () => {
     if (!anchor.isConnected) { close(); return; }
     el.style.maxHeight = "";
-    const spot = popoverSpot(anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.scrollHeight },
-      { width: window.innerWidth, height: window.innerHeight }, align);
+    const from = anchor.getBoundingClientRect();
+    const size = { width: el.offsetWidth, height: el.scrollHeight };
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    const spot = (beside && besideSpot(from, beside.getBoundingClientRect(), size, view)) || popoverSpot(from, size, view, align);
     el.style.left = `${spot.left}px`;
     el.style.top = `${spot.top}px`;
     el.style.maxHeight = `${spot.maxHeight}px`;

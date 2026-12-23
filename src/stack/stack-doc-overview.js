@@ -5,29 +5,20 @@
  * via Cmd+Shift+\.
  */
 import { EditorView } from "@codemirror/view";
+import { ICON_CLOSE, iconButton } from "../ui/icons.js";
 
 const HEADING_RE = /^(#{1,6})\s+(.+)$/;
 
 function createStackDocOverview(contentEl, editorView) {
   const panel = document.createElement("div");
-  panel.className = "stack-doc-overview overview";
-
-  const header = document.createElement("div");
-  header.className = "stack-doc-overview-header";
-  header.textContent = "Overview";
-  const closeBtn = document.createElement("button");
-  closeBtn.className = "stack-doc-overview-close";
-  closeBtn.textContent = "×";
-  closeBtn.addEventListener("click", () => {
-    if (panel._cleanup) panel._cleanup();
+  panel.className = "stack-doc-overview overview-container ui";
+  panel.innerHTML = `<div class="overview-head"><h2 class="ui-label">Overview</h2>${iconButton(ICON_CLOSE, "Close Overview")}</div>
+    <div class="overview-content"></div>`;
+  panel.querySelector("button").addEventListener("click", () => {
+    panel._cleanup?.();
     panel.remove();
   });
-  header.appendChild(closeBtn);
-  panel.appendChild(header);
-
-  const list = document.createElement("div");
-  list.className = "stack-doc-overview-list";
-  panel.appendChild(list);
+  const list = panel.querySelector(".overview-content");
 
   let lastSig = null;
   function render() {
@@ -50,9 +41,11 @@ function createStackDocOverview(contentEl, editorView) {
 
     list.innerHTML = "";
     for (const h of headings) {
-      const row = document.createElement("div");
-      row.className = "stack-doc-overview-row";
-      row.style.paddingLeft = (8 + (h.level - 1) * 14) + "px";
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "overview-row overview-heading";
+      row.dataset.level = String(h.level);
+      row.style.paddingLeft = `${8 + (h.level - 1) * 12}px`;
       row.textContent = h.text;
       const offset = h.offset;
       row.addEventListener("click", () => {
@@ -65,12 +58,7 @@ function createStackDocOverview(contentEl, editorView) {
       });
       list.appendChild(row);
     }
-    if (list.children.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "stack-doc-overview-empty";
-      empty.textContent = "No headings";
-      list.appendChild(empty);
-    }
+    if (!headings.length) list.innerHTML = `<p class="ui-help stack-doc-overview-empty">No headings</p>`;
   }
 
   render();

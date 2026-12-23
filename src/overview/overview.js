@@ -14,21 +14,17 @@ import {
   parseDocument,
   computeHeadingCalloutStacks,
   getFirstWords,
+  asWord,
+  DEFAULT_FLAG_COLORS,
 } from "./overview-parser.js";
+import { openOverviewView } from "./overview-view.js";
+import { ICON_SLIDERS, iconButton } from "../ui/icons.js";
+import { programmaticChange } from "../editor/base-extensions.js";
 import { tokenizeLinesWithOffsets, renderLineWithCommentHighlights } from "./overview-lines.js";
 import { CALLOUT_COLORS, getCalloutColor } from "../editor/plugins/callouts.js";
 import { getActiveTheme } from "../themes/index.js";
 import { buildTabContainers } from "./overview-tabs.js";
 import { EditorView } from "@codemirror/view";
-
-/** Default flag colors */
-const DEFAULT_FLAG_COLORS = {
-  TODO: "#ffd700",
-  MISSING: "#ff4444",
-  COMMENT: "#888888",
-  REWRITE: "#ff66aa",
-  RESEARCH: "#66aaff",
-};
 
 /** Default Overview settings */
 export const OVERVIEW_DEFAULTS = {
@@ -42,7 +38,6 @@ export const OVERVIEW_DEFAULTS = {
   overviewHeadingFontSize: 12,
   overviewFlagFontSize: 12,
   overviewLineGap: 2,
-  overviewCurrentPositionColor: "#ff0000",
 };
 
 /**
@@ -70,60 +65,21 @@ export function createOverview(container, state, opts = {}) {
     return { ...OVERVIEW_DEFAULTS, ...state.settings };
   }
 
+  /** The header stays put: only the outline under it is redrawn, so an
+   *  open View popover keeps the button it hangs from. */
   function render() {
-    const s = getSettings();
-    container.innerHTML = "";
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "overview-container";
-
-    // Options toggle button (collapsible)
-    const optionsToggle = document.createElement("button");
-    optionsToggle.className = "overview-options-toggle";
-    optionsToggle.textContent = "Options ▾";
-    optionsToggle.addEventListener("click", () => {
-      const panel = wrapper.querySelector(".overview-options-panel");
-      const isOpen = !panel.classList.contains("collapsed");
-      panel.classList.toggle("collapsed", isOpen);
-      optionsToggle.textContent = isOpen ? "Options ▸" : "Options ▾";
-      optionsToggle.classList.toggle("is-open", !isOpen);
-    });
-    wrapper.appendChild(optionsToggle);
-
-    const optionsPanel = document.createElement("div");
-    optionsPanel.className = "overview-options-panel collapsed";
-    // Prevent interactions inside options from closing the panel
-    optionsPanel.addEventListener("mousedown", (e) => e.stopPropagation());
-
-    // Toggle buttons grid (squared off) — the "buttons" section
-    const filters = document.createElement("div");
-    filters.className = "overview-filters overview-options-group";
-    filters.appendChild(makeToggle("Text", s.overviewShowParagraphs, "overviewShowParagraphs"));
-    filters.appendChild(makeToggle("Numbers", s.overviewShowNumbers, "overviewShowNumbers"));
-    filters.appendChild(makeToggle("Comments", s.overviewShowComments, "overviewShowComments"));
-    filters.appendChild(makeToggle("Flags", s.overviewShowFlags, "overviewShowFlags"));
-    optionsPanel.appendChild(filters);
-
-    // Checkbox area — flag type label + wrap toggle
-    const checkboxes = document.createElement("div");
-    checkboxes.className = "overview-options-group";
-    checkboxes.appendChild(makeCheckboxRow("Show flag type labels", s.overviewShowFlagTypes, "overviewShowFlagTypes"));
-    checkboxes.appendChild(makeCheckboxRow("Wrap flag text", s.overviewWrapFlagText, "overviewWrapFlagText"));
-    optionsPanel.appendChild(checkboxes);
-
-    // Slider area — sizes + gap
-    const sliders = document.createElement("div");
-    sliders.className = "overview-options-group";
-    sliders.appendChild(makeSliderRow("Paragraph size", s.overviewBodyFontSize, 1, 12, 0.5, "overviewBodyFontSize", "px"));
-    sliders.appendChild(makeSliderRow("Heading size", s.overviewHeadingFontSize, 8, 20, 1, "overviewHeadingFontSize", "px"));
-    sliders.appendChild(makeSliderRow("Flag size", s.overviewFlagFontSize, 8, 18, 1, "overviewFlagFontSize", "px"));
-    sliders.appendChild(makeSliderRow("Line gap", s.overviewLineGap, 0, 8, 0.5, "overviewLineGap", "px"));
-    optionsPanel.appendChild(sliders);
-    wrapper.appendChild(optionsPanel);
-
-    wrapper.appendChild(buildContent(s));
-    container.appendChild(wrapper);
-    setupScrollTracking();
+    if (!container.querySelector(".overview-container")) {
+      container.innerHTML = `
+        <div class="overview-container ui">
+          <div class="overview-head"><h2 class="ui-label">Overview</h2>${iconButton(ICON_SLIDERS, "View options", { className: "overview-view-btn" })}</div>
+          <div class="overview-content"></div>
+        </div>`;
+      const viewBtn = container.querySelector(".overview-view-btn");
+      viewBtn.addEventListener("click", () => openOverviewView(viewBtn, container, state, {
+        settings: getSettings, onShown: renderContent, onSize: () => applySizes(container.querySelector(".overview-content")),
+      }));
+    }
+    renderContent();
   }
 
   /** Build (or rebuild) just the outline content area */
@@ -137,16 +93,7 @@ export function createOverview(container, state, opts = {}) {
 
     const content = document.createElement("div");
     content.className = "overview-content";
-    content.style.setProperty("--ov-body-font", s.overviewBodyFontSize + "px");
-    content.style.setProperty("--ov-heading-font", s.overviewHeadingFontSize + "px");
-    content.style.setProperty("--ov-flag-font", s.overviewFlagFontSize + "px");
-    content.style.setProperty("--ov-line-gap", s.overviewLineGap + "px");
-    content.style.setProperty("--ov-position-color", s.overviewCurrentPositionColor);
-    // Active theme's heading colour drives the current-paragraph wash.
-    const activeTheme = getActiveTheme(state.settings);
-    if (activeTheme && activeTheme.headingColor) {
-      content.style.setProperty("--ov-heading-color", activeTheme.headingColor);
-    }
+    applySizes(content);
 
     // Tabs: every marker in the source becomes a foldable container at
     // the outline root. The root (pre-marker) section gets a wrapper
@@ -190,11 +137,13 @@ export function createOverview(container, state, opts = {}) {
         currentLevel = h.level;
         flowEl = createSectionStructure(result.container, currentLevel);
         const numbering = s.overviewShowNumbers ? computeNumbering(headings, h) : "";
-        const headingEl = document.createElement("div");
-        headingEl.className = "overview-heading";
+        const headingEl = document.createElement("button");
+        headingEl.type = "button";
+        headingEl.className = "overview-row overview-heading";
         headingEl.dataset.offset = String(h.startOffset);
         headingEl.dataset.level = String(h.level);
-        headingEl.textContent = numbering ? `${numbering} ${h.text}` : h.text;
+        if (numbering) headingEl.append(span("overview-number", numbering));
+        headingEl.append(span("", h.text));
         headingEl.addEventListener("click", (e) => {
           e.stopPropagation();
           goTo(h.startOffset);
@@ -208,9 +157,9 @@ export function createOverview(container, state, opts = {}) {
           if (showType) {
             const typeSpan = document.createElement("span");
             typeSpan.className = "overview-flag-type";
-            typeSpan.textContent = h.callout.type;
+            typeSpan.textContent = asWord(h.callout.type);
             calloutTitle.appendChild(typeSpan);
-            if (h.callout.title) calloutTitle.appendChild(document.createTextNode(" — " + h.callout.title));
+            if (h.callout.title) calloutTitle.appendChild(document.createTextNode(` ${h.callout.title}`));
           } else {
             calloutTitle.textContent = h.callout.title || "";
           }
@@ -252,8 +201,7 @@ export function createOverview(container, state, opts = {}) {
           }
         }
       } else if (frag.type === "flag") {
-        if (!s.overviewShowFlags) continue;
-        if (!s.overviewShowComments && frag.flag.type === "COMMENT") continue;
+        if (!(frag.flag.type === "COMMENT" ? s.overviewShowComments : s.overviewShowFlags)) continue;
         if (!flowEl) {
           const result = updateCalloutWrappers(currentContainer, openCalloutWrappers, activeCalloutStack, activeCalloutStack, sectionColors);
           openCalloutWrappers = result.wrappers;
@@ -265,88 +213,22 @@ export function createOverview(container, state, opts = {}) {
     return content;
   }
 
-  /** Re-render only the content area (preserves options panel state) */
   function renderContent() {
-    const wrapper = container.querySelector(".overview-container");
-    if (!wrapper) return render();
-    const oldContent = wrapper.querySelector(".overview-content");
-    const newContent = buildContent(getSettings());
-    if (oldContent) wrapper.replaceChild(newContent, oldContent);
-    else wrapper.appendChild(newContent);
+    const old = container.querySelector(".overview-content");
+    if (!old) return render();
+    const { scrollTop } = old;
+    const content = buildContent(getSettings());
+    old.replaceWith(content);
+    content.scrollTop = scrollTop;
     setupScrollTracking();
   }
 
-  /** Apply CSS variable changes live without rebuilding DOM */
-  function applyLiveStyles() {
+  function applySizes(content) {
     const s = getSettings();
-    const content = container.querySelector(".overview-content");
-    if (!content) return;
-    content.style.setProperty("--ov-body-font", s.overviewBodyFontSize + "px");
-    content.style.setProperty("--ov-heading-font", s.overviewHeadingFontSize + "px");
-    content.style.setProperty("--ov-flag-font", s.overviewFlagFontSize + "px");
-    content.style.setProperty("--ov-line-gap", s.overviewLineGap + "px");
-    content.style.setProperty("--ov-position-color", s.overviewCurrentPositionColor);
-  }
-
-  function makeToggle(label, value, key) {
-    const btn = document.createElement("button");
-    btn.className = "overview-filter-btn" + (value ? " active" : "");
-    btn.textContent = label;
-    btn.addEventListener("click", () => {
-      state.settings[key] = !state.settings[key];
-      state.updateSettings({ [key]: state.settings[key] });
-      btn.classList.toggle("active", state.settings[key]);
-      renderContent();
-    });
-    return btn;
-  }
-
-  function makeCheckboxRow(label, value, key) {
-    const row = document.createElement("div");
-    row.className = "overview-option-row";
-    const lbl = document.createElement("label");
-    lbl.textContent = label;
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = !!value;
-    cb.addEventListener("change", () => {
-      state.settings[key] = cb.checked;
-      state.updateSettings({ [key]: cb.checked });
-      renderContent();
-    });
-    row.appendChild(lbl);
-    row.appendChild(cb);
-    return row;
-  }
-
-  function makeSliderRow(label, value, min, max, step, key, unit) {
-    const row = document.createElement("div");
-    row.className = "overview-option-row overview-option-stacked";
-    const top = document.createElement("div");
-    top.className = "overview-option-row-top";
-    const lbl = document.createElement("label");
-    lbl.textContent = label;
-    const val = document.createElement("span");
-    val.className = "overview-option-value";
-    val.textContent = value + unit;
-    top.appendChild(lbl);
-    top.appendChild(val);
-    row.appendChild(top);
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.min = min;
-    slider.max = max;
-    slider.step = step;
-    slider.value = value;
-    slider.addEventListener("input", () => {
-      const v = parseFloat(slider.value);
-      val.textContent = v + unit;
-      state.settings[key] = v;
-      state.updateSettings({ [key]: v });
-      applyLiveStyles();
-    });
-    row.appendChild(slider);
-    return row;
+    content?.style.setProperty("--ov-body-font", `${s.overviewBodyFontSize}px`);
+    content?.style.setProperty("--ov-heading-font", `${s.overviewHeadingFontSize}px`);
+    content?.style.setProperty("--ov-flag-font", `${s.overviewFlagFontSize}px`);
+    content?.style.setProperty("--ov-line-gap", `${s.overviewLineGap}px`);
   }
 
   let trackedScroller = null;
@@ -439,9 +321,9 @@ export function createOverview(container, state, opts = {}) {
 
   function setActiveHeading(el) {
     if (activeHeadingEl === el) return;
-    if (activeHeadingEl) activeHeadingEl.classList.remove("is-active");
+    if (activeHeadingEl) activeHeadingEl.removeAttribute("aria-current");
     activeHeadingEl = el;
-    if (activeHeadingEl) activeHeadingEl.classList.add("is-active");
+    if (activeHeadingEl) activeHeadingEl.setAttribute("aria-current", "true");
   }
 
   function setActiveParagraph(el) {
@@ -454,7 +336,7 @@ export function createOverview(container, state, opts = {}) {
   /** Scroll the outline's content area so `el` sits roughly mid-viewport.
    *  Plain scrollIntoView would also nudge the *page* (the panel sits in
    *  a parent that scrolls) — instead we scroll just the overview-content
-   *  container, which keeps the options panel pinned at the top. */
+   *  container, which keeps the header pinned at the top. */
   function scrollIntoOverview(el) {
     const scroller = container.querySelector(".overview-content");
     if (!scroller || !scroller.contains(el)) return;
@@ -523,6 +405,9 @@ function scrollToOffset(view, offset) {
   view.dispatch({
     selection: { anchor: safe },
     effects: EditorView.scrollIntoView(safe, { y: "start", yMargin: 80 }),
+    // Or caret-follow.js takes it for a keyboard move when a key was
+    // pressed just before, and scrolls it back to the nearest edge.
+    annotations: programmaticChange.of(true),
   });
   view.focus();
 }
@@ -601,49 +486,40 @@ function updateCalloutWrappers(contentEl, wrappers, activeStack, newStack, secti
   return { wrappers, stack: filteredStack, container };
 }
 
+function span(className, text) {
+  const el = document.createElement("span");
+  if (className) el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+/** A flag: a dot in its colour, then what it says. MISSING is the one that
+ *  has to be found, so its words are tinted too. Comments have no colour
+ *  of their own to show: italic, and quiet. */
 function createFlagElement(flag, settings, goTo) {
-  const el = document.createElement("div");
-  el.className = "overview-flag";
-  if (settings.overviewWrapFlagText) el.classList.add("wrap-flag-text");
-
-  // Apply color from settings (flagColors map) or fall back to defaults
-  const flagColors = settings.flagColors || {};
-  const color = flagColors[flag.type] || DEFAULT_FLAG_COLORS[flag.type] || "#4488ff";
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "overview-row overview-flag";
+  el.classList.toggle("is-one-line", !settings.overviewWrapFlagText);
+  const isComment = flag.type === "COMMENT";
   const isMissing = flag.type === "MISSING";
-
-  if (isMissing) {
-    el.style.border = `1px dashed ${color}`;
-    el.style.color = color;
-    el.style.background = "transparent";
-  } else {
-    el.style.backgroundColor = color;
-    el.style.color = getFgForBg(color);
+  el.classList.toggle("is-comment", isComment);
+  el.classList.toggle("is-missing", isMissing);
+  if (!isComment) {
+    el.style.setProperty("--flag", settings.flagColors?.[flag.type] || DEFAULT_FLAG_COLORS[flag.type] || "#4488ff");
+    el.append(span("overview-dot", ""));
   }
 
-  const baseMessage = flag.message.split("|")[0]?.trim() ?? flag.message;
-  const messageText = isMissing
-    ? (baseMessage || "Missing")
-    : (baseMessage ? getFirstWords(baseMessage, 10) : flag.type);
-
-  if (settings.overviewShowFlagTypes && flag.type !== "COMMENT") {
-    const typeSpan = document.createElement("span");
-    typeSpan.className = "overview-flag-type";
-    typeSpan.textContent = flag.type;
-    el.appendChild(typeSpan);
-    el.appendChild(document.createTextNode(": "));
-  }
-
-  const msgSpan = document.createElement("span");
-  msgSpan.className = "overview-flag-message";
-  if (isMissing) msgSpan.style.color = color;
-  msgSpan.textContent = messageText;
-  el.appendChild(msgSpan);
+  const said = (flag.message.split("|")[0] ?? "").trim();
+  const text = span("overview-flag-text", "");
+  if (settings.overviewShowFlagTypes && !isComment && said) text.append(span("overview-flag-type", asWord(flag.type)), " ");
+  text.append(said ? (isMissing ? said : getFirstWords(said, 10)) : asWord(flag.type));
+  el.append(text);
 
   el.addEventListener("click", (e) => {
     e.stopPropagation();
     goTo(flag.startOffset);
   });
-
   return el;
 }
 
@@ -672,10 +548,4 @@ function hexToRgb(hex) {
     g: parseInt(hex.slice(2, 4), 16),
     b: parseInt(hex.slice(4, 6), 16),
   };
-}
-
-function getFgForBg(hex) {
-  const { r, g, b } = hexToRgb(hex);
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.5 ? "#1a1a1a" : "#f0f0f0";
 }

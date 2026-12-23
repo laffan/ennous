@@ -7,6 +7,7 @@
 import { escAttr as attr } from "../ui/controls.js";
 
 export { escAttr } from "../ui/controls.js";
+export { ICON_CLOSE } from "../ui/icons.js";
 
 export function escHtml(str) {
   const div = document.createElement("div");
@@ -26,5 +27,3 @@ export const note = (html) => `<p class="ui-help settings-note">${html}</p>`;
 
 /** Buttons that belong to a whole group, under its rows. */
 export const actions = (...buttons) => `<div class="settings-actions">${buttons.join("")}</div>`;
-
-export const ICON_CLOSE = `<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>`;

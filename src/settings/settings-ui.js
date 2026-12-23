@@ -3,7 +3,7 @@
  * or as a modal overlay (iOS/iPadOS).
  */
 import settingsCssUrl from "./settings-window.css?url";
-import { ICON_CLOSE } from "./settings-markup.js";
+import { ICON_CLOSE } from "../ui/icons.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 

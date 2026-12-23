@@ -4,7 +4,7 @@
  * Every tab marker (top-level or nested) renders as a flat container
  * at the outline root in source order. The header carries a Google
  * Docs glyph + the full path label (`Parent / Child`) above a
- * dashed top rule; there's no folding chrome and no pill background.
+ * top hairline; there's no folding chrome and no pill background.
  * The hierarchy is conveyed by the label itself rather than visual
  * indentation, so nested tabs read in-line with their siblings.
  *
@@ -36,8 +36,9 @@ export function buildTabContainers(content, tabs, onJumpTo) {
   for (const t of sorted) {
     const wrapper = document.createElement("div");
     wrapper.className = "overview-tab";
-    const header = document.createElement("div");
-    header.className = "overview-tab-header";
+    const header = document.createElement("button");
+    header.type = "button";
+    header.className = "overview-row overview-tab-header";
     header.dataset.offset = String(t.startOffset);
     const icon = document.createElement("span");
     icon.className = "overview-tab-icon";

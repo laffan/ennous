@@ -278,3 +278,16 @@ export function sanitizeLine(line, { keepComments = false } = {}) {
     .replace(/%%[^%]+%%/g, "")
     .trim();
 }
+
+/** Flag colours until Settings → Flags says otherwise. */
+export const DEFAULT_FLAG_COLORS = {
+  TODO: "#ffd700",
+  MISSING: "#ff4444",
+  COMMENT: "#888888",
+  REWRITE: "#ff66aa",
+  RESEARCH: "#66aaff",
+};
+
+/** Flags are matched whatever their case and kept in capitals; on screen
+ *  they read as words. */
+export const asWord = (name) => name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();

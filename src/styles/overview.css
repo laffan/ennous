@@ -153,379 +153,107 @@ body.typing-fade .right-panel-trigger {
   display: none;
 }
 
-/* ===== Overview Container ===== */
+/* ===== The panel: a pinned header over the outline ===== */
 .overview-container {
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
 }
-
-/* Top "Options ▾" button now sits flush at the top of the panel —
-   the old .overview-header / .overview-refresh-btn block is gone
-   since the outline auto-refreshes on every doc edit. */
-
-/* ===== Toggle Filters (grid inside options) =====
-   Also an .overview-options-group, whose column layout would win on order. */
-.overview-filters.overview-options-group {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-}
-
-/* Visual grouping inside the options panel — one of these wraps the
-   filter buttons, one wraps the checkboxes, one wraps the sliders.
-   The 10 px gap between groups is owned by `.overview-options-panel`
-   below. */
-.overview-options-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.overview-filter-btn {
-  background: none;
-  border: 1px solid var(--panel-border);
-  color: var(--sidebar-fg);
-  font-size: 12px;
-  padding: 4px 0;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: all 0.15s;
-  font-family: system-ui, sans-serif;
-  text-align: center;
-}
-.overview-filter-btn:hover {
-  color: var(--fg);
-  border-color: var(--fg);
-}
-.overview-filter-btn.active {
-  color: var(--fg);
-  border-color: var(--fg);
-  background: rgba(128, 128, 128, 0.15);
-}
-
-/* ===== Inline Options Panel ===== */
-.overview-options-toggle {
-  background: none;
-  border: none;
-  color: var(--sidebar-fg);
-  font-size: 13px;
-  padding: 10px 12px 6px;
-  cursor: pointer;
-  opacity: 0.5;
-  transition: opacity 0.15s;
-  font-family: system-ui, sans-serif;
-  text-align: left;
-  width: 100%;
-}
-.overview-options-toggle:hover { opacity: 0.8; }
-.overview-options-toggle.is-open {
-  opacity: 1;
-  text-decoration: underline;
-}
-
-.overview-options-panel {
-  padding: 12px 12px 16px;
-  display: flex;
-  flex-direction: column;
-  /* 10 px between groups (filter buttons / checkboxes / sliders) per design. */
-  gap: 10px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--panel-border);
-  margin-bottom: 4px;
-}
-.overview-options-panel.collapsed {
-  display: none;
-}
-
-.overview-option-row {
+.overview-head {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--sidebar-fg);
-  font-family: system-ui, sans-serif;
-}
-.overview-option-row label {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.overview-option-row input[type="checkbox"] {
-  flex-shrink: 0;
-}
-.overview-option-row input[type="color"] {
-  width: 24px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid var(--panel-border);
-  border-radius: 3px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-/* Stacked layout: label+value on top, slider full-width below */
-.overview-option-stacked {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-}
-.overview-option-row-top {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
+  padding: 8px 8px 4px 16px;
 }
-.overview-option-value {
-  font-size: 11px;
-  opacity: 0.6;
-}
+.overview-view .overview-view-sizes { margin-top: 12px; }
+.overview-view .ui-slider { width: 150px; }
 
-/* Custom slider: 3px track line */
-.overview-option-row input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  margin-top: 5px;
-  height: 3px;
-  background: var(--sidebar-fg);
-  opacity: 0.3;
-  border-radius: 2px;
-  outline: none;
-  cursor: pointer;
-}
-.overview-option-row input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--fg);
-  cursor: pointer;
-}
-.overview-option-row input[type="range"]::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--fg);
-  border: none;
-  cursor: pointer;
-}
-.overview-option-row input[type="range"]:active {
-  opacity: 1;
-}
-
-/* ===== Outline Content =====
-   Outline uses the app's UI font (matching the files sidebar / command
-   palette) rather than the active style's editor font, so it reads as
-   navigation chrome rather than as a second editor surface. */
-.overview-content,
-.overview-content .overview-heading,
-.overview-content .overview-line,
-.overview-content .overview-flag,
-.overview-content .overview-callout-title,
-.overview-content .overview-tab-header,
-.overview-content .overview-tab-label {
-  font-family: var(--ui-font-family);
-}
 .overview-content {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 0 12px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--ov-body-font, 3px);
-  line-height: 1.25;
-  color: var(--sidebar-fg);
-}
-
-/* Hierarchy indentation */
-.overview-hierarchy-level {
-  border-left: 2px solid rgba(128, 128, 128, 0.2);
-  padding-left: 8px;
-}
-
-.overview-section-body {
   display: flex;
   flex-direction: column;
   gap: var(--ov-line-gap, 2px);
-  align-items: flex-start;
+  overflow: hidden auto;
+  padding: 0 8px 12px;
 }
-
-/* Headings */
-.overview-heading {
-  display: block;
-  font-size: var(--ov-heading-font, 12px);
-  color: var(--fg);
-  margin: 2px 0;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition: color 0.12s ease;
-  font-weight: 400;
-  white-space: normal;
-  word-break: break-word;
-  width: 100%;
-  padding-top: calc(var(--ov-line-gap, 2px) / 2);
-  padding-bottom: calc(var(--ov-line-gap, 2px) / 2);
-}
-.overview-heading:hover {
-  color: var(--ov-position-color, #ff0000);
-}
-.overview-heading[data-level="1"] {
-  text-decoration: underline;
-}
-.overview-heading.is-active {
-  font-weight: 700;
-}
-
-/* Active section border highlight — dark high-contrast border */
-.overview-hierarchy-level:has(.overview-heading.is-active) {
-  border-left-color: var(--fg, #e0e0e0);
-}
-
-/* Paragraph text fills the panel, exactly as headings do. It used to
-   wrap at a fixed 120px so body content read as a compact minimap
-   beside the full-width headings — a reasonable trade when the panel
-   was itself a fixed 200px, and dead space the moment the panel became
-   drag-resizable: widening it bought nothing but margin. Body content
-   still reads as distinct from headings on size and colour. */
-.overview-line {
-  color: var(--sidebar-fg);
-  font-size: var(--ov-body-font, 3px);
-  line-height: 1.25;
-  white-space: normal;
-  word-break: break-word;
-  width: 100%;
-  margin: 0;
-  padding-top: calc(var(--ov-line-gap, 2px) / 2);
-  padding-bottom: calc(var(--ov-line-gap, 2px) / 2);
-}
-
-/* Imported Google-Docs comment ranges — the same amber wash the editor
-   uses, so commented text is spottable from the outline. */
-.overview-comment-highlight {
-  background: rgba(184, 134, 11, 0.25);
-  border-radius: 1px;
-}
-
-/* Paragraph currently nearest the editor cursor — picked up by the
-   selectionchange/scroll handlers in overview.js. Low-opacity wash of
-   the heading colour with no border, so it reads as a subtle accent
-   rather than a competing block. */
-.overview-line.is-current-paragraph {
-  background: color-mix(in srgb, var(--ov-heading-color, var(--ov-position-color, currentColor)) 14%, transparent);
-  color: var(--fg);
-}
-
-/* Callout backgrounds */
-.overview-callout-bg {
-  border-radius: 2px;
-  padding: 2px 4px;
-  margin: 0;
-}
-
-.overview-callout-title {
-  display: block;
-  font-size: var(--ov-flag-font, 12px);
-  color: var(--sidebar-fg);
-  opacity: 0.5;
-  margin: 1px 0 2px 0;
-  font-style: italic;
-  white-space: normal;
-  word-break: break-word;
-}
-
-/* ===== Flags ===== */
-.overview-flag {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  padding: 2px 4px;
-  border-radius: 2px;
-  margin: 2px 0;
-  width: fit-content;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-  font-size: var(--ov-flag-font, 12px);
-}
-.overview-flag:hover {
-  opacity: 0.8;
-}
-.overview-flag.wrap-flag-text {
-  max-width: 100%;
-  display: inline-block;
-}
-.overview-flag.wrap-flag-text .overview-flag-type,
-.overview-flag.wrap-flag-text .overview-flag-message {
-  white-space: normal;
-  word-wrap: break-word;
-}
-
-.overview-flag-type {
-  font-size: var(--ov-flag-font, 12px);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
-.overview-flag-message {
-  font-size: var(--ov-flag-font, 12px);
-  color: inherit;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Flag colors are applied dynamically from settings via inline styles */
-
-/* ===== Tab sections =====
- * Every tab marker (top-level or nested) renders as a flat container
- * at the outline root in source order. The header carries the Google
- * Docs glyph + the full path label (`Parent / Child`) over a dashed
- * top rule that separates each tab from what came before. No fold
- * chrome, no pill, no indent — the hierarchy lives in the label. */
-.overview-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding-top: 8px;
-  border-top: 1px dashed color-mix(in srgb, var(--fg) 30%, transparent);
-}
-.overview-tab + .overview-tab { margin-top: 8px; }
-.overview-tab-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--ov-heading-font, 12px);
-  color: var(--fg);
-  cursor: pointer;
-  user-select: none;
-  padding: 0;
-  background: none;
-  border: none;
-  border-radius: 0;
-}
-.overview-tab-header:hover {
-  color: var(--ov-position-color, var(--fg));
-}
-.overview-tab-icon {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  color: color-mix(in srgb, var(--fg) 65%, transparent);
-}
-.overview-tab-icon svg { display: block; }
-.overview-tab-label {
-  white-space: normal;
-  word-break: break-word;
-}
+.overview-section-body,
 .overview-tab-body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ov-line-gap, 2px);
 }
+/* One step in for each level under the first. */
+.overview-hierarchy-level { margin-left: 12px; }
+
+/* ===== Rows: a heading, a flag, a tab =====
+   The current heading is filled, as the current row of any list is. */
+.overview-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: none;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.overview-row:hover { background: var(--ui-hover); }
+.overview-row[aria-current="true"] { background: var(--ui-selected); }
+.overview-heading { font-size: var(--ov-heading-font, 12px); }
+.overview-heading[data-level="1"] { font-weight: 600; }
+.overview-number { flex: none; font-variant-numeric: tabular-nums; color: var(--ui-ink-2); }
+
+/* ===== Paragraphs, small enough to read as a shape ===== */
+.overview-line {
+  margin: 0;
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-size: var(--ov-body-font, 3px);
+  line-height: 1.5;
+  color: var(--ui-ink-2);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* The one nearest the editor's cursor. */
+.overview-line.is-current-paragraph { background: var(--ui-hover); color: var(--ui-ink); }
+/* Imported Google-Docs comment ranges — the same amber wash the editor
+   uses, so commented text is spottable from here. */
+.overview-comment-highlight { border-radius: 1px; background: rgba(184, 134, 11, 0.25); }
+
+/* ===== Flags: --flag is the flag's own colour, set on the row ===== */
+.overview-flag { font-size: var(--ov-flag-font, 12px); }
+.overview-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--flag); }
+.overview-flag-text { min-width: 0; }
+.overview-flag.is-one-line .overview-flag-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.overview-flag-type { font-weight: 500; color: var(--ui-ink-2); }
+.overview-flag.is-comment { font-style: italic; color: var(--ui-ink-2); }
+.overview-flag.is-missing .overview-flag-text {
+  margin-left: -3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--flag) 20%, transparent);
+}
+
+/* ===== Callouts: tinted in their colour (set inline) ===== */
+.overview-callout-bg { padding: 2px 0; border-radius: var(--ui-radius); }
+.overview-callout-title {
+  padding: 0 8px 2px;
+  font-size: var(--ov-flag-font, 12px);
+  font-style: italic;
+  color: var(--ui-ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* ===== Tab sections =====
+   Every tab marker, nested or not, is a section at the root in source
+   order: its icon and full path (`Parent / Child`) under a hairline. */
+.overview-tab { padding-top: 8px; border-top: 1px solid var(--ui-line); }
+.overview-section-body + .overview-tab,
+.overview-tab + .overview-tab { margin-top: 8px; }
+.overview-tab-header { align-items: center; margin-bottom: 2px; font-size: var(--ov-heading-font, 12px); font-weight: 600; }
+.overview-tab-icon { flex: none; color: var(--ui-ink-2); }

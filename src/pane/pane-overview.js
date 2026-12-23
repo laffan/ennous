@@ -10,6 +10,7 @@
  * dock. Inside, it only has to take its width off the editor.
  */
 import { createOverview } from "../overview/overview.js";
+import { closePopover } from "../ui/popover.js";
 
 export function hasPaneOverview(pane) {
   return !!pane?._overview;
@@ -20,6 +21,7 @@ export function closePaneOverview(pane) {
   if (!ov) return;
   pane._overview = null;
   try { ov.instance.destroy(); } catch (_) {}
+  if (ov.el.querySelector('[aria-expanded="true"]')) closePopover();
   ov.el.remove();
   pane.el?.classList.remove("has-overview");
 }

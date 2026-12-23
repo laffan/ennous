@@ -5,6 +5,7 @@
 import { createOverview } from "../overview/overview.js";
 import { attachSidePanelResize, sidePanelWidthPx } from "./side-panel-resizer.js";
 import { chevronSvg } from "./chevron.js";
+import { closePopover } from "./popover.js";
 
 export function setupRightPanel(state) {
   const rightPanelOverlay = document.getElementById("right-panel-overlay");
@@ -68,6 +69,7 @@ export function setupRightPanel(state) {
   });
 
   state.on("hide-overview", () => {
+    if (!rightPanelOverlay.classList.contains("hidden")) closePopover();
     rightPanelOverlay.classList.add("hidden");
     rightTrigger.classList.remove("is-hidden");
     setTriggerOpen(false);
@@ -95,6 +97,7 @@ export function setupRightPanel(state) {
     // closed the panel and its click then opened it again.
     if (!rightPanelOverlay.classList.contains("hidden") &&
         !rightPanelOverlay.contains(e.target) &&
+        !e.target.closest?.(".overview-view") && // its own View popover
         !rightTrigger.contains(e.target)) {
       state.emit("hide-overview");
     }

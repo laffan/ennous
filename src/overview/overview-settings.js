@@ -4,28 +4,17 @@
  */
 
 import { button, escAttr, row } from "../ui/controls.js";
+import { DEFAULT_FLAG_COLORS, asWord } from "./overview-parser.js";
 import { ICON_CLOSE, group, note } from "../settings/settings-markup.js";
 
 /** Fixed flag types that cannot be removed (only color can be changed) */
 const FIXED_FLAGS = ["TODO", "MISSING", "COMMENT"];
-
-const DEFAULT_FLAG_COLORS = {
-  TODO: "#ffd700",
-  MISSING: "#ff4444",
-  COMMENT: "#888888",
-  REWRITE: "#ff66aa",
-  RESEARCH: "#66aaff",
-};
 
 const NEW_FLAG_COLOR = "#66aaff";
 const DEFAULT_CUSTOM_FLAGS = [
   { name: "REWRITE", color: "#ff66aa" },
   { name: "RESEARCH", color: "#66aaff" },
 ];
-
-/** Flags are matched whatever their case (overview-parser.js) and stored
- *  in capitals; here they read as words. */
-const asWord = (name) => name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 
 export function renderFlagsTab(settings) {
   const flagColors = settings.flagColors || { ...DEFAULT_FLAG_COLORS };
