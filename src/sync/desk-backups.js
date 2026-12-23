@@ -66,7 +66,7 @@ export async function setDeskBackupTarget(deskId, target) {
 
 /** Save whatever is unsaved on screen so the zip carries the last
  *  keystroke rather than the last autosave tick. */
-async function flushOpenSurfaces(state) {
+export async function flushOpenSurfaces(state) {
   try {
     if (state.dirty) await state.saveCurrentFile();
     if (state.currentNotebookFileId) {

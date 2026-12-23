@@ -1,13 +1,10 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{Emitter, Manager, State};
-#[cfg(desktop)]
-use tauri::AppHandle;
-
-use tauri::WindowEvent;
+use tauri::{Emitter, Manager, State, WindowEvent};
 #[cfg(desktop)]
 use tauri::{
+    AppHandle,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconEvent,
 };
@@ -35,6 +32,7 @@ mod desk_roots;
 mod desk_rows;
 mod desk_scan;
 mod desk_store;
+mod desk_transfer;
 mod desk_tree_ops;
 mod desk_write;
 mod files;
@@ -580,6 +578,9 @@ pub fn run() {
             commands::desks::desk_recovery_list,
             commands::desks::desk_recovery_delete,
             commands::desks::desk_recovery_restore,
+            commands::desk_transfer::desk_export,
+            commands::desk_transfer::desk_export_bytes,
+            commands::desk_transfer::desk_import,
             commands::desk_backups::desk_backup_targets,
             commands::desk_backups::desk_backup_default_folder,
             commands::desk_backups::desk_backup_set_target,

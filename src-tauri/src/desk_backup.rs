@@ -139,7 +139,7 @@ fn is_pdf(rel: &str) -> bool {
 }
 
 impl DeskStore {
-    fn data_dir(&self) -> PathBuf {
+    pub(crate) fn data_dir(&self) -> PathBuf {
         self.desks_dir.parent().unwrap_or(&self.desks_dir).to_path_buf()
     }
 
@@ -318,7 +318,7 @@ impl DeskStore {
     /// `{ format, version, items: { fileId: registryEntry } }` for every
     /// PDF in the tree. A PDF the registry doesn't know still gets an
     /// entry (its name as the title), so a recovery can give it a row.
-    fn pdf_entries_for(&self, tree: &TreeNode) -> serde_json::Value {
+    pub(crate) fn pdf_entries_for(&self, tree: &TreeNode) -> serde_json::Value {
         let mut pdfs = Vec::new();
         desk_pdfs(tree, &mut pdfs);
         let registry: serde_json::Value = crate::pdfs::PdfManager::new(&self.data_dir())

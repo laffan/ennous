@@ -55,7 +55,7 @@ Ennous is a [Tauri v2](https://v2.tauri.app/) app (macOS + iOS/iPadOS) with a va
 | `lib.rs` | App setup, managed state (`Mutex<AppSettings>` + managers), plugin registration, tray, window events, `invoke_handler!` list |
 | `wire.rs` | The types the frontend sees: `TreeNode`, `FileEntry`, `FileSummary`. Re-exported from `lib.rs`, so `crate::TreeNode` still resolves |
 | `atomic.rs` | `write_atomic` / `write_atomic_str` — tmp + fsync + rename. **Every long-lived JSON/binary store writes through this**; worst case on crash is always "the previous version" |
-| `commands/` | Tauri command surface, grouped by domain (files, images, settings, snapshots, desks, desk_backups, local_sync, zotero, window, backup, grammar, spellcheck, pdf_export, multi_window, diagnostics, handwriting) |
+| `commands/` | Tauri command surface, grouped by domain (files, images, settings, snapshots, desks, desk_backups, desk_transfer, local_sync, zotero, window, backup, grammar, spellcheck, pdf_export, multi_window, diagnostics, handwriting) |
 | `desk_*.rs` | The desk-folder store (including `desk_relocate.rs`, which renames and moves a local desk's folder) — see README-SYNC.md |
 | `settings.rs` + `settings/defaults.rs` | `AppSettings` (camelCase serde) + default-value fns |
 | `files.rs`, `images.rs`, `snapshots.rs` | fileId-keyed file CRUD, image storage, version snapshots |
@@ -664,6 +664,7 @@ Ennous was called Hush, and its on-disk names used `hush` (bundle ID `com.hushwr
 - The data folder `com.hush.app` is renamed to `io.natelaffan.ennouswriter` on first launch, if the new folder doesn't exist yet. The App Store build's container migration lists both.
 - A desk's `.hush/` and `.hushdesk` are renamed to `.ennous/` and `.ennousdesk` the first time the desk is read, unless the new names already exist. An identity file iCloud hasn't delivered yet is left until it arrives.
 - `.hushnote`, `.hushstack`, `.hushproject` and `.husharchive` files open and import; a notebook's `"format": "hushnote"` is rewritten as `"ennousnote"` on its next save.
+- **Import Desk** converts a Hush desk completely, since the copy is Ennous's own: sidecars and file extensions (`legacy::convert_desk_files`), then the format tags, `hush-pdf://` / `hush-nb://` / `hush-pin://` / `hush-section://` / `hushwriter://` links and the project separator line inside every document, notebook, stack and saved version (`legacy::convert_text`). A desk opened in place isn't rewritten this way, so its old in-app links stay dead.
 - `hushwriter://` links still open (the scheme is registered beside `ennouswriter://`).
 - The Zotero API key is copied from the old keychain service on first read.
 - Canvas copies are also written under `com.hushwriter.canvas-clipboard` for Woods Whisper builds that look for that type.

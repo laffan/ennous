@@ -67,7 +67,7 @@ impl ImageManager {
     }
 
     /// Resolve a filename to its on-disk path, searching desks then legacy.
-    fn find(&self, filename: &str) -> Option<PathBuf> {
+    pub(crate) fn find(&self, filename: &str) -> Option<PathBuf> {
         validate_filename(filename).ok()?;
         self.search_dirs()
             .into_iter()
@@ -251,7 +251,7 @@ pub fn sanitize_filename(name: &str) -> String {
     if cleaned.is_empty() { "image".to_string() } else { cleaned }
 }
 
-fn split_name(name: &str) -> (String, String) {
+pub(crate) fn split_name(name: &str) -> (String, String) {
     let p = Path::new(name);
     let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or(name).to_string();
     let ext = p.extension().and_then(|s| s.to_str()).map(|s| s.to_ascii_lowercase()).unwrap_or_default();

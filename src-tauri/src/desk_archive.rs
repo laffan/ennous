@@ -303,6 +303,36 @@ pub(crate) fn build_desk_zip_with(
     extra: &[(String, Vec<u8>)],
     progress: &dyn Fn(ZipProgress),
 ) -> Result<(Vec<u8>, usize), BoxError> {
+    let mut buf = Vec::new();
+    let (mut zip, files) =
+        write_desk_envelope(Cursor::new(&mut buf), root, desk_name, desk_id, was_local, stamp, skip, progress)?;
+    for (name, bytes) in extra {
+        zip.start_file(name.as_str(), deflated())?;
+        zip.write_all(bytes)?;
+    }
+    zip.finish()?;
+    Ok((buf, files))
+}
+
+fn deflated() -> SimpleFileOptions {
+    SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)
+}
+
+/// The envelope itself — the desk's files under `desk/`, then the
+/// `archive.json` manifest — onto any writer. The zip comes back open so
+/// the caller can add its own root-level entries before finishing it
+/// (desk_transfer/export.rs writes to a file and adds PDFs).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn write_desk_envelope<W: Write + std::io::Seek>(
+    out: W,
+    root: &Path,
+    desk_name: &str,
+    desk_id: &str,
+    was_local: bool,
+    stamp: u64,
+    skip: &dyn Fn(&str) -> bool,
+    progress: &dyn Fn(ZipProgress),
+) -> Result<(zip::ZipWriter<W>, usize), BoxError> {
     let mut entries = Vec::new();
     walk_all(root, root, &mut entries);
     entries.retain(|(rel, _)| !skip(rel));
@@ -313,44 +343,35 @@ pub(crate) fn build_desk_zip_with(
         total_bytes: entries.iter().map(|(_, p)| fs::metadata(p).map_or(0, |m| m.len())).sum(),
     };
     progress(at);
-    let mut buf = Vec::new();
-    {
-        let mut zip = zip::ZipWriter::new(Cursor::new(&mut buf));
-        let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-        let stored = opts.compression_method(zip::CompressionMethod::Stored);
-        zip.add_directory("desk/", opts)?;
-        for (rel, abs) in &entries {
-            let mut bytes = Vec::new();
-            File::open(abs)?.read_to_end(&mut bytes)?;
-            zip.start_file(format!("desk/{}", rel), if is_compressed(rel) { stored } else { opts })?;
-            zip.write_all(&bytes)?;
-            at.files += 1;
-            at.bytes += bytes.len() as u64;
-            progress(at);
-        }
-        // A manifest at the root so listing doesn't have to reason
-        // about the desk's own sidecars.
-        zip.start_file("archive.json", opts)?;
-        zip.write_all(
-            serde_json::to_string_pretty(&serde_json::json!({
-                "format": "ennous-desk-archive",
-                "version": 1,
-                "name": desk_name,
-                "deskId": desk_id,
-                "archivedAt": stamp,
-                "files": entries.len(),
-                "wasLocal": was_local,
-            }))?
-            .as_bytes(),
-        )?;
-        for (name, bytes) in extra {
-            zip.start_file(name.as_str(), opts)?;
-            zip.write_all(bytes)?;
-        }
-        zip.finish()?;
+    let mut zip = zip::ZipWriter::new(out);
+    let opts = deflated();
+    let stored = opts.compression_method(zip::CompressionMethod::Stored);
+    zip.add_directory("desk/", opts)?;
+    for (rel, abs) in &entries {
+        let mut bytes = Vec::new();
+        File::open(abs)?.read_to_end(&mut bytes)?;
+        zip.start_file(format!("desk/{}", rel), if is_compressed(rel) { stored } else { opts })?;
+        zip.write_all(&bytes)?;
+        at.files += 1;
+        at.bytes += bytes.len() as u64;
+        progress(at);
     }
-    let files = entries.len();
-    Ok((buf, files))
+    // A manifest at the root so listing doesn't have to reason
+    // about the desk's own sidecars.
+    zip.start_file("archive.json", opts)?;
+    zip.write_all(
+        serde_json::to_string_pretty(&serde_json::json!({
+            "format": "ennous-desk-archive",
+            "version": 1,
+            "name": desk_name,
+            "deskId": desk_id,
+            "archivedAt": stamp,
+            "files": entries.len(),
+            "wasLocal": was_local,
+        }))?
+        .as_bytes(),
+    )?;
+    Ok((zip, entries.len()))
 }
 
 /// Give a just-unpacked desk folder a fresh identity: new desk id on the
@@ -360,7 +381,10 @@ pub(crate) fn build_desk_zip_with(
 /// remint, restoring an archive twice — or restoring one beside the desk
 /// it was made from — would put the same id in two desks, which is the
 /// exact state `desk_dedupe` exists to prevent.
-fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
+///
+/// Returns every id it replaced (desk, tree nodes, files) → its new one,
+/// for a caller that also rewrites the ids files carry in their text.
+pub(crate) fn reidentify_desk(root: &Path, new_id: &str) -> Result<HashMap<String, String>, BoxError> {
     let ennous = root.join(".ennous");
     let index_path = ennous.join("index.json");
     let old_index: HashMap<String, String> = fs::read_to_string(&index_path)
@@ -393,6 +417,7 @@ fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
         }
     }
 
+    let mut node_ids: HashMap<String, String> = HashMap::new();
     if let Some(tree) = fs::read_to_string(ennous.join("tree.json"))
         .ok()
         .and_then(|s| serde_json::from_str::<TreeNode>(&s).ok())
@@ -400,7 +425,8 @@ fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
         let mut tree = tree;
         let old_desk_id = tree.id.clone();
         tree.id = new_id.to_string();
-        rewrite_node(&mut tree, &old_desk_id, new_id, &remap);
+        rewrite_node(&mut tree, &old_desk_id, new_id, &remap, &mut node_ids);
+        node_ids.insert(old_desk_id, new_id.to_string());
         write_atomic_str(&ennous.join("tree.json"), &serde_json::to_string_pretty(&tree)?)?;
     }
 
@@ -440,25 +466,34 @@ fn reidentify_desk(root: &Path, new_id: &str) -> Result<(), BoxError> {
         }
     }
     write_atomic_str(&meta_path, &serde_json::to_string_pretty(&meta)?)?;
-    Ok(())
+    node_ids.extend(remap);
+    Ok(node_ids)
 }
 
 /// Rewrite one node (and its subtree) onto the new desk: special ids
 /// re-namespaced, fileIds remapped, and every tree-node id refreshed so a
 /// restored desk can never collide with the one it came from.
-fn rewrite_node(node: &mut TreeNode, old_desk_id: &str, new_id: &str, remap: &HashMap<String, String>) {
+/// `node_ids` collects each node id replaced.
+fn rewrite_node(
+    node: &mut TreeNode,
+    old_desk_id: &str,
+    new_id: &str,
+    remap: &HashMap<String, String>,
+    node_ids: &mut HashMap<String, String>,
+) {
     for child in node.children.iter_mut() {
         if let Some(suffix) = child.id.strip_suffix(&format!(":{}", old_desk_id)) {
             child.id = format!("{}:{}", suffix, new_id);
         } else if !child.id.starts_with("__") {
-            child.id = uuid::Uuid::new_v4().to_string();
+            let fresh = uuid::Uuid::new_v4().to_string();
+            node_ids.insert(std::mem::replace(&mut child.id, fresh.clone()), fresh);
         }
         if let Some(ref fid) = child.file_id {
             if let Some(fresh) = remap.get(fid) {
                 child.file_id = Some(fresh.clone());
             }
         }
-        rewrite_node(child, old_desk_id, new_id, remap);
+        rewrite_node(child, old_desk_id, new_id, remap, node_ids);
     }
 }
 

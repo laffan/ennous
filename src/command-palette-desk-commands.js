@@ -235,6 +235,17 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         const m = await import("./sidebar/desk-archive.js");
         await m.openArchivedDesksModal(s);
       } },
+    // A whole desk as one zip, for another device or another person, and
+    // back (sidebar/desk-transfer.js, desk_transfer.rs). Import reads
+    // zips from Hush, and desk archives and backups, as well.
+    { id: "desk-export", section: "Desks", label: "Export Desk", icon: icons.export, shortcutKey: null, ctx: "shared",
+      keywords: "save zip share send desk download copy",
+      hiddenIf: (s) => !(desktop || ipad) || !s.getActiveDesk?.(),
+      action: async (s) => (await import("./sidebar/desk-transfer.js")).exportDesk(s) },
+    { id: "desk-import", section: "Desks", label: "Import Desk", icon: icons.desk, shortcutKey: null, ctx: "shared",
+      keywords: "open zip hush husharchive ennousarchive archive load desk migrate",
+      hiddenIf: () => !(desktop || ipad),
+      action: async (s) => (await import("./sidebar/desk-transfer.js")).importDesk(s) },
     // Desk backups — hourly zips of the active desk into a folder the
     // user chose (sync/desk-backups.js, desk_backup.rs). A desk with no
     // folder yet asks for one first.

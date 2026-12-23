@@ -188,6 +188,21 @@ Older backups thin out the way document versions do — every one from the last 
 
 **Backup Desk Now** makes one on the spot. **Recover Desk Version** opens the desk's backups, grouped by day: pick one to see its files, and pick a document to read it as it was — **Copy text** takes a passage without recovering anything. **Recover as new desk** builds a new desk from that backup beside the current one, which is never touched; switch on **Re-connect PDFs** to bring the desk's PDFs back and download them from Zotero (any this device already has are copied straight over), or leave it off to recover without them. A desk with no backup folder yet asks for one first.
 
+## Moving a desk
+
+**Export Desk** saves the desk you are in as one **zip**: every file, with document versions, sticky notes, to-dos, the desk's style and its PDFs. Take it to another device, keep it, or send it to someone. A PDF that was never downloaded to this device is listed in the zip but not in it, and Ennous says so.
+
+**Import Desk** makes a new desk from a zip. The new desk is a separate copy — importing beside the original changes nothing in it — and links between its files point at its own copies. If a desk with that name exists, the new one gets a number after its name.
+
+**Desks from Hush** (what Ennous used to be called) import the same way and are converted as they come in: notebooks, stacks, links and version history all become Ennous's. Any of these will do:
+
+- a `.husharchive`, from Hush's archived desks
+- a zip from Hush's desk backups
+- Hush's **Backup App Data** zip — every desk in it is imported
+- a desk's folder, compressed into a zip in the Finder (include the hidden files, which the Finder does by default)
+
+PDFs come along when the zip has them (an app data backup does). Otherwise the ones from Zotero download again.
+
 ## Everywhere you are
 
 - **macOS**: menu-bar app, optional dock icon, always-on-top, fullscreen, hidden traffic lights.

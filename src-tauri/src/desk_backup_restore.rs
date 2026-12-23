@@ -177,7 +177,7 @@ impl DeskStore {
 
 /// Copy a cached PDF binary (and its cover and meta) to a new fileId.
 /// True when the binary was there to copy.
-fn copy_cached_pdf(cache: &PdfManager, old: &str, fresh: &str) -> bool {
+pub(crate) fn copy_cached_pdf(cache: &PdfManager, old: &str, fresh: &str) -> bool {
     let Ok(bytes) = cache.load(old) else { return false };
     if cache.save(fresh, &bytes).is_err() {
         return false;
@@ -194,7 +194,7 @@ fn copy_cached_pdf(cache: &PdfManager, old: &str, fresh: &str) -> bool {
 
 /// Point every PDF row — originals and their project aliases — at the
 /// fileId its PDF was given.
-fn remap_pdf_nodes(node: &mut TreeNode, remap: &HashMap<String, String>) {
+pub(crate) fn remap_pdf_nodes(node: &mut TreeNode, remap: &HashMap<String, String>) {
     for child in node.children.iter_mut() {
         if child.node_type == "pdf" {
             if let Some(fresh) = child.file_id.as_ref().and_then(|f| remap.get(f)) {

@@ -7,6 +7,8 @@
 //! stacks and projects. Ennous writes only the new names. What it finds
 //! under the old ones is renamed in place where it owns the folder (the
 //! data folder, a desk's sidecars) and otherwise simply accepted on read.
+//! A desk brought in with Import Desk is a copy Ennous owns outright, so
+//! there everything is converted (`convert_desk_files`, `convert_text`).
 
 use std::collections::HashSet;
 use std::fs;
@@ -100,6 +102,90 @@ pub fn migrate_desk_folder(root: &Path) {
 pub fn desk_file_pending(root: &Path) -> bool {
     crate::desk_identity::awaiting_download(&root.join(DESK_FILE))
         || crate::desk_identity::awaiting_download(&root.join(SIDECAR_DIR).join("tree.json"))
+}
+
+/// Convert a whole desk folder's file names: whatever `.hush/` still
+/// holds joins `.ennous/`, and every `.hushnote` / `.hushstack` /
+/// `.hushproject` takes its current extension. Returns old → new
+/// desk-relative path for each file renamed, for the caller's index.
+///
+/// Only for a folder Ennous owns — a synced folder may still be in use
+/// by a device running Hush.
+pub fn convert_desk_files(root: &Path) -> std::io::Result<Vec<(String, String)>> {
+    // Both names at once (a folder shared by a Hush and an Ennous
+    // device): the current sidecars win, and what only the old folder
+    // has — version history, mostly — moves across.
+    migrate_desk_folder(root);
+    let (old, new) = (root.join(SIDECAR_DIR), root.join(".ennous"));
+    if old.is_dir() {
+        let mut left = Vec::new();
+        crate::desk_archive::walk_all(&old, &old, &mut left);
+        for (rel, from) in left {
+            let to = new.join(&rel);
+            if to.exists() {
+                continue;
+            }
+            if let Some(parent) = to.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::rename(&from, &to)?;
+        }
+        fs::remove_dir_all(&old)?;
+    }
+    let _ = fs::remove_file(root.join(DESK_FILE));
+
+    let mut files = Vec::new();
+    crate::desk_paths::walk_files(root, root, &mut files);
+    let mut renamed = Vec::new();
+    for rel in files {
+        let Some((stem, ext)) = rel.rsplit_once('.') else { continue };
+        let now = current_ext(ext);
+        if now == ext.to_ascii_lowercase() || now == crate::desk_archive::ARCHIVE_EXT {
+            continue;
+        }
+        let wanted = format!("{}.{}", stem, now);
+        let mut to = wanted.clone();
+        let mut n = 2;
+        while root.join(&to).exists() {
+            to = crate::desk_paths::numbered_variant(&wanted, n);
+            n += 1;
+        }
+        fs::rename(root.join(&rel), root.join(&to))?;
+        renamed.push((rel, to));
+    }
+    Ok(renamed)
+}
+
+/// The Hush names a file's text can carry, and what each is now: the
+/// `"format"` tag of a notebook, stack or project, the app's own link
+/// schemes, and the line that joins a project's documents.
+const TEXT_NAMES: [(&str, &str); 12] = [
+    ("\"format\":\"hushnote\"", "\"format\":\"ennousnote\""),
+    ("\"format\": \"hushnote\"", "\"format\": \"ennousnote\""),
+    ("\"format\":\"hushstack\"", "\"format\":\"ennousstack\""),
+    ("\"format\": \"hushstack\"", "\"format\": \"ennousstack\""),
+    ("\"format\":\"hushproject\"", "\"format\":\"ennousproject\""),
+    ("\"format\": \"hushproject\"", "\"format\": \"ennousproject\""),
+    ("hush-pdf://", "ennous-pdf://"),
+    ("hush-nb://", "ennous-nb://"),
+    ("hush-pin://", "ennous-pin://"),
+    ("hush-section://", "ennous-section://"),
+    ("hushwriter://", "ennouswriter://"),
+    ("---hush-separator---", "---ennous-separator---"),
+];
+
+/// `text` with the names above brought up to date. Prose that merely
+/// mentions Hush is left alone.
+pub fn convert_text(text: &str) -> std::borrow::Cow<'_, str> {
+    let mut out = std::borrow::Cow::Borrowed(text);
+    if text.contains("hush") {
+        for (old, new) in TEXT_NAMES {
+            if out.contains(old) {
+                out = out.replace(old, new).into();
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

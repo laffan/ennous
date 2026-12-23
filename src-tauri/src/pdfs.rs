@@ -106,6 +106,16 @@ impl PdfManager {
         Ok(Some(serde_json::from_str(&json)?))
     }
 
+    /// The cache's files for one PDF — binary, cover, meta — under their
+    /// own names, those that exist.
+    pub fn files_of(&self, file_id: &str) -> Vec<PathBuf> {
+        ["pdf", "cover", "meta.json"]
+            .iter()
+            .map(|ext| self.pdfs_dir.join(format!("{}.{}", sanitize_id(file_id), ext)))
+            .filter(|p| p.is_file())
+            .collect()
+    }
+
     pub fn save_registry(&self, content: &str) -> Result<(), Box<dyn std::error::Error>> {
         let path = self.pdfs_dir.join("_registry.json");
         write_atomic_str(&path, content)?;
@@ -133,7 +143,7 @@ impl PdfManager {
     }
 }
 
-fn sanitize_id(s: &str) -> String {
+pub(crate) fn sanitize_id(s: &str) -> String {
     s.chars()
         .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
         .collect()

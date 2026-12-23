@@ -459,7 +459,7 @@ pub struct OpenOutcome {
 /// Archive, Trash. Created up front so the reconcile that follows folds
 /// an existing `Inbox/` (or `Images/`, …) directory into the matching
 /// special instead of adding a second plain folder beside it.
-fn desk_specials(desk_id: &str) -> Vec<TreeNode> {
+pub(crate) fn desk_specials(desk_id: &str) -> Vec<TreeNode> {
     [
         ("__inbox__", "project", "Inbox"),
         ("__images__", "folder", "Images"),

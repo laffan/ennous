@@ -208,6 +208,19 @@ A backup is the archive envelope (`build_desk_zip_with`) with `.pdf` files left 
 
 **Recovering** unpacks into a new internal desk through the archive re-identify pass, then deals with PDFs, which that pass doesn't touch: it only remints ids the desk's index knows, and PDFs have no index entry, so the recovered PDF rows would share fileIds with the live desk's — the state `desk_dedupe` exists to prevent. With **re-connect** each PDF gets a fresh fileId (project aliases follow their original), any cached binary / cover / meta is copied across to it, and the entries go back to JS, where `pdf-sync.js#restorePdfEntries` registers them and downloads the rest from Zotero; without it the PDF rows are dropped. The browser (`sidebar/desk-backup-browser.js` + `desk-backup-viewer.js`) reads only the tree, the index and one file at a time out of the zip, through the file rather than into memory. Tests: `desk_backup_tests.rs`.
 
+## Export and import (`desk_transfer.rs`, JS `sidebar/desk-transfer.js`)
+
+An **export** is the archive envelope (`write_desk_envelope`, shared with archives and backups) plus what a desk keeps outside its folder, which a zip that comes back to the same device never needs: `pdfs.json` and the PDF binaries, covers and meta under `pdfs/`; images its documents show that live in another desk's `Images/`; and `app.json`, the styles, file and project stickies and book styles JS reads out of settings. It is zipped in the temp folder and then copied to the chosen path, because a sandboxed save dialog grants that one path and nothing beside it. An iCloud placeholder in the desk refuses the export rather than leaving a file out.
+
+An **import** takes any zip with a desk in it: an export, an `.ennousarchive` or `.husharchive`, a backup, a desk's folder compressed in the Finder, or a Backup App Data zip (every desk). A desk is wherever a `.ennous/tree.json` or `.hush/tree.json` is. Each is built in `desks/.importing/<newId>` and renamed into `desks/` when finished — `load_forest` adopts any desk folder it finds, so a half-made one can't be there — and it is all of them or none. Things to keep true:
+
+- **Every id is new**, PDFs' and project rows' included, and unlike an archive restore the ids *inside* files follow (`replace_ids`: a UUID can't occur by accident, so they are swapped wherever they appear). Links inside the desk therefore reach the copy, not the original.
+- **Images are found by name in any desk**, so one whose name is in use for a different picture is renamed, with its references.
+- **The zip is not trusted.** Entry names and the paths in its index are both checked to stay inside the desk.
+- **The tree and index are settled against the files**: rows without a file are dropped and reported, files without a row get one.
+- **Hush names are converted** (`legacy::convert_desk_files`, `legacy::convert_text`) — see README-TECHNICAL § Data from when the app was called Hush.
+- JS calls `pullDeskMeta` for each new desk before anything can push, or this window's empty idea of its style and stickies would be written over them.
+
 ## How multi-window and sync interact
 
 Cross-window propagation (see README-TECHNICAL § Multiple Windows) rides the same guards: receivers apply content under the pull lock with `state.runtime.syncPulling` set (suppressing `markDirty` so a pull can't re-trigger a broadcast), and secondary windows write shared settings key-scoped — fresh disk values plus only the touched keys — because a full-copy write from a window with stale memory silently reverts keys it wasn't touching (the vanishing YOUAREHERE registry was this). Conflict policy everywhere is last-write-wins; OT/CRDT is out of scope.
@@ -223,4 +236,4 @@ Cross-window propagation (see README-TECHNICAL § Multiple Windows) rides the sa
 7. **Record only what happened.** An index entry names the path a file actually occupies — never the path the tree wanted if the move didn't happen. A fileId never names another file's bytes, a path is never named by two ids, and a desk never has two rows for one fileId.
 8. **A save states its base.** An editor writes over the disk only when the disk still holds what the editor loaded; anything else is a conflict to merge or to ask about, and a conflict never writes the original.
 9. **Unindexed is not new, yet.** A file that could be a vanished one under a new name waits for the sidecars that would name it before it is minted.
-10. Add tests beside the existing ones — `desk_hold_tests.rs`, `desk_store_tests.rs`, `desk_roots_tests.rs`, `desk_identity_tests.rs`, `desk_dedupe_tests.rs`, `desk_archive_tests.rs`, `desk_recovery_tests.rs`, `desk_backup_tests.rs`, `desk_soak_tests.rs`, `desk_collision_tests.rs`, `desk_write_tests.rs` — they encode the incidents above.
+10. Add tests beside the existing ones — `desk_hold_tests.rs`, `desk_store_tests.rs`, `desk_roots_tests.rs`, `desk_identity_tests.rs`, `desk_dedupe_tests.rs`, `desk_archive_tests.rs`, `desk_recovery_tests.rs`, `desk_backup_tests.rs`, `desk_transfer/tests.rs`, `desk_soak_tests.rs`, `desk_collision_tests.rs`, `desk_write_tests.rs` — they encode the incidents above.
