@@ -788,7 +788,7 @@ html, body {
   font-size: 11px; opacity: 0.65; margin-top: 2px;
 }
 .sync-pending-error {
-  font-size: 11px; color: var(--accent-warn, #c44);
+  font-size: 11px; color: var(--debug-error);
   margin-top: 2px; word-break: break-word;
 }
 

@@ -85,7 +85,7 @@
   flex-direction: row;
   height: 100%;
   flex-shrink: 0;
-  border-right: 1px solid var(--ui-border, rgba(128, 128, 128, 0.15));
+  border-right: 1px solid var(--panel-border);
   transition: width 0.2s ease;
 }
 
@@ -381,7 +381,7 @@ body.stack-resizing .stack-column,
   pointer-events: none;
   z-index: 9000;
   background: var(--spine-bg, rgba(128, 128, 128, 0.06));
-  border: 1px solid var(--ui-border, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--panel-border);
   border-radius: 4px;
   opacity: 0.75;
   overflow: hidden;
@@ -506,7 +506,7 @@ body.stack-resizing .stack-column,
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--ui-border, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--panel-border);
   background: var(--theme-bg, #fff);
   color: var(--fg, #333);
   display: flex;
@@ -553,7 +553,7 @@ body.stack-resizing .stack-column,
   font-size: 13px;
   font-weight: 600;
   color: var(--fg, #333);
-  border-bottom: 1px solid var(--ui-border, rgba(128, 128, 128, 0.15));
+  border-bottom: 1px solid var(--panel-border);
 }
 
 .stack-list-items {
@@ -638,7 +638,7 @@ body.stack-resizing .stack-column,
   gap: 4px;
   padding: 8px;
   background: var(--theme-bg, #fff);
-  border: 1px solid var(--ui-border, rgba(128, 128, 128, 0.2));
+  border: 1px solid var(--panel-border);
   border-radius: 6px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }
@@ -699,7 +699,7 @@ body.stack-resizing .stack-column,
 .stack-picker-input {
   padding: 12px 16px;
   border: none;
-  border-bottom: 1px solid var(--ui-border, rgba(128, 128, 128, 0.15));
+  border-bottom: 1px solid var(--panel-border);
   background: transparent;
   color: var(--fg, #333);
   font-size: 14px;
@@ -776,7 +776,7 @@ body.stack-resizing .stack-column,
 .stack-picker-bottom {
   display: none;
   padding: 8px 16px;
-  border-top: 1px solid var(--ui-border, rgba(128, 128, 128, 0.15));
+  border-top: 1px solid var(--panel-border);
   text-align: right;
 }
 
@@ -807,7 +807,7 @@ body.stack-resizing .stack-column,
   width: 200px;
   height: 100%;
   background: var(--theme-bg, #fff);
-  border-left: 1px solid var(--ui-border, rgba(128, 128, 128, 0.15));
+  border-left: 1px solid var(--panel-border);
   display: flex;
   flex-direction: column;
   z-index: 5;
@@ -929,7 +929,7 @@ body.stack-mode .column-resizer { display: none !important; }
   width: 100% !important;
   min-width: unset !important;
   border-right: none;
-  border-bottom: 1px solid var(--ui-border, rgba(128, 128, 128, 0.15));
+  border-bottom: 1px solid var(--panel-border);
   transition: height 0.2s ease;
 }
 

@@ -75,7 +75,7 @@ body.campfire-on .nb-cf-veil.on {
 }
 .campfire-modal .cf-note {
   font: 11px system-ui, sans-serif;
-  color: var(--sidebar-fg-muted, var(--sidebar-fg));
+  color: var(--sidebar-fg);
   opacity: 0.8;
   margin: 0 0 12px;
 }

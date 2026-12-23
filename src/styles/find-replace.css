@@ -356,8 +356,8 @@
   padding: 5px 8px;
   border-radius: 7px;
   background: var(--theme-bg, #fff);
-  color: var(--theme-fg, #333);
-  border: 1px solid var(--theme-border, rgba(0, 0, 0, 0.15));
+  color: var(--fg);
+  border: 1px solid var(--panel-border);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   font-family: var(--ui-font-family);
   font-size: 13px;
@@ -380,7 +380,7 @@
    stage rather than a second search field. */
 .quick-find-replace-row {
   padding-top: 5px;
-  border-top: 1px solid var(--theme-border, rgba(0, 0, 0, 0.12));
+  border-top: 1px solid var(--panel-border);
 }
 
 .quick-find-twirl {
@@ -412,7 +412,7 @@
      input does, Confirm sits against the row's right edge. */
   margin-left: auto;
   flex: 0 0 auto;
-  border: 1px solid var(--theme-border, rgba(0, 0, 0, 0.15));
+  border: 1px solid var(--panel-border);
   border-radius: 5px;
   background: rgba(128, 128, 128, 0.1);
   color: inherit;
@@ -440,7 +440,7 @@
 }
 
 .quick-find-input::placeholder {
-  color: var(--theme-fg, #333);
+  color: var(--fg);
   opacity: 0.45;
 }
 
