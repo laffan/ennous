@@ -1,6 +1,7 @@
 @import "./shortcut-editor.css";
 @import "../styles/ia-writer-fonts.css";
 @import "../styles/select.css";
+@import "../styles/ui.css";
 
 *, *::before, *::after {
   margin: 0;

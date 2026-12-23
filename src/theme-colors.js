@@ -6,6 +6,7 @@
 import { resolveStyleForAppearance } from "./sidebar/styles-panel.js";
 import { isMidnightActive, effectiveAppearanceSetting, MIDNIGHT_COLORS } from "./midnight/midnight-mode.js";
 import { isNightVisionActive, nightVisionHex } from "./night-vision/night-vision-mode.js";
+import { applyUiInks } from "./ui/ui-inks.js";
 
 // Chrome surfaces painted from the JS-only `--theme-bg` custom property.
 // On iOS WKWebView these do not repaint reliably when the app regains
@@ -149,6 +150,7 @@ export function updatePrivateBoxColor(state, overrideBg, overrideFg) {
     root.setProperty("--private-box", (fg && fg.startsWith("#")) ? fg : (isDark ? "#ffffff" : "#000000"));
     root.setProperty("--theme-bg", bg);
     root.setProperty("--fg", uiFg);
+    applyUiInks(root, uiFg, bg);
     // Cursor mirrors applyActiveStyle's precedence (explicit cursor
     // override → fg override → luminance grey). This function runs
     // AFTER the style writes now, so it must agree with them rather

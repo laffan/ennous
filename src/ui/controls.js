@@ -1,0 +1,71 @@
+/**
+ * Markup for the shared controls (styles/ui.css), as HTML strings — the
+ * way the settings tabs and the modals build theirs. Everything passed in
+ * as `label`, `help` or `control` is HTML: escape anything a user typed.
+ * Attribute values (`id`, `value`, option values) are escaped here.
+ */
+
+export const escAttr = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+/** `{ "data-x": 1, disabled: true, hidden: false }` → an attribute string. */
+function attrs(map = {}) {
+  return Object.entries(map)
+    .filter(([, v]) => v !== false && v != null)
+    .map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${escAttr(v)}"`))
+    .join("");
+}
+
+/** A setting: label left, control right, help text under the label and
+ *  inside the row, so the divider falls after it. `for` ties the label to
+ *  the control's id. */
+export function row({ label, control, help, for: forId, className = "", attrs: extra }) {
+  return `<div class="ui-row${className ? ` ${className}` : ""}"${attrs(extra)}>
+    <label${attrs({ for: forId })}>${label}</label>
+    <div class="ui-row-control">${control}</div>
+    ${help ? `<p class="ui-help">${help}</p>` : ""}
+  </div>`;
+}
+
+/** On or off. */
+export function switchBox(id, checked, extra) {
+  return `<input type="checkbox" role="switch" class="ui-switch"${attrs({ id, checked: !!checked, ...extra })} />`;
+}
+
+const fillOf = (min, max, value) => {
+  const span = max - min;
+  return span > 0 ? Math.min(100, Math.max(0, ((value - min) / span) * 100)) : 0;
+};
+
+/** An amount. `text` is the value as it reads beside the track. */
+export function slider({ id, min, max, step, value, text, attrs: extra }) {
+  return `<span class="ui-slider"><input type="range"${attrs({ id, min, max, step, value, ...extra })} style="--p:${fillOf(min, max, value).toFixed(1)}%" /><output>${text ?? escAttr(value)}</output></span>`;
+}
+
+/** Repaint a slider's filled part — after setting `value` from code. */
+export function syncSlider(input) {
+  input.style.setProperty("--p", `${fillOf(+input.min || 0, input.max === "" ? 100 : +input.max, +input.value).toFixed(1)}%`);
+}
+
+/** Keep every slider under `root` filled up to its value as it moves. */
+export function installSliderFill(root) {
+  root.addEventListener("input", (e) => {
+    if (e.target?.matches?.(".ui-slider input[type=range]")) syncSlider(e.target);
+  });
+}
+
+/** One of several, in a menu. `options` is `[[value, label], …]`. */
+export function select(id, options, value, extra) {
+  return `<select${attrs({ id, ...extra })}>${options.map(([v, label]) =>
+    `<option${attrs({ value: v, selected: String(v) === String(value) })}>${label}</option>`).join("")}</select>`;
+}
+
+/** One of a few, side by side. The buttons carry `data-value`. */
+export function segmented({ options, value, label, attrs: extra }) {
+  return `<div class="ui-segmented" role="group"${attrs({ "aria-label": label, ...extra })}>${options.map(([v, text]) =>
+    `<button type="button"${attrs({ "data-value": v, "aria-pressed": String(String(v) === String(value)) })}>${text}</button>`).join("")}</div>`;
+}
+
+/** `kind`: "" | "primary" | "quiet" | "danger". */
+export function button(label, { id, kind = "", attrs: extra } = {}) {
+  return `<button type="button" class="ui-button${kind ? ` ${kind}` : ""}"${attrs({ id, ...extra })}>${label}</button>`;
+}
