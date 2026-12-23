@@ -33,16 +33,16 @@ export function rowColorRgba(key) {
   return entry ? entry.rgba : null;
 }
 
-/** The color palette's markup — a "clear" swatch, then one per
+/** The color palette's markup, a row of dots — "no colour", then one per
  *  ROW_COLORS entry, each carrying its key in `data-color-key` (empty
- *  for clear). `currentKey` highlights the active swatch (pass `null` to
+ *  for clear). `currentKey` rings the active dot (pass `null` to
  *  highlight "clear", or `undefined` to highlight nothing — used by the
  *  multi-select view when the selection has mixed colors). The To-do
  *  list draws it into its rows' markup (todo/todo-item-html.js). */
 export function colorPaletteHtml(currentKey) {
-  const swatch = (key, cls, title, style = "") => `<button type="button" class="tree-row-color-swatch${cls}${currentKey === key ? " active" : ""}" data-color-key="${key || ""}" title="${title}"${style}></button>`;
-  return `<div class="tree-row-menu-colors">${swatch(null, " tree-row-color-clear", "Clear color")}${
-    ROW_COLORS.map((c) => swatch(c.key, "", c.key[0].toUpperCase() + c.key.slice(1), ` style="--swatch-color: ${c.swatch}"`)).join("")
+  const dot = (key, title, attrs) => `<button type="button" data-color-key="${key || ""}" aria-pressed="${currentKey === key}" title="${title}" aria-label="${title}" ${attrs}><i></i></button>`;
+  return `<div class="tree-row-menu-colors ui ui-dots">${dot(null, "No colour", 'class="is-none"')}${
+    ROW_COLORS.map((c) => dot(c.key, c.key[0].toUpperCase() + c.key.slice(1), `style="--c: ${c.swatch}"`)).join("")
   }</div>`;
 }
 
@@ -54,7 +54,7 @@ export function createColorPalette(currentKey, onPick) {
   wrap.innerHTML = colorPaletteHtml(currentKey);
   const palette = wrap.firstElementChild;
   palette.addEventListener("click", (e) => {
-    const sw = e.target instanceof Element ? e.target.closest(".tree-row-color-swatch") : null;
+    const sw = e.target instanceof Element ? e.target.closest("[data-color-key]") : null;
     if (!sw) return;
     e.stopPropagation();
     onPick(sw.dataset.colorKey || null);

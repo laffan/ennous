@@ -296,15 +296,13 @@ export async function startTimerFor(state, id, subId = null) {
 }
 
 /** What a click on the toggle does (`back`: ⌘- or ⇧-click): one step
- *  through the states, or — a plain click on a completed to-do — delete
- *  it for good. A sub-to-do's toggle (`subId`) works the same. Resolves to the action taken ("delete", a status, or
- *  null for none). */
+ *  through the states. A sub-to-do's toggle (`subId`) works the same.
+ *  Resolves to the status it moved to, or null for none. */
 export async function clickTodo(state, id, back = false, subId = null) {
   const found = findItem(state, id, subId);
   if (!found) return null;
   const action = clickAction(statusOf(found.item), back);
-  if (action === "delete") await (subId ? removeSub(state, id, subId) : removeTodo(state, id));
-  else if (action) await setTodoStatus(state, id, action, subId);
+  if (action) await setTodoStatus(state, id, action, subId);
   return action;
 }
 
@@ -334,7 +332,7 @@ export function setTodoColor(state, id, color) {
   return updateTodo(state, id, { color: color || null });
 }
 
-/** "Create Document": make a document for the to-do in its desk's Inbox
+/** "New document" in the File menu: make a document for the to-do in its desk's Inbox
  *  — named after the to-do, whose title is its first line — and link it.
  *  An unassigned to-do (or one whose desk is gone) takes the desk in
  *  front, where the document is made. The document isn't opened; the

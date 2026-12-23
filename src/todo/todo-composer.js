@@ -1,35 +1,24 @@
 /**
- * The To-do list's composer — the new to-do at the top of the list,
- * laid out as a to-do is: a (blank) box, a title, notes (markdown,
- * todo-notes.js) and, under the notes, where it goes, on two lines:
+ * The To-do list's composer — the new to-do at the top of the list. One
+ * line, until you click it or type in it; then it is laid out as an open
+ * to-do is, with notes (markdown, todo-notes.js), its desk and its file.
  *
- *   - a search field that attaches a file, from any desk
- *     (todo-search.js#mountFileSearch — the one that used to be the
- *     list's whole head). A picked file shows in its place, with an ×.
- *   - the desk it goes to, named, which drops down "Unassigned" and then
- *     the desks: a to-do can go to a desk without a file, or to none. A
- *     file moves the to-do to the file's desk; picking another desk (or
- *     Unassigned) lets go of a file on a different one — a to-do and its
- *     file are always on the same desk.
+ * The file picker (todo-search.js) finds files on any desk. Picking one
+ * moves the to-do to the file's desk; picking another desk (or
+ * Unassigned) lets go of a file on a different one — a to-do and its
+ * file are always on the same desk.
  *
- * Nothing is needed but something to keep: Enter in the title (or ⌘↩
- * in the notes, or Enter in an empty search field) adds the to-do — to
- * the file's desk, else the one picked (Unassigned included), else the
- * desk in front — once it has a title, a note or a file. The composer
- * then clears and keeps the keyboard, ready for the next one.
+ * Nothing is needed but something to keep: Enter in the title (or ⌘↩ in
+ * the notes, or Add) adds the to-do — to the file's desk, else the one
+ * picked, else the desk in front — once it has a title, a note or a
+ * file. It then folds back to one line and keeps the keyboard, ready for
+ * the next. Left empty, it folds when the keyboard goes elsewhere.
  */
-import { escHtml, leafIcon, typeIcons } from "../sidebar/files-panel-shared.js";
+import { button } from "../ui/controls.js";
 import { addTodo } from "./todo-store.js";
-import { mountFileSearch } from "./todo-search.js";
+import { openFilePicker } from "./todo-search.js";
 import { mountNotes } from "./todo-notes.js";
-import { statusIcon } from "./todo-status.js";
-import { UNASSIGNED, UNASSIGNED_SVG, CHEVRON } from "./todo-item-html.js";
-import { deskChoices, wireDeskMenu } from "./todo-desk-menu.js";
-
-const SEARCH = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="M10.25 10.25 13.5 13.5"/></svg>`;
-const CROSS = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`;
-
-const deskNameOf = (state, id) => (id ? deskChoices(state).find((d) => d.deskId === id)?.name || "Untitled desk" : UNASSIGNED);
+import { PLUS, deskChoices, deskSelectHtml, fieldHtml, fileButtonHtml } from "./todo-item-html.js";
 
 /**
  * Mount the composer into `host`.
@@ -44,37 +33,25 @@ export function mountComposer(state, host, { onCreated = null } = {}) {
   const el = document.createElement("section");
   el.className = "todo-composer";
   el.setAttribute("aria-label", "New to-do");
-  el.innerHTML = `<span class="todo-status todo-composer-box" aria-hidden="true">${statusIcon("inactive")}</span>
-    <div class="todo-main">
-      <textarea class="todo-composer-title" rows="1" placeholder="New To-Do" spellcheck="false" aria-label="New to-do"></textarea>
-      <div class="todo-composer-notes"></div>
-      <div class="todo-attach">
-        <div class="todo-attach-line">
-          <span class="todo-find">
-            ${SEARCH}
-            <input class="todo-find-input" type="search" placeholder="Attach a file…" spellcheck="false" autocomplete="off" aria-label="Attach a file" />
-          </span>
-          <span class="todo-attach-file" hidden></span>
-          <div class="todo-find-results" role="listbox" hidden></div>
-        </div>
-        <div class="todo-attach-line">
-          <button type="button" class="todo-desk-btn" aria-haspopup="listbox"><span class="todo-desk-btn-icon"></span><span class="todo-desk-btn-name"></span>${CHEVRON}</button>
-          <div class="todo-desk-menu" role="listbox" hidden></div>
-        </div>
-      </div>
+  el.innerHTML = `<div class="todo-head">
+      <span class="todo-status" aria-hidden="true">${PLUS}</span>
+      <textarea class="todo-composer-title" rows="1" placeholder="New to-do" spellcheck="false" aria-label="New to-do"></textarea>
+    </div>
+    <div class="todo-composer-body" hidden>
+      <div class="todo-composer-notes ui-field"></div>
+      <div class="todo-composer-fields"></div>
+      <div class="todo-composer-foot">${button("Cancel", { kind: "quiet", attrs: { "data-composer": "cancel" } })}${button("Add", { kind: "primary", attrs: { "data-composer": "add" } })}</div>
     </div>`;
   host.appendChild(el);
 
   const title = el.querySelector(".todo-composer-title");
-  const find = el.querySelector(".todo-find");
-  const input = el.querySelector(".todo-find-input");
-  const fileChip = el.querySelector(".todo-attach-file");
-  const deskBtn = el.querySelector(".todo-desk-btn");
-  const deskMenu = el.querySelector(".todo-desk-menu");
+  const body = el.querySelector(".todo-composer-body");
+  const fields = el.querySelector(".todo-composer-fields");
 
   let file = null;    // the attached file: a picker leaf { fileId, type, name, deskId, deskName }
   let picked = false; // a desk (or Unassigned) picked from the menu…
   let deskId = null;  // …and which: a desk's id, or null for Unassigned
+  let picker = null;
 
   /** Where the to-do goes: the file's desk, else the one picked (null
    *  for Unassigned), else the desk in front. */
@@ -94,23 +71,13 @@ export function mountComposer(state, host, { onCreated = null } = {}) {
     title.style.height = `${title.scrollHeight}px`;
   }
 
-  /** The two lines: the search field, or the attached file in its place;
-   *  under it, the desk the to-do will go to, by name. */
   function paint() {
-    find.hidden = !!file;
-    fileChip.hidden = !file;
-    fileChip.innerHTML = file
-      ? `<span class="todo-attach-name">${leafIcon(file)}<span class="todo-file-name">${escHtml(file.name)}</span></span>
-         <button type="button" class="todo-file-unlink" data-composer="unattach" data-tooltip="Remove" aria-label="Remove file">${CROSS}</button>`
-      : "";
-    const target = targetDesk();
-    const name = deskNameOf(state, target);
-    deskBtn.querySelector(".todo-desk-btn-icon").innerHTML = target ? typeIcons.desk : UNASSIGNED_SVG;
-    deskBtn.querySelector(".todo-desk-btn-name").textContent = name;
-    deskBtn.classList.toggle("is-unassigned", !target);
-    deskBtn.dataset.tooltip = "Desk";
-    deskBtn.setAttribute("aria-label", `Desk: ${name}`);
+    fields.innerHTML = fieldHtml("Desk", deskSelectHtml(state, targetDesk(), "todo-composer-desk"), "todo-composer-desk")
+      + fieldHtml("File", fileButtonHtml(file));
   }
+
+  const setOpen = (on) => { body.hidden = !on; };
+  const isEmpty = () => !title.value.trim() && !notes.value().trim() && !file;
 
   function reset() {
     title.value = "";
@@ -120,22 +87,32 @@ export function mountComposer(state, host, { onCreated = null } = {}) {
     deskId = null;
     fit();
     paint();
+    setOpen(false);
   }
 
   /** Add the to-do, if there is anything to keep. */
   function submit() {
-    const t = title.value.replace(/\s+/g, " ").trim();
+    if (isEmpty()) return;
     const n = notes.value();
-    const desk = targetDesk();
-    if (!t && !n.trim() && !file) return false;
-    const todo = addTodo(state, desk, {
-      title: t, notes: n.trim() ? n : "", fileId: file?.fileId || null, fileType: file?.type || null,
+    const todo = addTodo(state, targetDesk(), {
+      title: title.value.replace(/\s+/g, " ").trim(),
+      notes: n.trim() ? n : "",
+      fileId: file?.fileId || null,
+      fileType: file?.type || null,
     });
     reset();
     title.focus();
     onCreated?.(todo);
-    return true;
   }
+
+  el.addEventListener("click", (e) => {
+    const t = /** @type {Element} */ (e.target);
+    const act = t.closest("[data-composer]")?.dataset.composer;
+    if (act === "add") submit();
+    else if (act === "cancel") reset();
+    else if (t.closest('[data-act="file"]')) pickFile(t.closest('[data-act="file"]'));
+    else if (body.hidden) { setOpen(true); title.focus(); }
+  });
 
   // ── Title ──
   title.addEventListener("input", () => {
@@ -145,52 +122,41 @@ export function mountComposer(state, host, { onCreated = null } = {}) {
       title.setSelectionRange(at, at);
     }
     fit();
+    if (title.value) setOpen(true);
   });
   title.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.altKey && !e.isComposing) {
       e.preventDefault();
       submit();
-    }
+    } else if (e.key === "Tab" && !e.shiftKey) setOpen(true); // and on into the notes
+  });
+  el.addEventListener("focusout", () => {
+    setTimeout(() => { if (!picker && !el.contains(document.activeElement) && isEmpty()) setOpen(false); }, 0);
   });
 
-  // ── The file search ──
-  // Enter in an empty search field adds, as Enter in the title does.
-  // Listening ahead of the search's own handler, which empties the field
-  // when Enter picks a file — after it, a pick would read as an add.
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.isComposing && !input.value.trim()) submit();
-  });
-  mountFileSearch(state, input, el.querySelector(".todo-find-results"), (leaf) => {
-    file = leaf;
+  // ── Desk and file ──
+  fields.addEventListener("change", ({ target }) => {
+    picked = true;
+    deskId = target.value || null;
+    if (file && file.deskId !== deskId) file = null;
     paint();
     title.focus();
-    title.setSelectionRange(title.value.length, title.value.length);
   });
-  fileChip.addEventListener("click", (e) => {
-    if (!(e.target instanceof Element) || !e.target.closest('[data-composer="unattach"]')) return;
-    file = null;
-    paint();
-    input.focus();
-  });
+  function pickFile(anchor) {
+    picker = openFilePicker(state, anchor, {
+      deskId: targetDesk(),
+      fileId: file?.fileId || null,
+      onPick: (r) => {
+        file = r.kind === "file" ? r : null;
+        paint();
+        title.focus();
+      },
+      onClose: () => { picker = null; },
+    });
+  }
 
-  // ── The desk menu (todo-desk-menu.js) ──
-  const deskPicker = wireDeskMenu(state, {
-    button: deskBtn,
-    menu: deskMenu,
-    current: targetDesk,
-    onPick: (id) => {
-      picked = true;
-      deskId = id;
-      if (file && file.deskId !== id) file = null;
-      paint();
-      title.focus();
-    },
-    onDismiss: (how) => { if (how === "escape") deskBtn.focus(); },
-  });
-  deskBtn.addEventListener("click", () => deskPicker.toggle());
-
-  // A desk renamed or removed, or the desk in front changing, shows on
-  // the button.
+  // A desk renamed or removed, or the desk in front changing, shows in
+  // the menu.
   const EVENTS = ["desks-changed", "active-desk-changed", "files-changed"];
   for (const ev of EVENTS) state.on(ev, paint);
 
@@ -199,7 +165,7 @@ export function mountComposer(state, host, { onCreated = null } = {}) {
     el,
     focus() { title.focus({ preventScroll: true }); },
     destroy() {
-      deskPicker.close();
+      picker?.close();
       for (const ev of EVENTS) state.off(ev, paint);
       notes.destroy();
       el.remove();

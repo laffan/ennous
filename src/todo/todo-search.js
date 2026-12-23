@@ -1,17 +1,13 @@
 /**
- * The to-do's magnifying glass: find a desk or a file, across every
- * desk, and pick it. A desk moves the to-do there — "Unassigned", first,
- * takes it off its desk; a file links it (and moves the to-do to the
- * file's desk). Mounted inside the panel, under
- * the row it was opened from; ↑ / ↓ and Enter, or a click, pick;
- * Escape or a press outside closes it.
- *
- * Also the composer's attach field (`mountFileSearch`, todo-composer.js):
- * every file on every desk, and picking one attaches it to the new to-do.
+ * The To-do list's file picker: the File field of an open to-do, or of
+ * the composer. A popover with a search field over a list — None, New
+ * document, then files. Empty, it lists the files on the to-do's desk;
+ * typed in, it finds files on every desk, the desk in front's first.
+ * ↑ / ↓ and Enter, or a click, pick; Escape or a press outside closes it.
  */
-import { escHtml, leafIcon, typeIcons } from "../sidebar/files-panel-shared.js";
+import { escHtml, leafIcon } from "../sidebar/files-panel-shared.js";
 import { allDeskLeaves } from "../state/cross-desk.js";
-import { UNASSIGNED, UNASSIGNED_SVG } from "./todo-item-html.js";
+import { openPopover } from "../ui/popover.js";
 
 const MAX_ROWS = 40;
 
@@ -20,162 +16,74 @@ const MAX_ROWS = 40;
  *  so neither would open from the link. */
 const linkable = (f) => f.fileId && f.type !== "pdf" && f.type !== "project";
 
-const matcher = (query) => {
+/** Every word of the query must be in the file's name or its desk's. */
+function fileResults(state, query, deskId) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return { words, hit: (text) => words.every((w) => text.toLowerCase().includes(w)) };
-};
-
-/** Every linkable file whose name (or desk's name) holds every word of
- *  the query, the desk in front's first. */
-function fileResults(state, query) {
-  const { words, hit } = matcher(query);
-  if (!words.length) return [];
-  return allDeskLeaves(state)
-    .filter((f) => linkable(f) && hit(`${f.name} ${f.deskName}`))
-    .slice(0, MAX_ROWS)
-    .map((f) => ({ kind: "file", ...f }));
-}
-
-const rowHtml = (r, i, picked) => `<button type="button" class="todo-search-row${i === picked ? " picked" : ""}" data-i="${i}">
-    ${r.kind !== "desk" ? leafIcon(r) : r.deskId ? typeIcons.desk : UNASSIGNED_SVG}
-    <span class="todo-search-name">${escHtml(r.name)}</span>
-    ${r.kind === "file" ? `<span class="todo-search-desk">${escHtml(r.deskName)}</span>` : ""}
-  </button>`;
-
-/**
- * The composer's file search: type, and the files that match drop down
- * under it; ↑ / ↓ and Enter, or a click, pick one (`onPick(leaf)`), and
- * the field clears. Escape clears a field with something in it; on an
- * empty one it is left to the list (which closes its host).
- *
- * @param {object} state
- * @param {HTMLInputElement} input
- * @param {HTMLElement} list   Where the results go (hidden while empty).
- * @param {(leaf: object) => void} onPick
- */
-export function mountFileSearch(state, input, list, onPick) {
-  let rows = [];
-  let picked = 0;
-  const draw = () => {
-    rows = fileResults(state, input.value.trim());
-    picked = Math.min(picked, Math.max(0, rows.length - 1));
-    list.hidden = !input.value.trim();
-    list.innerHTML = rows.length
-      ? rows.map((r, i) => rowHtml(r, i, picked)).join("")
-      : `<div class="todo-search-empty">No files found</div>`;
-    list.querySelector(".picked")?.scrollIntoView({ block: "nearest" });
-  };
-  const clear = () => { input.value = ""; picked = 0; draw(); };
-  const choose = (i) => {
-    const r = rows[i];
-    if (!r) return;
-    clear();
-    onPick(r);
-  };
-  input.addEventListener("input", () => { picked = 0; draw(); });
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" && rows.length) { e.preventDefault(); picked = Math.min(rows.length - 1, picked + 1); draw(); }
-    else if (e.key === "ArrowUp" && rows.length) { e.preventDefault(); picked = Math.max(0, picked - 1); draw(); }
-    else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); choose(picked); }
-    else if (e.key === "Escape" && input.value) { e.preventDefault(); e.stopPropagation(); clear(); }
-  });
-  list.addEventListener("pointerdown", (e) => {
-    const b = e.target instanceof Element ? e.target.closest(".todo-search-row") : null;
-    if (!b) return;
-    e.preventDefault();
-    choose(Number(b.dataset.i));
-  });
-  // Leaving the field (and not for one of its rows) folds the list away.
-  input.addEventListener("blur", () => { list.hidden = true; });
-  input.addEventListener("focus", () => { if (input.value.trim()) draw(); });
-  draw();
-}
-
-/** Unassigned and the desks first, then files; every word of the query
- *  must appear in the name (files also match on their desk's name). An
- *  empty query lists Unassigned and the desks, then the files on
- *  `deskId` — on the desk in front, for an unassigned to-do. */
-function results(state, query, deskId) {
-  const { words, hit } = matcher(query);
-  const deskNames = new Map((state.settings?.desks || []).map((d) => [d.id, d.name || "Untitled desk"]));
-  const desks = [{ kind: "desk", deskId: null, name: UNASSIGNED }, ...(state.fileTree || []).filter((n) => n.type === "desk")
-    .map((n) => ({ kind: "desk", deskId: n.id, name: deskNames.get(n.id) || n.name || "Untitled desk" }))]
-    .filter((d) => !words.length || hit(d.name));
-  const filesOf = deskId || state.settings?.activeDeskId;
-  const leaves = allDeskLeaves(state)
-    .filter(linkable)
-    .filter((f) => (words.length ? hit(`${f.name} ${f.deskName}`) : f.deskId === filesOf))
-    .map((f) => ({ kind: "file", ...f }));
-  return [...desks, ...leaves].slice(0, MAX_ROWS);
+  const near = deskId || state.settings?.activeDeskId;
+  return allDeskLeaves(state).filter((f) => {
+    if (!linkable(f)) return false;
+    if (!words.length) return f.deskId === near;
+    const text = `${f.name} ${f.deskName}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  }).slice(0, MAX_ROWS).map((f) => ({ kind: "file", ...f }));
 }
 
 /**
  * @param {object} state
- * @param {HTMLElement} host   Positioned container (the panel).
- * @param {HTMLElement} row    The to-do's row, to sit under.
- * @param {object} todo
- * @param {(pick: object) => void} onPick  `{ kind: "desk", deskId }` (deskId
- *   null: Unassigned) or a file leaf.
- * @param {() => void} [onClose]  Called once it is gone, picked or not.
- * @returns {{ close(): void }}
+ * @param {HTMLElement} anchor  The File field.
+ * @param {object} o
+ * @param {string|null} o.deskId   Whose files an empty search lists.
+ * @param {string|null} o.fileId   The file linked now.
+ * @param {boolean} [o.canCreate]  Offer "New document".
+ * @param {(pick: object) => void} o.onPick  `{ kind: "none" }`,
+ *   `{ kind: "new" }`, or `{ kind: "file", …leaf }`.
+ * @param {() => void} [o.onClose]  Once it is gone, picked or not.
+ * @returns {{ close(): void } | null}  Null when the press closed it.
  */
-export function openTodoSearch(state, host, row, todo, onPick, onClose = () => {}) {
+export function openFilePicker(state, anchor, { deskId, fileId, canCreate = false, onPick, onClose }) {
   const box = document.createElement("div");
-  box.className = "todo-search";
-  box.innerHTML = `<input class="todo-search-input" type="search" placeholder="Desk or file…" spellcheck="false" autocomplete="off" aria-label="Find a desk or file" />
-    <div class="todo-search-results" role="listbox"></div>`;
-  host.appendChild(box);
+  box.innerHTML = `<input class="ui-field" type="search" placeholder="Find a file" spellcheck="false" autocomplete="off" aria-label="Find a file" />
+    <div class="ui-list" role="listbox" aria-label="Files"></div>`;
   const input = box.querySelector("input");
-  const list = box.querySelector(".todo-search-results");
-  // Under the row, inside the panel's scroll box.
-  const hr = host.getBoundingClientRect();
-  const rr = row.getBoundingClientRect();
-  box.style.top = `${rr.bottom - hr.top + 2}px`;
+  const list = box.querySelector(".ui-list");
+  const popover = openPopover(anchor, box, { align: "start", label: "File", className: "todo-file-picker", onClose });
+  if (!popover) return null;
 
   let rows = [];
-  let picked = 0;
+  let at = 0;
   const draw = () => {
-    rows = results(state, input.value.trim(), todo.deskId);
-    picked = Math.min(picked, Math.max(0, rows.length - 1));
-    list.innerHTML = rows.length
-      ? rows.map((r, i) => rowHtml(r, i, picked)).join("")
-      : `<div class="todo-search-empty">Nothing found</div>`;
-    list.querySelector(".picked")?.scrollIntoView({ block: "nearest" });
+    const query = input.value.trim();
+    const files = fileResults(state, query, deskId);
+    rows = query ? files : [{ kind: "none", name: "None" }, ...(canCreate ? [{ kind: "new", name: "New document" }] : []), ...files];
+    list.innerHTML = rows.map((r) =>
+      `<button type="button" role="option" tabindex="-1">${r.kind === "file" ? leafIcon(r) : ""}<span class="todo-file-name">${escHtml(r.name)}</span>${
+        query ? `<span class="ui-help">${escHtml(r.deskName || "")}</span>` : ""}</button>`).join("") || `<p class="ui-help">No files found</p>`;
+    mark(query ? 0 : Math.max(0, rows.findIndex((r) => (r.fileId || null) === (fileId || null) && r.kind !== "new")));
+    popover.place();
+  };
+  const mark = (i) => {
+    at = Math.max(0, Math.min(rows.length - 1, i));
+    [...list.children].forEach((b, k) => b.setAttribute("aria-current", String(k === at)));
+    list.children[at]?.scrollIntoView({ block: "nearest" });
   };
   const choose = (i) => {
     const r = rows[i];
     if (!r) return;
-    close();
+    popover.close();
     onPick(r);
   };
 
-  input.addEventListener("input", () => { picked = 0; draw(); });
+  input.addEventListener("input", draw);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); picked = Math.min(rows.length - 1, picked + 1); draw(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); picked = Math.max(0, picked - 1); draw(); }
-    else if (e.key === "Enter") { e.preventDefault(); choose(picked); }
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key === "ArrowDown") { e.preventDefault(); mark(at + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); mark(at - 1); }
+    else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); choose(at); }
   });
-  // pointerdown, not click: the input's blur would otherwise come first.
-  list.addEventListener("pointerdown", (e) => {
-    const b = e.target instanceof Element ? e.target.closest(".todo-search-row") : null;
-    if (!b) return;
-    e.preventDefault();
-    choose(Number(b.dataset.i));
+  list.addEventListener("click", (e) => {
+    const b = e.target instanceof Element ? e.target.closest("button") : null;
+    if (b) choose([...list.children].indexOf(b));
   });
-  const onOutside = (e) => { if (!box.contains(e.target)) close(); };
-  document.addEventListener("pointerdown", onOutside, true);
-
-  let closed = false;
-  function close() {
-    if (closed) return;
-    closed = true;
-    document.removeEventListener("pointerdown", onOutside, true);
-    box.remove();
-    onClose();
-  }
-
   draw();
   input.focus();
-  return { close };
+  return popover;
 }

@@ -6,8 +6,8 @@
  * A click moves forward; ⌘-click (or ⇧-click) moves back, stopping at
  * inactive. Complete is where a finished to-do goes: it leaves the list
  * for the panel's Completed section. A click on a completed to-do's
- * toggle deletes it for good — its hover shows a red trash can to say
- * so. Hovering any toggle previews what a click will do, held modifier
+ * toggle unticks it, back to inactive (deleting is the row's ×). Hovering
+ * any toggle previews what a click will do, held modifier
  * included (`clickAction`, todo-panel.js).
  *
  * Primed and active to-dos are pulled out of their desks to the top of
@@ -43,14 +43,14 @@ export function statusOf(todo) {
 }
 
 /**
- * What a click on the toggle does from `status`: a status to move to,
- * "delete" (a plain click on a completed to-do), or null (stepping back
- * from inactive — there is nothing before it).
+ * What a click on the toggle does from `status`: the status to move to
+ * (a completed to-do starts over), or null (stepping back from inactive —
+ * there is nothing before it).
  */
 export function clickAction(status, back = false) {
   const i = STATES.indexOf(status);
   if (back) return i > 0 ? STATES[i - 1] : null;
-  return i < STATES.length - 1 ? STATES[i + 1] : "delete";
+  return STATES[(i + 1) % STATES.length];
 }
 
 /**
@@ -80,25 +80,22 @@ const ACTION = {
   primed: "click to prime",
   active: "click to start",
   complete: "click to complete",
-  delete: "click to delete for good",
 };
 /** The toggle's tooltip: where it is, and what a click would do. */
 export function statusLabel(status, back = false) {
   const action = clickAction(status, back);
-  return action ? `${LABEL[status]} — ${ACTION[action]}` : LABEL[status];
+  if (!action) return LABEL[status];
+  return `${LABEL[status]}, ${status === "complete" && !back ? "click to untick" : ACTION[action]}`;
 }
 
 /** One icon per state, all on the same rounded square. Complete fills
- *  the square; its tick is punched out in the paper's colour (CSS). The
- *  trash can is the delete a click on a completed to-do performs, shown
- *  (red) only as that hover's preview. */
+ *  the square; its tick is punched out in the paper's colour (CSS). */
 const BOX = `<rect x="2.5" y="2.5" width="11" height="11" rx="3"/>`;
 const ICONS = {
   inactive: `<svg viewBox="0 0 16 16" aria-hidden="true">${BOX}</svg>`,
   primed: `<svg viewBox="0 0 16 16" aria-hidden="true">${BOX}<circle class="todo-status-fill" cx="8" cy="8" r="1.9"/></svg>`,
   active: `<svg viewBox="0 0 16 16" aria-hidden="true">${BOX}<path class="todo-status-fill" d="M6.6 5.4v5.2L10.9 8z"/></svg>`,
   complete: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect class="todo-status-fill" x="2.5" y="2.5" width="11" height="11" rx="3"/><path class="todo-status-tick" d="M5.3 8.2l1.8 1.8 3.6-3.9"/></svg>`,
-  delete: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 4.25h10.5M6.25 4.25V3a.75.75 0 0 1 .75-.75h2a.75.75 0 0 1 .75.75v1.25M4 4.25l.6 8.4a1 1 0 0 0 1 .93h4.8a1 1 0 0 0 1-.93l.6-8.4M6.75 6.75v4.25M9.25 6.75v4.25"/></svg>`,
 };
 export const statusIcon = (s) => ICONS[s] || ICONS.inactive;
 

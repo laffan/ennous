@@ -4,7 +4,7 @@
  * over everything but the modal band (`--z-todo`). ⌘ tapped twice
  * (triple-tap-triggers.js) or "To-do List" in the command palette
  * toggles it; Escape closes it, and so does a press anywhere outside it
- * (`onOutside`) — on whatever is under it, that is, not on what floats
+ * (`onOutside`; the × is for a window with little outside to press) — on whatever is under it, that is, not on what floats
  * over it: the palette, a modal or Courier leave it where it is.
  *
  * The list inside is todo-list.js, which the Desk Dashboard's sidebar
@@ -43,7 +43,7 @@ function mountPanel(state) {
   // Where the keyboard was, to hand it back on close.
   const returnFocus = document.activeElement;
   const el = document.createElement("aside");
-  el.className = "todo-panel";
+  el.className = "todo-panel ui-float";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", "To-do list");
   document.body.appendChild(el);

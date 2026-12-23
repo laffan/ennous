@@ -1,37 +1,29 @@
 /* ===== To-do list (src/todo/todo-list.js) =====
-   Hyper minimal, after Things: desk headings, a round-cornered box and
-   a title per item, a note and sub-to-dos under the title when the item
-   is open. One scrolling column: the file section (the panel over a
-   file), the composer, then the list. `.todo-list` is the list wherever
-   it is mounted; `.todo-panel` the floating shell (todo-panel.js) that
-   flies in from the right and floats 20 px inside the window's edges,
-   every corner showing. The Desk Dashboard's sidebar mounts the same
-   list (desk-dashboard.css). The editor's to-do button is at the end. */
+   After Things. One scrolling column: the file section (the panel over a
+   file), the composer, then the list under quiet headings. `.todo-list`
+   is the list wherever it is mounted, with the shared controls (ui.css);
+   `.todo-panel` the floating shell (todo-panel.js) that flies in from the
+   right and floats inside the window's edges, every corner showing. The
+   Desk Dashboard's sidebar mounts the same list (desk-dashboard.css). The
+   editor's to-do button is at the end. */
 
 .todo-list {
-  /* The item search (todo-search.js) hangs inside it, placed from its top. */
   position: relative;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
-  color: var(--fg);
-  font-family: var(--ui-font-family);
-  font-size: 13px;
   outline: none;
 }
-
 .todo-panel {
   position: fixed;
-  top: calc(20px + var(--top-chrome-inset, 0px));
-  right: 20px;
-  bottom: 20px;
-  width: min(340px, calc(100vw - 40px));
+  top: calc(16px + var(--top-chrome-inset, 0px));
+  right: 16px;
+  bottom: 16px;
+  width: min(340px, calc(100vw - 32px));
   z-index: var(--z-todo);
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-  border-radius: 12px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.06);
-  /* Parked past the right edge — its own width plus the 20 px inset. */
+  padding: 8px 0 0;
+  border-radius: var(--ui-radius-dialog);
+  box-shadow: var(--ui-shadow-dialog);
+  /* Parked past the right edge. */
   transform: translateX(calc(100% + 24px));
   transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -40,397 +32,146 @@
   .todo-panel { transition: none; }
 }
 
-/* ---- The column, and the panel's × ---- */
-.todo-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 2px 10px 14px;
+.todo-panel-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 8px 0 16px; }
+/* A press outside closes the panel. Where it nearly fills the window, or
+   there is no keyboard for Escape, it has a × too. */
+.todo-panel-head .ui-icon-button { display: none; }
+@media (pointer: coarse), (max-width: 600px) {
+  .todo-panel-head .ui-icon-button { display: grid; }
 }
-.todo-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-}
-.todo-list > .todo-close ~ .todo-scroll { padding-top: 30px; }
+.todo-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 14px; }
 
-/* ---- The composer (todo-composer.js) ----
-   A new to-do laid out as an open one: a (blank) box, a title, notes,
-   and under them where it goes, a line each — a file search, then the
-   desk (or Unassigned), named, with its menu. */
-.todo-composer {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin: 8px 0 4px;
-  padding: 8px 8px 10px;
-  border-radius: 7px;
-  background: var(--theme-bg, var(--bg));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 9%, transparent), 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-.todo-composer .todo-composer-box,
-.todo-composer .todo-composer-box:hover { cursor: default; opacity: 0.3; }
-.todo-attach {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 6px;
-}
-/* Each line is the box its drop-down (the file results, the desk menu)
-   hangs from. */
-.todo-attach-line {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 24px;
-}
-.todo-attach .todo-find { margin-right: 0; padding: 3px 7px; font-size: 12px; }
-.todo-find[hidden],
-.todo-attach-file[hidden],
-.todo-desk-menu[hidden] { display: none; }
-.todo-attach-file {
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  font-size: 11.5px;
-  line-height: 16px;
-}
-.todo-attach-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  opacity: 0.75;
-}
-.todo-attach-name .tree-type-icon,
-.todo-attach-name .custom-icon { flex: 0 0 auto; width: 10px; height: 10px; }
-.todo-attach-file .todo-file-unlink { opacity: 0.45; }
-/* The desk line: the desk's name on the same quiet ground as the search
-   above it, a chevron at its end for the menu. */
-.todo-desk-btn {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 7px;
-  font: inherit;
-  font-size: 12px;
-  line-height: 16px;
-  text-align: left;
-  color: inherit;
-  background: rgba(128, 128, 128, 0.07);
-  border: 1px solid transparent;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.todo-desk-btn:hover { background: rgba(128, 128, 128, 0.12); }
-.todo-desk-btn[aria-expanded="true"],
-.todo-desk-btn:focus-visible {
-  outline: none;
-  background: none;
-  border-color: color-mix(in srgb, var(--fg) 22%, transparent);
-}
-.todo-desk-btn-icon { flex: 0 0 auto; display: inline-flex; opacity: 0.55; }
-.todo-list .todo-desk-btn-icon svg { width: 13px; height: 13px; stroke-width: 1.6; }
-.todo-desk-btn-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.8;
-}
-.todo-desk-btn.is-unassigned .todo-desk-btn-name { opacity: 0.5; }
-.todo-list .todo-desk-btn .todo-desk-chevron { flex: 0 0 auto; width: 12px; height: 12px; opacity: 0.4; }
-.todo-desk-menu {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  z-index: 3;
-  min-width: 160px;
-  max-width: 100%;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 4px;
-  box-sizing: border-box;
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
-  border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
-}
-/* Flipped by todo-desk-menu.js where the list would cut it off. */
-.todo-desk-menu.above { top: auto; bottom: calc(100% + 2px); }
-.todo-desk-menu.end { left: auto; right: 0; }
-.todo-desk-menu .todo-search-row svg { width: 13px; height: 13px; opacity: 0.6; }
-/* Unassigned heads the menu, set off from the desks under it. */
-.todo-desk-menu-sep {
-  height: 1px;
-  margin: 4px 6px;
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
-}
-
-/* The file search (todo-search.js#mountFileSearch): a quiet field that
-   only shows its edge when in use. */
-.todo-find {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: 4px;
-  padding: 5px 8px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: rgba(128, 128, 128, 0.07);
-  transition: border-color 0.15s, background 0.15s;
-}
-.todo-find:focus-within {
-  background: none;
-  border-color: color-mix(in srgb, var(--fg) 22%, transparent);
-}
-.todo-list .todo-find svg { flex: 0 0 auto; width: 13px; height: 13px; opacity: 0.45; }
-.todo-find-input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  outline: none;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.todo-find-input::placeholder { color: inherit; opacity: 0.4; }
-.todo-find-input::-webkit-search-cancel-button { display: none; }
-/* Its results hang under the field, over the list. */
-.todo-find-results {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  z-index: 2;
-  max-height: 300px;
-  overflow-y: auto;
-  padding: 4px;
-  box-sizing: border-box;
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
-  border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
-}
-.todo-find-results[hidden] { display: none; }
-.todo-head-btn,
-.todo-group-add,
-.todo-tools button,
-.todo-file-unlink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: inherit;
-  background: none;
-  border: none;
-  border-radius: 5px;
-  opacity: 0.45;
-  cursor: pointer;
-}
-.todo-head-btn:hover,
-.todo-group-add:hover,
-.todo-tools button:hover,
-.todo-file-unlink:hover { opacity: 0.9; background: rgba(128, 128, 128, 0.12); }
 .todo-list svg {
   width: 14px;
   height: 14px;
-  fill: none;
   stroke: currentColor;
   stroke-width: 1.3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.todo-list .ui-icon-button svg { width: 16px; height: 16px; }
 
-/* ---- Body: desk groups ---- */
-.todo-body { position: relative; }
-.todo-group { margin-top: 12px; }
-.todo-group-head {
+/* ---- Headings: Up next, a desk, a file ---- */
+.todo-group-head,
+.todo-file-ctx-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin: 0 6px 4px 8px;
-  padding-bottom: 3px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  gap: 6px;
+  min-height: 18px;
+  padding: 14px 8px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-ink-2);
 }
-.todo-group-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  opacity: 0.55;
+.todo-group-name,
+.todo-file-ctx-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-group-add,
+.todo-tools button,
+.todo-sub-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
 }
-.todo-group-add { width: 18px; height: 18px; opacity: 0; }
-.todo-group-head:hover .todo-group-add { opacity: 0.45; }
-.todo-group-add svg { width: 12px; height: 12px; }
-
+.todo-group-add { margin: -2px 0; opacity: 0; }
+.todo-group-head:hover .todo-group-add,
+.todo-group-add:focus-visible { opacity: 1; }
+.todo-group-add:hover,
+.todo-tools button:hover,
+.todo-sub-delete:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .todo-items { list-style: none; margin: 0; padding: 0; }
 
 /* ---- An item ----
-   Its colour (the palette at the foot of an open row) is a wash laid
-   over whatever ground the row has — none, the hover's, the open card's
-   — as a background image, so those keep working under it. The active
-   to-do, inverted, drops it. */
+   A head line, and what is under it set in to the title. Its colour is a
+   wash over whatever ground the row has, as a background image, so the
+   open row's ground keeps working under it. */
 .todo-item {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 4px 8px;
-  border-radius: 7px;
+  margin: 1px 0;
+  border-radius: var(--ui-radius);
   background-image: linear-gradient(var(--todo-tint, transparent), var(--todo-tint, transparent));
-  transition: background-color 0.12s, box-shadow 0.12s, opacity 0.2s;
 }
-.todo-item:hover { background-color: rgba(128, 128, 128, 0.07); }
-/* Open: lifted onto a card of its own, as Things opens a to-do. */
-.todo-item.open {
-  margin: 6px 0;
-  padding: 8px 8px 10px;
-  background-color: var(--theme-bg, var(--bg));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.08);
-}
-
-/* The status toggle (todo-status.js): one icon per state on the same
-   rounded square — empty, a dot (primed), a play mark (active), filled
-   with a tick punched out (complete). */
-.todo-status {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin: 0 -2px 0 -2px;
-  padding: 0;
-  color: inherit;
-  background: none;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-  opacity: 0.55;
-  transition: opacity 0.12s;
-}
-.todo-status:hover { opacity: 1; }
-.todo-list .todo-status svg { width: 16px; height: 16px; stroke-width: 1.25; }
-.todo-status .todo-status-fill { fill: currentColor; stroke: none; }
-.todo-status .todo-status-tick { stroke: var(--theme-bg, var(--bg)); stroke-width: 1.6; }
-.todo-item.is-primed .todo-status,
-.todo-item.is-active .todo-status,
-.todo-item.is-complete .todo-status { opacity: 0.9; }
-
-/* ---- Primed and active: the block at the top ---- */
-.todo-now {
-  margin: 8px 0 4px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-}
-/* The active to-do, inverted: ink for paper. */
-.todo-item.is-active,
-.todo-item.is-active:hover,
-.todo-item.is-active.open {
-  background: var(--fg);
-  color: var(--theme-bg, var(--bg));
-}
-.todo-item.is-active .todo-status .todo-status-tick { stroke: var(--fg); }
-.todo-item.is-active .todo-tools button:hover,
-.todo-item.is-active .todo-file-unlink:hover { background: color-mix(in srgb, var(--theme-bg, var(--bg)) 18%, transparent); }
-.todo-desk-tag {
-  flex: 0 0 auto;
-  max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  line-height: 16px;
-  opacity: 0.45;
-}
-.todo-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin-top: 1px;
-}
-.todo-meta .todo-file { margin-top: 0; min-width: 0; }
-
-.todo-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-/* The head line: the title, and the hover tools at its right. Only the
-   title shares the width with them; everything under it has the row's. */
+.todo-item.open { background-color: var(--ui-fill); }
+.todo-file-ctx .todo-item.open { background-color: transparent; }
+.todo-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .todo-head {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 4px 4px 6px;
+  border-radius: var(--ui-radius);
+  cursor: pointer;
 }
-.todo-head > .todo-title { flex: 1; min-width: 0; }
+.todo-item.has-notes > .todo-main,
+.todo-item.is-under-way > .todo-main,
+.todo-main:has(> .todo-meta) { padding-bottom: 6px; }
+.todo-item.open > .todo-main { padding-bottom: 10px; }
+.todo-item:hover > .todo-main > .todo-head { background: var(--ui-hover); }
+.todo-item.open > .todo-main > .todo-head { background: none; }
+/* The one active to-do is in solid ink. */
+.todo-item.is-active > .todo-main > .todo-head { background: var(--ui-ink); color: var(--bg); --todo-tick: var(--fg); }
+.todo-main > :not(.todo-head) { margin-left: 34px; margin-right: 8px; }
+
+/* The status toggle (todo-status.js): one icon per state on the same
+   rounded square — empty, a dot (primed), a play mark (active), filled
+   with a tick punched out (complete). Under the pointer it shows the
+   state a click would move to, dimmed where a click does nothing. */
+.todo-status { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none; color: inherit; }
+.todo-list .todo-status svg { width: 18px; height: 18px; stroke-width: 1.2; }
+.todo-status .todo-status-fill { fill: currentColor; stroke: none; }
+.todo-status .todo-status-tick { stroke: var(--todo-tick, var(--bg)); stroke-width: 1.6; }
+.todo-status.no-action { opacity: 0.4; cursor: default; }
+
 .todo-title,
 .todo-composer-title,
 .todo-sub-title {
+  flex: 1;
   display: block;
-  width: 100%;
-  margin: 0;
+  min-width: 0;
   padding: 0;
-  box-sizing: border-box;
-  font: inherit;
-  color: inherit;
+  border: 0;
   background: none;
-  border: none;
   outline: none;
   resize: none;
   overflow: hidden;
+  color: inherit;
 }
 .todo-title,
-.todo-composer-title { line-height: 18px; }
+.todo-composer-title { margin: 2px 0; line-height: 18px; }
 .todo-title::placeholder,
 .todo-composer-title::placeholder,
-.todo-sub-title::placeholder { color: inherit; opacity: 0.35; }
-.todo-item.done > .todo-main > .todo-head > .todo-title { opacity: 0.4; text-decoration: line-through; }
+.todo-sub-title::placeholder,
+.todo-sub-new::placeholder { color: var(--ui-ink-2); opacity: 1; }
+.todo-item.done > .todo-main > .todo-head > .todo-title,
+.todo-sub.done .todo-sub-title { color: var(--ui-ink-2); text-decoration: line-through; }
+
+/* Tools, at the right of the head line: the grip and ×. */
+.todo-tools { flex: none; display: flex; align-items: center; opacity: 0; }
+.todo-head:hover .todo-tools,
+.todo-head:focus-within .todo-tools,
+.todo-item.open .todo-tools { opacity: 1; }
+.todo-grip { display: grid; place-items: center; width: 20px; height: 22px; cursor: grab; touch-action: none; }
+.todo-list .todo-grip svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
 
 /* ---- The note (todo-notes.js) ----
-   Markdown. Closed, a faint rendered preview of all of it; open (and in
-   the composer), an editor that styles the markdown as it is typed, its
-   marks left faint. */
+   Markdown. Closed, a rendered preview of all of it; open (and in the
+   composer), an editor in a field that styles the markdown as it is
+   typed. */
 .todo-notes-preview,
-.todo-notes-field,
-.todo-composer-notes {
-  font-size: 12px;
-  line-height: 17px;
-}
-.todo-notes-preview { display: none; }
-.todo-item.has-notes:not(.open) .todo-notes-preview {
-  display: block;
-  overflow-wrap: anywhere;
-  opacity: 0.55;
-}
-.todo-notes-field { display: none; }
-.todo-item.open .todo-notes-field { display: block; margin-top: 3px; opacity: 0.8; }
-.todo-composer-notes { margin-top: 3px; opacity: 0.8; }
-.todo-item.done .todo-notes-preview { opacity: 0.3; }
+.todo-notes-field { display: none; font-size: 12px; line-height: 17px; }
+.todo-item.has-notes:not(.open) .todo-notes-preview { display: block; overflow-wrap: anywhere; color: var(--ui-ink-2); }
+.todo-item.done .todo-notes-preview { opacity: 0.6; }
+.todo-item.open .todo-notes-field { display: block; }
+.todo-item.open .todo-notes-field,
+.todo-composer-notes.ui-field { height: auto; padding: 5px 8px; border-radius: var(--ui-radius); background: var(--ui-field); font-size: 12px; line-height: 17px; }
 .todo-notes-field .cm-editor,
-.todo-composer-notes .cm-editor { min-height: 17px; }
+.todo-composer-notes .cm-editor { min-height: 34px; }
 .todo-notes-preview :is(p, ul, ol, h1, h2, h3, h4, h5, h6, pre, blockquote) { margin: 0; font-size: inherit; }
 .todo-notes-preview :is(h1, h2, h3, h4, h5, h6) { font-weight: 650; }
 .todo-notes-preview :is(ul, ol) { padding-left: 16px; }
@@ -439,383 +180,102 @@
 .todo-md-link { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---- Sub-to-dos ----
-   Under the note: a toggle and a title each, the same four states as a
-   to-do's. An open to-do shows them all, and a "Sub-to-do" button to
-   add one; a closed one hides them (its count says how far along they
-   are) unless it is active, itself or through one of them. */
-.todo-checklist { list-style: none; margin: 3px 0 0; padding: 0; }
+   The same four states as a to-do's. An open to-do shows them, and a
+   field to add one; a closed one hides them (its count says how far along
+   they are) unless it is active, itself or through one of them. */
+.todo-checklist { list-style: none; padding: 0; margin-block: 0; }
 .todo-checklist:empty,
 .todo-item:not(.open):not(.is-under-way) .todo-checklist { display: none; }
-.todo-sub {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin: 0 -4px;
-  padding: 2px 4px;
-  border-radius: 5px;
-}
-.todo-sub .todo-status { width: 16px; height: 16px; margin: 0 -1px; }
-.todo-list .todo-sub .todo-status svg { width: 14px; height: 14px; }
-.todo-sub.is-primed .todo-status,
-.todo-sub.is-active .todo-status,
-.todo-sub.is-complete .todo-status { opacity: 0.9; }
-.todo-sub-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 12.5px;
-  line-height: 16px;
-}
-.todo-sub.done .todo-sub-title { opacity: 0.4; text-decoration: line-through; }
-/* An active sub-to-do is inverted, as an active to-do is. */
-.todo-sub.is-active {
-  background: var(--fg);
-  color: var(--theme-bg, var(--bg));
-}
-.todo-sub.is-active .todo-status .todo-status-tick { stroke: var(--fg); }
-.todo-sub .todo-timer { align-self: center; }
-.todo-sub-delete {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  color: inherit;
-  background: none;
-  border: none;
-  border-radius: 4px;
-  opacity: 0;
-  cursor: pointer;
-}
+.todo-sub { display: flex; align-items: flex-start; gap: 4px; margin-left: -4px; padding: 1px 0 1px 1px; border-radius: 4px; }
+.todo-sub .todo-status { width: 20px; height: 20px; }
+.todo-list .todo-sub .todo-status svg { width: 16px; height: 16px; }
+.todo-sub-title { margin: 1px 0; line-height: 18px; }
+.todo-sub.is-active { background: var(--ui-ink); color: var(--bg); --todo-tick: var(--fg); }
+.todo-sub-delete { width: 20px; height: 20px; opacity: 0; }
 .todo-sub:hover .todo-sub-delete,
-.todo-sub:focus-within .todo-sub-delete { opacity: 0.45; }
-.todo-sub-delete:hover { opacity: 0.9 !important; background: rgba(128, 128, 128, 0.14); }
-.todo-list .todo-sub-delete svg { width: 10px; height: 10px; }
-.todo-sub-add {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  align-self: flex-start;
-  margin: 3px 0 0 -2px;
-  padding: 1px 4px 1px 2px;
-  font: inherit;
-  font-size: 11.5px;
-  line-height: 16px;
-  color: inherit;
-  background: none;
-  border: none;
-  border-radius: 4px;
-  opacity: 0.4;
-  cursor: pointer;
-}
-.todo-item.open:not(.done) .todo-sub-add { display: inline-flex; }
-.todo-sub-add:hover,
-.todo-sub-add:focus-visible { opacity: 0.85; background: rgba(128, 128, 128, 0.1); }
-.todo-list .todo-sub-add svg { width: 11px; height: 11px; }
-.todo-sub-count {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  line-height: 16px;
-  opacity: 0.45;
-}
-.todo-list .todo-sub-count svg { width: 11px; height: 11px; }
-.todo-item.open .todo-sub-count { display: none; }
+.todo-sub:focus-within .todo-sub-delete { opacity: 1; }
+.todo-sub-new.ui-field { display: none; width: auto; min-height: calc(var(--ui-control) + 4px); padding: 4px 8px; font-size: 12px; line-height: 18px; resize: none; overflow: hidden; }
+.todo-item.open:not(.done) .todo-sub-new { display: block; width: calc(100% - 42px); }
 
-/* ---- The foot of an open to-do ----
-   "Create Document" while it has no file (a document in its desk's
-   Inbox, linked to it) and the desk button beside it, and under them the
-   files panel's colour palette
-   (files-panel.css draws the swatches), its swatches butted into one
-   bar as in the row menu. A closed to-do shows neither. */
+/* ---- Under a closed to-do: its desk, its file, how far along, and
+   Start timer (an active one whose title ends in a length) ---- */
+.todo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12px; color: var(--ui-ink-2); }
+.todo-item.open .todo-meta > :not(.todo-timer) { display: none; }
+.todo-desk-tag { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-file-open { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; padding: 1px 0; border: 0; background: none; }
+.todo-file-open:hover { color: var(--ui-ink); }
+.todo-file-open svg,
+.todo-file-pick > svg:first-child,
+.todo-file-ctx-head svg { flex: none; }
+.todo-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-timer {
+  flex: none;
+  margin-left: auto;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+}
+.todo-meta .todo-timer { color: var(--ui-ink); }
+.todo-timer:hover:not(:disabled) { background: color-mix(in srgb, currentColor 20%, transparent); }
+
+/* ---- The foot of an open to-do, and of the composer: a line each ---- */
 .todo-foot { display: none; }
-.todo-item.open .todo-foot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 6px;
+.todo-item.open .todo-foot { display: grid; grid-template-columns: minmax(0, 1fr); }
+.todo-field { display: flex; align-items: center; gap: 4px; min-height: calc(var(--ui-control) + 6px); }
+.todo-field > :first-child { flex: none; width: 48px; font-size: 12px; color: var(--ui-ink-2); }
+.todo-list .todo-field select { flex: 1; }
+.todo-file-pick { flex: 1; display: flex; align-items: center; gap: 6px; padding-right: 4px; text-align: left; }
+.todo-file-pick .todo-file-name { flex: 1; }
+.todo-file-pick > svg:last-child { color: var(--ui-ink-2); }
+.todo-field > .ui-icon-button { width: 22px; height: 22px; margin-right: -4px; }
+.todo-field .tree-row-menu-colors.ui-dots { flex: 1; min-width: 0; margin: 0 -2px 0 -4px; padding: 0; }
+@media (pointer: coarse) {
+  .todo-field .tree-row-menu-colors.ui-dots { flex-wrap: wrap; }
+  .todo-field .tree-row-menu-colors.ui-dots button { flex: none; }
 }
-/* Create Document and the desk button, side by side. */
-.todo-foot-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-}
-.todo-create-doc,
-.todo-desk-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: -2px;
-  padding: 2px 8px 2px 6px;
-  font: inherit;
-  font-size: 11.5px;
-  line-height: 16px;
-  color: inherit;
-  background: none;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-radius: 6px;
-  opacity: 0.6;
-  cursor: pointer;
-}
-.todo-create-doc:hover:not(:disabled),
-.todo-create-doc:focus-visible,
-.todo-desk-pick:hover,
-.todo-desk-pick:focus-visible,
-.todo-desk-pick[aria-expanded="true"] { opacity: 0.95; background: rgba(128, 128, 128, 0.1); }
-/* The desk button: the to-do's desk by name (Unassigned fainter), a
-   chevron for its menu (todo-desk-menu.js), which hangs from the line. */
-.todo-desk-line {
-  position: relative;
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-}
-.todo-desk-pick { min-width: 0; max-width: 100%; }
-.todo-desk-pick-name {
-  min-width: 0;
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.todo-desk-pick.is-unassigned .todo-desk-pick-name { opacity: 0.7; }
-.todo-list .todo-desk-pick > svg { flex: 0 0 auto; width: 11px; height: 11px; }
-.todo-list .todo-desk-pick .todo-desk-chevron { width: 11px; height: 11px; margin: 0 -3px 0 -2px; opacity: 0.6; }
-.todo-create-doc:disabled { cursor: default; opacity: 0.35; }
-.todo-item.done .todo-create-doc { display: none; }
-.todo-list .todo-create-doc svg { width: 11px; height: 11px; }
-.todo-foot .tree-row-menu-colors {
-  grid-template-columns: repeat(10, 16px);
-  padding: 2px 0 0;
-}
+
+/* The file picker (todo-search.js): over the Desk Dashboard too. */
+.ui-popover.todo-file-picker { z-index: var(--z-modal-top); width: 264px; max-height: 340px; padding: 8px; }
+.todo-file-picker .ui-field { position: sticky; top: 0; margin-bottom: 6px; background: color-mix(in srgb, var(--fg) 7%, var(--ui-surface)); }
+.todo-file-picker svg { stroke: currentColor; stroke-width: 1.3; }
+.todo-file-picker .todo-file-name { flex: 1; }
+.todo-file-picker p { padding: 4px 8px; }
+
+/* ---- The composer (todo-composer.js): one line until it is used ---- */
+.todo-composer { margin: 8px 0 2px; border-radius: var(--ui-radius); background: var(--ui-field); }
+.todo-composer .todo-status { color: var(--ui-ink-2); }
+.todo-composer-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 0 8px 8px 34px; }
+.todo-composer-foot { display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; }
 
 /* ---- The file section (the panel over a file) ----
-   The file's name, and its to-do — always open — or a draft of one,
-   whose suggested title is faint until a note or a sub-to-do keeps it.
-   A rule sets it off from the composer and the list below, and its to-do
-   lies flat on the panel rather than lifted onto a card as an open row
-   in the list is. */
-.todo-file-ctx {
-  margin-top: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-}
-.todo-file-slot:has(.todo-file-ctx) + .todo-composer-slot .todo-composer { margin-top: 12px; }
-.todo-file-ctx-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 6px 2px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  opacity: 0.55;
-}
-.todo-file-ctx-head .tree-type-icon,
-.todo-file-ctx-head .custom-icon { flex: 0 0 auto; width: 11px; height: 11px; }
-.todo-file-ctx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.todo-file-ctx .todo-item.open { margin: 2px 0 0; box-shadow: none; }
-.todo-item.is-draft > .todo-main > .todo-head > .todo-title { opacity: 0.55; }
-.todo-item.is-draft > .todo-status,
-.todo-item.is-draft > .todo-status:hover { opacity: 0.25; cursor: default; }
+   The file's name, and its to-do — always open — or a draft of one, whose
+   suggested title is faint until a note or a sub-to-do keeps it. */
+.todo-file-ctx { padding-bottom: 4px; }
+.todo-file-ctx-head { padding-top: 6px; }
+.todo-item.is-draft > .todo-main > .todo-head > .todo-title { color: var(--ui-ink-2); }
 
-/* ---- Linked file ----
-   Every to-do with a file shows it under the title as a subtle link:
-   small, faint, its name underlined by a hairline that firms up on
-   hover. Ticked to-dos fade it with the rest of the item. */
-.todo-file {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  max-width: 100%;
-  margin-top: 1px;
-}
-.todo-file-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 0 4px 0 0;
-  font: inherit;
-  font-size: 11.5px;
-  line-height: 16px;
-  color: inherit;
-  background: none;
-  border: none;
-  opacity: 0.5;
-  cursor: pointer;
-  transition: opacity 0.12s;
-}
-.todo-file-open:hover { opacity: 0.9; }
-.todo-file-open .tree-type-icon,
-.todo-file-open .custom-icon { flex: 0 0 auto; width: 10px; height: 10px; }
-.todo-file-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-}
-.todo-file-open:hover .todo-file-name { text-decoration-color: currentColor; }
-.todo-item.done .todo-file-open { opacity: 0.3; }
-.todo-file-unlink { width: 16px; height: 16px; opacity: 0; }
-.todo-file:hover .todo-file-unlink { opacity: 0.45; }
-.todo-file-unlink svg { width: 10px; height: 10px; }
-
-/* ---- Hover tools ---- */
-.todo-tools {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  margin: -2px -4px 0 0;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.12s, visibility 0s linear 0.12s;
-}
-.todo-item:hover .todo-tools,
-.todo-item:focus-within .todo-tools { opacity: 1; visibility: visible; transition: opacity 0.12s, visibility 0s; }
-.todo-tools button { width: 20px; height: 20px; }
-.todo-tools svg { width: 13px; height: 13px; }
-
-/* ---- The magnifying glass's search (todo-search.js) ---- */
-.todo-search {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  max-height: 260px;
-  padding: 4px;
-  box-sizing: border-box;
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
-  border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
-}
-.todo-search-input {
-  flex: 0 0 auto;
-  margin: 2px 2px 4px;
-  padding: 4px 6px;
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
-  outline: none;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.todo-search-input::-webkit-search-cancel-button { display: none; }
-.todo-search-results { overflow-y: auto; min-height: 0; }
-.todo-search-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  padding: 4px 6px;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-}
-.todo-search-row:hover,
-.todo-search-row.picked { background: rgba(128, 128, 128, 0.12); }
-.todo-search-row .tree-type-icon,
-.todo-search-row .custom-icon { flex: 0 0 auto; width: 12px; height: 12px; opacity: 0.6; }
-.todo-search-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.todo-search-desk { flex: 0 0 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; opacity: 0.45; }
-.todo-search-empty { padding: 6px; opacity: 0.45; }
-
-/* ---- "Start timer" (an active to-do whose title ends in a length) ---- */
-.todo-timer {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding: 1px 8px;
-  font: inherit;
-  font-size: 11px;
-  line-height: 16px;
-  color: inherit;
-  background: none;
-  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
-  border-radius: 999px;
-  cursor: pointer;
-  opacity: 0.85;
-}
-.todo-timer:hover:not(:disabled) { opacity: 1; border-color: currentColor; }
-.todo-timer:disabled { cursor: default; opacity: 0.5; border-style: dashed; }
-
-/* ---- Completed ---- */
-/* The foot of the list: a quiet "Completed · n" that opens the completed
-   to-dos below it, faint, most recently completed first. */
-.todo-completed {
-  margin-top: 14px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-}
-.todo-completed-toggle {
-  display: block;
-  margin: 0 0 2px 8px;
-  padding: 2px 0;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: inherit;
-  background: none;
-  border: none;
-  opacity: 0.4;
-  cursor: pointer;
-}
-.todo-completed-toggle:hover,
-.todo-completed.shown .todo-completed-toggle { opacity: 0.7; }
-
-/* ---- The toggle's hover preview (todo-list.js#previewStatus) ----
-   While the pointer is on a toggle it shows what a click will do: the
-   next state, the previous one with ⌘ / ⇧ held, a red trash can on a
-   completed to-do (a click deletes it for good), dimmed where a click
-   does nothing. */
-.todo-status.previewing { opacity: 1; }
-.todo-status.will-delete { color: #e5484d; }
-.todo-status.no-action { opacity: 0.3; cursor: default; }
+/* ---- Completed: "Completed, n", which opens them below it ---- */
+.todo-completed { margin-top: 10px; }
+.todo-completed-toggle { display: flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 8px 0 4px; border: 0; border-radius: var(--ui-radius); background: none; font-size: 12px; font-weight: 500; color: var(--ui-ink-2); }
+.todo-completed-toggle:hover { background: var(--ui-hover); color: var(--ui-ink); }
+.todo-completed-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 
 /* ---- Reordering (todo-drag.js) ----
-   The grip sits in the hover tools between the magnifying glass and ×:
-   an inactive to-do moves within its desk (or Unassigned), a primed one
-   within the primed. */
-.todo-grip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 20px;
-  opacity: 0.45;
-  cursor: grab;
-  touch-action: none;
-}
-.todo-grip:hover { opacity: 0.9; }
-.todo-list .todo-grip svg { width: 10px; height: 10px; fill: currentColor; stroke: none; }
-.todo-item.dragging {
-  background-color: rgba(128, 128, 128, 0.1);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
+   The grip moves an inactive to-do within its desk (or Unassigned), a
+   primed one within the primed. */
+.todo-item.dragging { background-color: var(--ui-selected); }
 .todo-body.reordering,
 .todo-body.reordering * { cursor: grabbing !important; user-select: none; }
 /* Mid-drag only the moving row keeps its tools. */
-.todo-body.reordering .todo-item:not(.dragging) .todo-tools { opacity: 0; visibility: hidden; }
+.todo-body.reordering .todo-item:not(.dragging) .todo-tools { opacity: 0; }
+
+@media (pointer: coarse) {
+  .todo-tools { opacity: 1; }
+}
 
 /* ===== The editor's to-do button (todo/todo-editor-button.js) =====
    Upper right of the editor while the Doc has an outstanding to-do:

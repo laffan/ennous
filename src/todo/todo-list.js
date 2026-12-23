@@ -11,16 +11,16 @@
  *     todo-file-context.js): the file's to-do, open, or a draft of one
  *     titled "Changes to <name>", which is kept only once it has a note
  *     or a sub-to-do;
- *   - the composer (todo-composer.js): a new to-do laid out as one —
- *     title, notes, and a file search and desk menu to say where it goes;
+ *   - the composer (todo-composer.js): a new to-do, one line until it is
+ *     used, then its notes, desk and file;
  *   - the list (todo-item-html.js): the primed and active block, the
  *     desks, and Completed at the foot.
  *
  * A to-do is a status toggle, a title, a markdown note (todo-notes.js)
  * and sub-to-dos, each with the same toggle and the same Start timer as
  * a to-do (todo-status.js). Clicking a to-do opens it: its note becomes
- * an editor, its sub-to-dos show, and at its foot are Create Document
- * (while it has no file) and the colour palette. A closed one shows its
+ * an editor, its sub-to-dos show, and at its foot are its desk, its file
+ * and its colour. A closed one shows its
  * note in full and keeps its sub-to-dos out of sight, unless it is the
  * active one (itself or through a sub-to-do).
  *
@@ -48,13 +48,13 @@ import { wireTodoDrag } from "./todo-drag.js";
 import {
   readTodos, subsOf, linkedNode, fileTodo, patchInPlace, patchSubInPlace, commitSoon, flushTodos, addTodo,
   removeTodo, addSubs, removeSub, pruneEmptySubs, makeSub, clickTodo, startTimerFor, setTodoDesk, linkTodoFile,
-  unlinkTodoFile, createTodoFile, setTodoColor, isLiveDesk,
+  unlinkTodoFile, createTodoFile, setTodoColor,
 } from "./todo-store.js";
-import { wireDeskMenu } from "./todo-desk-menu.js";
 import { rowColorRgba } from "../sidebar/files-panel-row-menu.js";
-import { openTodoSearch } from "./todo-search.js";
+import { openFilePicker } from "./todo-search.js";
 import { statusOf, clickAction } from "./todo-status.js";
-import { CROSS, paintStatus, previewStatus, bodyHtml, fileSectionHtml } from "./todo-item-html.js";
+import { ICON_CLOSE, iconButton } from "../ui/icons.js";
+import { paintStatus, previewStatus, bodyHtml, fileSectionHtml } from "./todo-item-html.js";
 import { mountNotes, notesEditorOf, notesPreviewHtml } from "./todo-notes.js";
 import { mountComposer } from "./todo-composer.js";
 import { contextFile, draftTitle, DRAFT_ID } from "./todo-file-context.js";
@@ -74,20 +74,20 @@ function fit(el) {
   el.style.height = `${el.scrollHeight}px`;
 }
 
-/** A field the keyboard writes into: a title, a note's editor, a search. */
-const isField = (n) => n instanceof HTMLTextAreaElement || n instanceof HTMLInputElement || !!notesEditorOf(n);
+/** A field the keyboard writes into — a title, a note's editor — or a menu. */
+const isField = (n) => n instanceof HTMLTextAreaElement || n instanceof HTMLInputElement || n instanceof HTMLSelectElement || !!notesEditorOf(n);
 
 /** A pasted line, without the list or checkbox marks it came with. */
 const cleanLine = (s) => s.replace(/^\s*(?:[-*+•]\s+)?(?:\[[ xX]?\]\s*)?/, "").trim();
 
 /**
  * Fill `el` with the list and wire it. The host has made `el` and placed
- * it (it must be a positioned box: the item search hangs inside it).
+ * it.
  *
  * @param {object} state
  * @param {HTMLElement} el
  * @param {object} [opts]
- * @param {() => void} [opts.onClose]   Shows a × in the corner that calls it.
+ * @param {() => void} [opts.onClose]   Shows a heading, with a × that calls it.
  * @param {() => void} [opts.onEscape]  An Escape that isn't a field's.
  * @param {(fileId: string) => void} [opts.onOpenFile]  Before a linked
  *   file opens (the dashboard closes first).
@@ -100,8 +100,8 @@ const cleanLine = (s) => s.replace(/^\s*(?:[-*+•]\s+)?(?:\[[ xX]?\]\s*)?/, "")
 export function mountTodoList(state, el, {
   onClose = null, onEscape = null, onOpenFile = null, embedded: isEmbedded = false, fileContext = false,
 } = {}) {
-  el.classList.add("todo-list");
-  el.innerHTML = `${onClose ? `<button type="button" class="todo-head-btn todo-close" data-act="close" data-tooltip="Close" aria-label="Close">${CROSS}</button>` : ""}
+  el.classList.add("todo-list", "ui");
+  el.innerHTML = `${onClose ? `<header class="todo-panel-head"><h2 class="ui-title">To-do</h2>${iconButton(ICON_CLOSE, "Close", { attrs: 'data-act="close"' })}</header>` : ""}
     <div class="todo-scroll">
       <div class="todo-file-slot"></div>
       <div class="todo-composer-slot"></div>
@@ -113,8 +113,7 @@ export function mountTodoList(state, el, {
 
   let openId = null;     // the list item that is open
   let pending = false;   // a render held off while a field had focus
-  let search = null;
-  let deskMenu = null;   // an open row's desk menu, while it is down
+  let picker = null;     // an open row's file picker, while it is up
   let destroyed = false;
   let moveTimer = 0;
   let showCompleted = false; // the Completed section, shut on every open
@@ -127,7 +126,7 @@ export function mountTodoList(state, el, {
     const a = document.activeElement;
     return isField(a) && (fileSlot.contains(a) || body.contains(a)) ? a : null;
   };
-  const editing = () => dragging || !!search || !!deskMenu || !!focusedField();
+  const editing = () => dragging || !!picker || !!focusedField();
 
   const itemOf = (node) => node?.closest?.(".todo-item");
   const todoOf = (item) => readTodos(state).find((t) => t.id === item?.dataset.id);
@@ -155,13 +154,12 @@ export function mountTodoList(state, el, {
   }
 
   /** Re-render, then put the focus back: `focus` is `{ id, field, subId,
-   *  at }` — `field` "title", "notes" or "sub", `at` a caret offset
+   *  at }` — `field` "title", "notes", "sub" or "new-sub", `at` a caret offset
    *  ("end" for the end). */
   function render(focus = null) {
     pending = false;
     const scroll = scroller.scrollTop;
-    // A button of a row that has the keyboard (Tab onto "Sub-to-do", say)
-    // gets it back in the new markup.
+    // A button of a row that has the keyboard gets it back in the new markup.
     const keep = focus ? null : focusedButton();
     unmountAll();
     ctx = fileContext ? contextFile(state) : null;
@@ -194,6 +192,7 @@ export function mountTodoList(state, el, {
     const li = rowById(id);
     if (!li) return;
     if (field === "notes") { editors.get(li)?.focus(at); return; }
+    if (field === "new-sub") { li.querySelector(".todo-sub-new")?.focus(); return; }
     const f = field === "sub"
       ? li.querySelector(`.todo-sub[data-sub-id="${CSS.escape(subId || "")}"] .todo-sub-title`)
       : li.querySelector(":scope > .todo-main > .todo-head > .todo-title");
@@ -259,17 +258,10 @@ export function mountTodoList(state, el, {
     render({ id: t.id, field: "title" });
   }
 
-  /** A sub-to-do added to a row — to the draft, which that makes a
-   *  to-do — after `afterSubId`, with the caret in it. */
-  function addSub(li, afterSubId = null) {
-    let id = li.dataset.id;
-    let subId;
-    if (isDraft(li)) {
-      if (!ctx) return;
-      const sub = makeSub("");
-      id = materialize(li, { notes: editors.get(li)?.value() || "", checklist: [sub] }).id;
-      subId = sub.id;
-    } else subId = addSubs(state, id, [""], afterSubId)[0]?.id;
+  /** An empty sub-to-do after `afterSubId`, with the caret in it. */
+  function addSub(li, afterSubId) {
+    const id = li.dataset.id;
+    const subId = addSubs(state, id, [""], afterSubId)[0]?.id;
     if (!subId) return;
     if (body.contains(li)) openId = id;
     render({ id, field: "sub", subId });
@@ -299,8 +291,8 @@ export function mountTodoList(state, el, {
     return g ? g.dataset.deskId || null : todo.deskId;
   };
 
-  /** A swatch of an open row's palette: the colour is drawn in place —
-   *  the row's tint, the ring on the swatch — and saved behind it. */
+  /** A dot of an open row's palette: the colour is drawn in place —
+   *  the row's tint, the ring on the dot — and saved behind it. */
   function pickColor(item, swatch) {
     const todo = todoOf(item);
     if (!todo) return;
@@ -308,7 +300,7 @@ export function mountTodoList(state, el, {
     const tint = rowColorRgba(key);
     if (tint) item.style.setProperty("--todo-tint", tint);
     else item.style.removeProperty("--todo-tint");
-    for (const s of swatch.parentElement.children) s.classList.toggle("active", s === swatch);
+    for (const s of swatch.parentElement.children) s.setAttribute("aria-pressed", String(s === swatch));
     void setTodoColor(state, todo.id, key);
   }
 
@@ -317,12 +309,12 @@ export function mountTodoList(state, el, {
     const t = e.target instanceof Element ? e.target : null;
     const btn = t?.closest("[data-act]");
     const item = itemOf(t);
-    const swatch = t?.closest(".todo-foot .tree-row-color-swatch");
+    const swatch = t?.closest(".todo-foot [data-color-key]");
     if (swatch && item) { pickColor(item, swatch); return; }
     if (!btn || !el.contains(btn)) {
       // A click anywhere on a row opens it: on a sub-to-do, into that
       // one; on the note, into the note; anywhere else, the title.
-      if (!item || isField(t)) return;
+      if (!item || isField(t) || t.closest(".todo-field")) return;
       if (body.contains(item)) setOpen(item.dataset.id);
       const sub = t.closest(".todo-sub");
       if (sub) sub.querySelector(".todo-sub-title")?.focus();
@@ -341,7 +333,6 @@ export function mountTodoList(state, el, {
       if (g) add(g.dataset.deskId || null);
       return;
     }
-    if (act === "sub-add" && item) { addSub(item); return; }
     if (!todo) return; // the draft has nothing else to act on
     if (act === "cycle") {
       // ⌘-click steps back (⇧-click too). A ⌘-click can't count toward
@@ -351,12 +342,6 @@ export function mountTodoList(state, el, {
       const target = subId ? subsOf(todo).find((s) => s.id === subId) : todo;
       const action = target ? clickAction(statusOf(target), back) : null;
       if (!action) return;
-      if (action === "delete") {
-        // For good — and gone at once: there is nothing left to watch.
-        void clickTodo(state, todo.id, back, subId);
-        render();
-        return;
-      }
       // Shown at once where it is (the real state, not the next click's
       // preview, until the pointer leaves); it moves — to the top block,
       // back to its desk, or down into Completed — a moment later.
@@ -375,72 +360,58 @@ export function mountTodoList(state, el, {
     } else if (act === "delete") {
       void removeTodo(state, todo.id);
       render();
-    } else if (act === "new-file") {
-      btn.disabled = true;
-      await createTodoFile(state, todo.id);
-      render();
     } else if (act === "open-file") {
       const node = linkedNode(state, todo);
       if (!node) return;
       onOpenFile?.(node.fileId);
       const { openLeafOnItsDesk } = await import("../state/cross-desk.js");
       await openLeafOnItsDesk(state, { fileId: node.fileId, type: node.type, deskId: todo.deskId });
-    } else if (act === "unlink") {
-      void unlinkTodoFile(state, todo.id);
-      render();
-    } else if (act === "desk") {
-      openDeskMenu(item, btn);
-    } else if (act === "search") {
-      search?.close();
-      search = openTodoSearch(state, el, item, todo, (pick) => {
-        if (pick.kind === "desk") void setTodoDesk(state, todo.id, pick.deskId);
-        else void linkTodoFile(state, todo.id, pick);
-        render({ id: todo.id, field: "title" });
-      }, () => {
-        search = null;
-        // Closed without a pick (Escape, a press outside): run a held render.
-        if (pending && !editing()) render();
-      });
-    }
+    } else if (act === "file") pickFile(todo, btn);
   });
 
-  // ── An open row's desk button: move the to-do to another desk ──
+  // ── An open row's desk and file ──
   // (Picking a desk the file isn't on lets go of the file — setTodoDesk.)
-  const deskMenus = new WeakMap(); // menu element → its wiring
-  function openDeskMenu(item, btn) {
-    const menu = btn.parentElement?.querySelector(".todo-desk-menu");
-    if (!menu) return;
-    let handle = deskMenus.get(menu);
-    if (!handle) {
-      const done = () => {
-        deskMenu = null;
+  el.addEventListener("change", ({ target }) => {
+    const item = itemOf(target);
+    if (!item || !target.classList.contains("todo-desk-select")) return;
+    const id = item.dataset.id;
+    void setTodoDesk(state, id, target.value || null);
+    render({ id, field: "title" });
+  });
+  function pickFile(todo, anchor) {
+    picker = openFilePicker(state, anchor, {
+      deskId: todo.deskId,
+      fileId: todo.fileId || null,
+      canCreate: true,
+      onPick: async (pick) => {
+        if (pick.kind === "file") void linkTodoFile(state, todo.id, pick);
+        else if (pick.kind === "new") await createTodoFile(state, todo.id);
+        else void unlinkTodoFile(state, todo.id);
+        render({ id: todo.id, field: "title" });
+      },
+      onClose: () => {
+        picker = null;
+        // Closed without a pick: run a held render.
         if (pending && !editing()) render();
-      };
-      handle = wireDeskMenu(state, {
-        button: btn,
-        menu,
-        current: () => {
-          const t = todoOf(item);
-          return t && isLiveDesk(state, t.deskId) ? t.deskId : null;
-        },
-        onPick: (deskId) => {
-          deskMenu = null;
-          const id = item.dataset.id;
-          void setTodoDesk(state, id, deskId);
-          render({ id, field: "title" });
-        },
-        onDismiss: (how) => {
-          // Escape hands the keyboard back to the row's title, so the row
-          // stays open and the next Escape is the list's.
-          if (how === "escape") item.querySelector(":scope > .todo-main > .todo-head > .todo-title")?.focus();
-          done();
-        },
-      });
-      deskMenus.set(menu, handle);
-    }
-    if (handle.isOpen()) { handle.toggle(); return; }
-    deskMenu = handle;
-    handle.open();
+      },
+    });
+  }
+
+  // ── Adding a sub-to-do ──
+  /** What is typed in a row's "Add a sub-to-do": a sub-to-do per line. */
+  function takeNewSubs(f) {
+    const titles = f.value.split(/\r?\n/).map(cleanLine).filter(Boolean);
+    f.value = "";
+    return titles;
+  }
+  function addNewSubs(li, f, { again }) {
+    const titles = takeNewSubs(f);
+    if (!titles.length || (isDraft(li) && !ctx)) return;
+    let id = li.dataset.id;
+    if (isDraft(li)) id = materialize(li, { notes: editors.get(li)?.value() || "", checklist: titles.map((t) => makeSub(t)) }).id;
+    else addSubs(state, id, titles);
+    if (again) render({ id, field: "new-sub" });
+    else pending = true; // the keyboard is on its way elsewhere
   }
 
   // ── Reordering ──
@@ -502,6 +473,11 @@ export function mountTodoList(state, el, {
     const item = itemOf(f);
     if (!item) return;
     if (f.classList.contains("todo-sub-title")) { onSubInput(item, f); return; }
+    if (f.classList.contains("todo-sub-new")) {
+      if (f.value.includes("\n")) addNewSubs(item, f, { again: true }); // a pasted list
+      else fit(f);
+      return;
+    }
     if (!f.classList.contains("todo-title")) return;
     // A title is one line: a pasted break becomes a space.
     if (f.value.includes("\n")) {
@@ -541,11 +517,12 @@ export function mountTodoList(state, el, {
     const item = itemOf(e.target);
     if (item && body.contains(item) && isField(e.target)) setOpen(item.dataset.id);
   });
-  el.addEventListener("focusout", () => {
+  el.addEventListener("focusout", (e) => {
+    if (e.target.classList?.contains("todo-sub-new") && e.target.isConnected && itemOf(e.target)) addNewSubs(itemOf(e.target), e.target, { again: false });
     // After the focus has landed: on a field of a row in the list, that
     // row's focusin has opened it; anywhere else, the open row closes.
     setTimeout(() => {
-      if (destroyed || search || deskMenu) return;
+      if (destroyed || picker) return;
       const a = document.activeElement;
       const inList = isField(a) && body.contains(itemOf(a));
       if (!inList) setOpen(null);
@@ -556,7 +533,6 @@ export function mountTodoList(state, el, {
   el.addEventListener("keydown", (e) => {
     const f = e.target;
     if (e.key === "Escape") {
-      if (search) return; // the search takes its own
       e.preventDefault();
       e.stopPropagation();
       // Out of a title or a note, the keyboard stays in the list (not
@@ -571,6 +547,7 @@ export function mountTodoList(state, el, {
     if (notesEditorOf(f)) { onNotesKey(e, item, mods); return; }
     if (!(f instanceof HTMLTextAreaElement)) return;
     if (f.classList.contains("todo-sub-title")) { onSubKey(e, item, f, mods); return; }
+    if (f.classList.contains("todo-sub-new")) { onNewSubKey(e, item, f, mods); return; }
     if (f.classList.contains("todo-title")) onTitleKey(e, item, f, mods);
   });
 
@@ -614,7 +591,19 @@ export function mountTodoList(state, el, {
     if (e.shiftKey) { item.querySelector(":scope > .todo-main > .todo-head > .todo-title")?.focus(); return; }
     const first = item.querySelector(".todo-sub-title");
     if (first) { first.focus(); first.setSelectionRange(first.value.length, first.value.length); }
-    else item.querySelector(".todo-sub-add")?.focus();
+    else item.querySelector(".todo-sub-new")?.focus();
+  }
+
+  function onNewSubKey(e, item, f, mods) {
+    if (e.key === "Enter" && !mods && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      addNewSubs(item, f, { again: true });
+    } else if (e.key === "ArrowUp" && !mods && f.selectionStart === 0 && f.selectionEnd === 0) {
+      const last = [...item.querySelectorAll(".todo-sub-title")].pop();
+      e.preventDefault();
+      if (last) last.focus();
+      else editors.get(item)?.focus();
+    }
   }
 
   function onSubKey(e, item, f, mods) {
@@ -661,8 +650,9 @@ export function mountTodoList(state, el, {
   function destroy() {
     if (destroyed) return;
     destroyed = true;
-    search?.close();
-    deskMenu?.close();
+    const typed = document.activeElement;
+    if (el.contains(typed) && typed.classList.contains("todo-sub-new")) addNewSubs(itemOf(typed), typed, { again: false });
+    picker?.close();
     clearTimeout(moveTimer);
     window.removeEventListener("keydown", onModifier, true);
     window.removeEventListener("keyup", onModifier, true);

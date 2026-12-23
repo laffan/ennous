@@ -223,14 +223,8 @@ body.multi-select-active #notebook-container {
   gap: 12px;
   flex-wrap: wrap;
 }
-.ms-view-colors-row .tree-row-menu-colors {
-  padding: 0;
-  max-width: 320px;
-  flex: 1 1 200px;
-}
-.ms-view-colors-row .tree-row-color-swatch {
-  height: 14px;
-}
+.ms-view-colors-row .tree-row-menu-colors.ui-dots { padding: 0; }
+.ms-view-colors-row .tree-row-menu-colors.ui-dots button { flex: none; }
 
 /* ===== Sidebar selection chrome ===== */
 /* Each row that's part of the multi-select gets a faint background +

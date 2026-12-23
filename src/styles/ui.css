@@ -179,6 +179,7 @@
 textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertical; }
 .ui-field::placeholder { color: var(--ui-ink-2); opacity: 1; }
 .ui-field[type="search"] { -webkit-appearance: none; appearance: none; }
+.ui-field[type="search"]::-webkit-search-cancel-button { display: none; }
 
 /* ---- Buttons ---- */
 
@@ -251,6 +252,7 @@ textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertic
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 22%, transparent);
   font: 700 9px/1 system-ui, sans-serif;
 }
+.ui-dots .is-none i { background: linear-gradient(to top right, transparent 45%, var(--ui-ink-2) 45% 55%, transparent 55%); }
 .ui-dots button:hover i { transform: scale(1.12); }
 .ui-dots [aria-pressed="true"] i { outline: 1.5px solid var(--ui-ink); outline-offset: 2px; }
 @media (pointer: coarse) {

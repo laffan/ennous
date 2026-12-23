@@ -4,38 +4,31 @@
  * todo-list.js to put in place. Pure apart from reading the state;
  * todo-list.js does the wiring.
  *
- * A row is a to-do: a head line (its title, and its hover tools at the
- * right), and under it, the full width of the row, its note (a rendered
- * preview when closed, the editor's slot when open — todo-notes.js), its
- * sub-to-dos, a line of meta (its desk, its file, a sub-to-do count,
- * Start timer) and a foot (Create Document, the desk button, the colour
- * palette). All of
+ * A row is a to-do: a head line (its toggle, its title, and its hover
+ * tools at the right), and under it its note (a rendered preview when
+ * closed, the editor's slot when open — todo-notes.js), its sub-to-dos,
+ * a line of meta (its desk, its file, a sub-to-do count, Start timer)
+ * and a foot (desk, file and colour, a field each). All of
  * it is in the markup; CSS shows what each state wants — an open row
- * everything, a closed one its note in full and the meta, plus its
+ * all but the meta, which its fields repeat; a closed one its note in full and the meta, plus its
  * sub-to-dos while it is active — so opening and closing a row never
  * needs a render.
  */
-import { escHtml, leafIcon, typeIcons, DRAG_HANDLE_SVG } from "../sidebar/files-panel-shared.js";
+import { escHtml, leafIcon, DRAG_HANDLE_SVG, NEW_WINDOW_SVG } from "../sidebar/files-panel-shared.js";
 import { colorPaletteHtml, rowColorRgba } from "../sidebar/files-panel-row-menu.js";
 import { readTodos, linkedNode, subsOf, isLiveDesk } from "./todo-store.js";
 import { statusOf, rankOf, clickAction, statusIcon, statusLabel, parseDuration, todoTimerRunning } from "./todo-status.js";
 import { notesPreviewHtml } from "./todo-notes.js";
+import { escAttr, select } from "../ui/controls.js";
+import { ICON_CHEVRON_DOWN } from "../ui/icons.js";
 import { DRAFT_ID } from "./todo-file-context.js";
 
-export const SEARCH = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="M10.25 10.25 13.5 13.5"/></svg>`;
 export const PLUS = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>`;
 export const CROSS = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`;
-const CHECKS = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5l1.3 1.3 2.2-2.4M2.5 10.5l1.3 1.3 2.2-2.4M8.5 4.5h5M8.5 10.5h5"/></svg>`;
 
 /** "No desk": the to-dos that belong to none, wherever a desk is named
- *  or picked — the list's first group, the composer's desk menu, the
- *  magnifying glass. Its glyph is an empty, dotted ring. */
+ *  or picked: the list's first group, the Desk menus. */
 export const UNASSIGNED = "Unassigned";
-export const UNASSIGNED_SVG = `<svg viewBox="0 0 24 24" class="tree-type-icon" aria-hidden="true"><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg>`;
-
-/** The desk buttons' drop-down mark (todo-desk-menu.js). */
-export const CHEVRON = `<svg viewBox="0 0 16 16" class="todo-desk-chevron" aria-hidden="true"><path d="M5 6.5l3 3 3-3"/></svg>`;
-
 const DRAFT_TIP = "Add a note or a sub-to-do to keep this to-do";
 
 export function deskName(state, deskId) {
@@ -80,23 +73,21 @@ export function groups(state, skipId = null) {
 export function paintStatus(row, status) {
   for (const s of ["inactive", "primed", "active", "complete"]) row.classList.toggle(`is-${s}`, s === status);
   row.classList.toggle("done", status === "complete");
-  const btn = row.querySelector(":scope > .todo-status");
+  const btn = row.querySelector(".todo-status"); // its own comes before its sub-to-dos
   if (!btn) return;
   btn.innerHTML = statusIcon(status);
-  btn.classList.remove("previewing", "will-delete", "no-action");
+  btn.classList.remove("previewing", "no-action");
   btn.dataset.tooltip = statusLabel(status);
   btn.setAttribute("aria-label", statusLabel(status));
 }
 
 /** Hovering a toggle shows what a click will do — the state it would
- *  move to, as ⌘ / ⇧ say (back) or don't (forward); the red trash can
- *  on a completed one; the icon dimmed where a click does nothing
+ *  move to, as ⌘ / ⇧ say (back) or don't (forward); the icon dimmed where a click does nothing
  *  (back from inactive). */
 export function previewStatus(btn, status, back) {
   const action = clickAction(status, back);
   btn.innerHTML = statusIcon(action || status);
   btn.classList.add("previewing");
-  btn.classList.toggle("will-delete", action === "delete");
   btn.classList.toggle("no-action", !action);
   btn.dataset.tooltip = statusLabel(status, back);
   btn.setAttribute("aria-label", statusLabel(status, back));
@@ -159,64 +150,73 @@ export function itemHtml(state, t, { open = false, showDesk = false, pinned = fa
   if (draft) cls.push("is-draft");
   const tint = draft ? null : rowColorRgba(t.color);
   const file = node
-    ? `<span class="todo-file"><button type="button" class="todo-file-open" data-act="open-file" data-tooltip="Open">${leafIcon({ ...node, type: node.type })}<span class="todo-file-name">${escHtml(node.name)}</span></button><button type="button" class="todo-file-unlink" data-act="unlink" data-tooltip="Unlink" aria-label="Unlink file">${CROSS}</button></span>`
+    ? `<button type="button" class="todo-file-open" data-act="open-file" data-tooltip="Open">${leafIcon(node)}<span class="todo-file-name">${escHtml(node.name)}</span></button>`
     : "";
   const desk = showDesk && isLiveDesk(state, t.deskId) ? `<span class="todo-desk-tag">${escHtml(deskName(state, t.deskId))}</span>` : "";
   const finished = subs.filter((s) => statusOf(s) === "complete").length;
   const count = subs.length
-    ? `<span class="todo-sub-count" data-tooltip="Sub-to-dos done">${CHECKS}${finished}/${subs.length}</span>` : "";
+    ? `<span class="todo-sub-count">${finished} of ${subs.length} done</span>` : "";
   const timer = timerHtml(state, t);
   const meta = file || desk || count || timer ? `<span class="todo-meta">${desk}${file}${count}${timer}</span>` : "";
   const grip = rank === status && (status === "inactive" || status === "primed") && !pinned && !draft
     ? `<span class="todo-grip" data-act="drag" data-tooltip="Drag to reorder" aria-hidden="true">${DRAG_HANDLE_SVG}</span>` : "";
   const tools = draft ? "" : `<span class="todo-tools">
-      <button type="button" data-act="search" data-tooltip="Find a desk or file" aria-label="Find a desk or file">${SEARCH}</button>
       ${grip}
       <button type="button" data-act="delete" data-tooltip="Delete" aria-label="Delete">${CROSS}</button>
     </span>`;
-  // The foot, shown on the open row: Create Document while there is no
-  // file, beside it the desk the to-do is on (a button that drops the
-  // desk menu — todo-desk-menu.js — to move it), and the colour palette
-  // (the files panel's, from its row menu). The file section's to-do has
-  // no desk button: its desk is its file's.
-  const createDoc = node || pinned || draft ? ""
-    : `<button type="button" class="todo-create-doc" data-act="new-file" data-tooltip="A new document in the desk's Inbox, linked to this to-do">${typeIcons.document}<span>Create Document</span></button>`;
-  const actions = createDoc + (pinned || draft ? "" : deskPickHtml(state, t));
-  const foot = draft ? "" : `<div class="todo-foot">${actions ? `<div class="todo-foot-actions">${actions}</div>` : ""}${colorPaletteHtml(t.color || null)}</div>`;
+  // The foot, shown on the open row. The file section's to-do has no desk
+  // or file to pick: they are the file it is shown for.
+  const fields = pinned || draft ? "" : fieldHtml("Desk", deskSelectHtml(state, t.deskId, `todo-desk-${t.id}`), `todo-desk-${t.id}`)
+    + fieldHtml("File", fileButtonHtml(node)
+      + (node ? `<button type="button" class="ui-icon-button" data-act="open-file" data-tooltip="Open" aria-label="Open file">${NEW_WINDOW_SVG}</button>` : ""));
+  const foot = draft ? "" : `<div class="todo-foot">${fields}${fieldHtml("Colour", colorPaletteHtml(t.color || null))}</div>`;
   return `<li class="${cls.join(" ")}" data-id="${escHtml(draft ? DRAFT_ID : t.id)}"${tint ? ` style="--todo-tint: ${tint}"` : ""}>
-    ${toggleHtml(status, draft)}
     <div class="todo-main">
       <div class="todo-head">
-        <textarea class="todo-title" rows="1" placeholder="New To-Do" spellcheck="false" aria-label="To-do">${escHtml(t.title || "")}</textarea>
+        ${toggleHtml(status, draft)}
+        <textarea class="todo-title" rows="1" placeholder="New to-do" spellcheck="false" aria-label="To-do">${escHtml(t.title || "")}</textarea>
         ${tools}
       </div>
       <div class="todo-notes-preview">${notesPreviewHtml(notes)}</div>
       <div class="todo-notes-field"></div>
       <ul class="todo-checklist">${subs.map((s) => subHtml(state, s)).join("")}</ul>
-      <button type="button" class="todo-sub-add" data-act="sub-add">${PLUS}<span>Sub-to-do</span></button>
+      <textarea class="ui-field todo-sub-new" rows="1" placeholder="Add a sub-to-do" spellcheck="false" aria-label="Add a sub-to-do"></textarea>
       ${meta}
       ${foot}
     </div>
   </li>`;
 }
 
-/** The foot's desk button — the to-do's desk by name, or Unassigned —
- *  and the menu it drops, which todo-list.js wires on the first click. */
-function deskPickHtml(state, t) {
-  const live = isLiveDesk(state, t.deskId);
-  const name = escHtml(deskName(state, live ? t.deskId : null));
-  return `<span class="todo-desk-line">
-      <button type="button" class="todo-desk-pick${live ? "" : " is-unassigned"}" data-act="desk" aria-haspopup="listbox" aria-expanded="false" data-tooltip="Move to another desk" aria-label="Desk: ${name}">${live ? typeIcons.desk : UNASSIGNED_SVG}<span class="todo-desk-pick-name">${name}</span>${CHEVRON}</button>
-      <div class="todo-desk-menu" role="listbox" hidden></div>
-    </span>`;
+/** One line of an open to-do's foot, or the composer's: a name and its
+ *  control. */
+export const fieldHtml = (label, control, id = null) =>
+  `<div class="todo-field">${id ? `<label for="${escAttr(id)}">${label}</label>` : `<span>${label}</span>`}${control}</div>`;
+
+/** The desks a to-do can go to, in the user's order. */
+export function deskChoices(state) {
+  const onTree = new Set((state.fileTree || []).filter((n) => n.type === "desk").map((n) => n.id));
+  return (state.settings?.desks || []).filter((d) => onTree.has(d.id))
+    .map((d) => ({ deskId: d.id, name: d.name || "Untitled desk" }));
 }
+
+/** The Desk menu: Unassigned, then the desks. */
+export function deskSelectHtml(state, deskId, id) {
+  const desks = deskChoices(state);
+  const value = desks.some((d) => d.deskId === deskId) ? deskId : "";
+  return select(id, [["", UNASSIGNED], ...desks.map((d) => [d.deskId, escHtml(d.name)])], value, { class: "todo-desk-select" });
+}
+
+/** The File field: the linked file, or None; opens the picker
+ *  (todo-search.js). */
+export const fileButtonHtml = (node) =>
+  `<button type="button" class="ui-field todo-file-pick" data-act="file" aria-haspopup="dialog" aria-label="File: ${escAttr(node?.name || "None")}">${node ? leafIcon(node) : ""}<span class="todo-file-name">${escHtml(node?.name || "None")}</span>${ICON_CHEVRON_DOWN}</button>`;
 
 export function groupHtml(state, g, openId) {
   const items = g.items.map((t) => itemHtml(state, t, { open: t.id === openId })).join("");
   return `<section class="todo-group${g.deskId ? "" : " is-unassigned"}" data-desk-id="${escHtml(g.deskId)}">
     <div class="todo-group-head">
       <span class="todo-group-name">${escHtml(g.name)}</span>
-      <button type="button" class="todo-group-add" data-act="add-here" data-tooltip="New To-Do" aria-label="New To-Do in ${escHtml(g.name)}">${PLUS}</button>
+      <button type="button" class="todo-group-add" data-act="add-here" data-tooltip="New to-do" aria-label="New to-do in ${escHtml(g.name)}">${PLUS}</button>
     </div>
     <ul class="todo-items">${items}</ul>
   </section>`;
@@ -228,14 +228,14 @@ export function completedItems(state, skipId = null) {
     .sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
 }
 
-/** The foot of the list: "Completed · n", and — while open — the
+/** The foot of the list: "Completed, n", and — while open — the
  *  completed to-dos, each tagged with its desk. Nothing when there are
  *  none. */
 export function completedHtml(state, openId, shown, skipId = null) {
   const items = completedItems(state, skipId);
   if (!items.length) return "";
   return `<section class="todo-completed${shown ? " shown" : ""}">
-    <button type="button" class="todo-completed-toggle" data-act="toggle-completed" aria-expanded="${shown}">Completed · ${items.length}</button>
+    <button type="button" class="todo-completed-toggle" data-act="toggle-completed" aria-expanded="${shown}">${ICON_CHEVRON_DOWN}Completed, ${items.length}</button>
     ${shown ? `<ul class="todo-items">${items.map((t) => itemHtml(state, t, { open: t.id === openId, showDesk: true })).join("")}</ul>` : ""}
   </section>`;
 }
@@ -244,7 +244,7 @@ export function completedHtml(state, openId, shown, skipId = null) {
 export function bodyHtml(state, openId, showCompleted, skipId = null) {
   const now = nowItems(state, skipId);
   return (now.length
-    ? `<ul class="todo-items todo-now">${now.map((t) => itemHtml(state, t, { open: t.id === openId, showDesk: true })).join("")}</ul>`
+    ? `<div class="todo-group-head"><span class="todo-group-name">Up next</span></div><ul class="todo-items todo-now">${now.map((t) => itemHtml(state, t, { open: t.id === openId, showDesk: true })).join("")}</ul>`
     : "") + groups(state, skipId).map((g) => groupHtml(state, g, openId)).join("")
     + completedHtml(state, openId, showCompleted, skipId);
 }
