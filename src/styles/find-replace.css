@@ -11,304 +11,64 @@
   display: none;
 }
 
-.find-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 13px;
-  color: var(--fg);
-}
+.find-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.find-panel-top { display: grid; gap: 8px; padding: 8px 12px 4px; border-bottom: 1px solid var(--ui-line); }
+.find-panel-head,
+.find-panel-options,
+.find-panel-status { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+.find-panel-head { margin: 0 -4px -4px 0; }
+.find-panel-head .ui-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find-panel .ui-field { height: 28px; }
+.find-panel-twirl.ui-button { display: flex; align-items: center; gap: 4px; margin-left: -4px; padding: 0 8px 0 2px; }
+.find-panel-twirl svg { width: 16px; height: 16px; transition: transform 120ms; }
+.find-panel-twirl[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.find-panel-options .ui-segmented button { font-size: 12px; }
+.find-panel-replace-wrap { display: grid; gap: 8px; }
+.find-panel-status { margin-right: -4px; }
+.find-panel-status .ui-help { flex: 1; }
 
-.find-panel-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 8px 6px 6px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 6%, transparent);
-  flex-wrap: nowrap;
-}
-
-.find-panel-close,
-.find-panel-twirl {
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
-  font-size: 14px;
-  line-height: 1;
-  opacity: 0.6;
-  transition: opacity 0.15s, background 0.15s;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.find-panel-close:hover,
-.find-panel-twirl:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.12);
-}
-
-.find-panel-close {
-  font-size: 18px;
-}
-
-.find-panel-twirl-arrow {
-  font-size: 12px;
-  display: inline-block;
-  width: 12px;
-  text-align: center;
-  transition: transform 0.12s;
-}
-
-.find-panel-input,
-.find-panel-replace-input {
-  flex: 1;
-  min-width: 0;
-  background: rgba(128, 128, 128, 0.08);
-  border: 1px solid rgba(128, 128, 128, 0.18);
-  color: var(--fg);
-  padding: 5px 8px;
-  border-radius: 5px;
-  font-size: 13px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.15s;
-}
-
-.find-panel-input:focus,
-.find-panel-replace-input:focus {
-  border-color: rgba(128, 128, 128, 0.45);
-}
-
-.find-panel-toggles {
-  display: inline-flex;
-  gap: 1px;
-  margin-left: 4px;
-}
-
-.find-panel-toggle {
-  background: none;
-  border: 1px solid transparent;
-  color: var(--fg);
-  cursor: pointer;
-  padding: 3px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  font-family: inherit;
-  line-height: 1.1;
-  border-radius: 4px;
-  opacity: 0.5;
-  transition: all 0.12s;
-  min-width: 22px;
-}
-
-.find-panel-toggle:hover {
-  opacity: 0.85;
-  background: rgba(128, 128, 128, 0.12);
-}
-
-.find-panel-toggle.active {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.2);
-  border-color: rgba(128, 128, 128, 0.3);
-}
-
-/* Replace section: the input on the first row, the action button on the
-   second. The left padding pushes both rows past the close + twirl so the
-   input / button line up vertically with the find input above. */
-.find-panel-replace-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px 8px 8px 68px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 6%, transparent);
-}
-
-.find-panel-replace-wrap[hidden] {
-  display: none;
-}
-
-.find-panel-replace-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.find-panel-replace-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.find-panel-replace-all-btn {
-  background: rgba(128, 128, 128, 0.08);
-  border: 1px solid rgba(128, 128, 128, 0.2);
-  color: var(--fg);
-  cursor: pointer;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-family: inherit;
-  border-radius: 5px;
-  white-space: nowrap;
-  opacity: 0.85;
-  transition: all 0.12s;
-}
-
-.find-panel-replace-all-btn:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.18);
-}
-
-.find-panel-status {
-  padding: 4px 12px;
-  font-size: 11px;
-  opacity: 0.6;
-  min-height: 18px;
-}
-
-.find-panel-results {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 0 12px;
-}
-
-.find-section + .find-section {
-  margin-top: 6px;
-}
-
+.find-panel-results { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 16px; }
+/* The file stays in view while its matches scroll under it. */
 .find-section-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 8px 12px 4px 6px;
   position: sticky;
   top: 0;
-  background: var(--theme-bg, var(--bg));
   z-index: 1;
-  cursor: pointer;
-  user-select: none;
-}
-
-.find-section-fold {
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  padding: 2px 4px 0 4px;
-  font-size: 10px;
-  line-height: 1;
-  opacity: 0.5;
-  flex: 0 0 auto;
-  margin-top: 2px;
-}
-
-.find-section-fold:hover { opacity: 0.9; }
-
-.find-section-meta {
-  flex: 1;
-  min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 6px 2px;
+  border: 0;
+  background: var(--theme-bg, var(--bg));
+  text-align: left;
 }
+.find-section-header svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.3; color: var(--ui-ink-2); }
+.find-section-header svg:first-child { transition: transform 120ms; }
+.find-section-header[aria-expanded="false"] svg:first-child { transform: rotate(-90deg); }
+.find-section-header b { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.find-section-header .ui-help { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.find-section-count { font-size: 12px; color: var(--ui-ink-2); font-variant-numeric: tabular-nums; }
 
-.find-section-name {
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--fg);
-  opacity: 0.9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.find-section-current .find-section-name {
-  opacity: 1;
-}
-
-.find-section-path {
-  font-size: 10px;
-  opacity: 0.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-variant: small-caps;
-  letter-spacing: 0.02em;
-}
-
-.find-section-count {
-  margin-left: 4px;
-  margin-top: 2px;
-  font-size: 10px;
-  opacity: 0.55;
-  padding: 1px 6px;
-  background: rgba(128, 128, 128, 0.14);
-  border-radius: 8px;
-  flex: 0 0 auto;
-  align-self: flex-start;
-}
-
-.find-section.collapsed .find-section-matches {
-  display: none;
-}
-
-/* Divider beneath the current-document section so it reads as a distinct
-   group from the rest of the desk. */
-.find-section-current {
-  padding-bottom: 6px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
-}
-
-.find-section-matches {
-  display: flex;
-  flex-direction: column;
-}
-
+/* One line each; the one you are on opens to show its context. */
 .find-match {
-  display: flex;
-  align-items: baseline;
-  padding: 4px 12px 4px 24px;
-  cursor: pointer;
+  display: block;
+  width: 100%;
+  padding: 5px 8px 5px 28px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: none;
+  text-align: left;
   font-size: 12px;
-  line-height: 1.4;
-  transition: background 0.1s;
-}
-
-.find-match:hover {
-  background: rgba(128, 128, 128, 0.1);
-}
-
-.find-match.active {
-  background: rgba(128, 128, 128, 0.18);
-}
-
-.find-match-text {
-  flex: 1;
-  min-width: 0;
-  color: var(--fg);
-  opacity: 0.85;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-clamp: 2;
+  white-space: nowrap;
   overflow: hidden;
-  word-break: break-word;
-  white-space: normal;
+  text-overflow: ellipsis;
 }
-
-.find-match-text mark {
-  background: rgba(255, 215, 0, 0.35);
-  color: inherit;
-  border-radius: 2px;
-  padding: 0 1px;
+.find-match:hover { background: var(--ui-hover); }
+.find-match[aria-current="true"] { background: var(--ui-selected); white-space: normal; overflow-wrap: anywhere; }
+.find-match mark { background: rgba(255, 215, 0, 0.35); color: inherit; border-radius: 2px; }
+@media (pointer: coarse) {
+  .find-match { padding-block: 10px; }
 }
 
 /* ===== Editor decorations driven by the Find panel ===== */
@@ -341,128 +101,22 @@
   border-radius: 2px;
 }
 
-/* ===== Quick find (Cmd+F) — minimal current-document search bar ===== */
+/* ===== Find in this file (Cmd+F), and in a PDF: rows of cells with
+   full-height lines between them ===== */
 
-.quick-find-bar {
-  position: fixed;
-  z-index: 9000;
-  /* A column of rows: the find field, and — once the twirl is open —
-     the replacement below it. The bar's fixed width is what makes both
-     rows the same width without either of them having to say so. */
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 224px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  background: var(--theme-bg, #fff);
-  color: var(--fg);
-  border: 1px solid var(--panel-border);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-  font-family: var(--ui-font-family);
-  font-size: 13px;
-}
+.find-cells { overflow: hidden; }
+.find-cells-row { display: flex; align-items: center; min-height: 32px; }
+.find-cells-row + .find-cells-row { border-top: 1px solid var(--ui-line); }
+.find-cells-row > hr { flex: none; align-self: stretch; width: 1px; margin: 0; border: 0; background: var(--ui-line); }
+.find-cells-row > input { flex: 1; min-width: 0; height: 32px; padding: 0 4px 0 0; border: 0; outline: 0; background: none; }
+.find-cells-row > input::placeholder { color: var(--ui-ink-2); opacity: 1; }
+.find-cells-row > output { flex: none; padding: 0 8px 0 4px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ui-ink-2); }
+.find-cells-row > button { flex: none; display: grid; place-items: center; align-self: stretch; width: 28px; padding: 0; border: 0; background: none; color: var(--ui-ink-2); }
+.find-cells-row > button:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-ink); }
+.find-cells-row > button:focus-visible { outline-offset: -2px; }
+.find-cells-row > button.find-cells-text { width: auto; padding: 0 10px; font-weight: 500; color: var(--ui-ink); }
+.find-cells-row svg { width: 16px; height: 16px; }
+.find-cells-indent { flex: none; width: 28px; }
 
-.quick-find-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-/* Beats the row's own `display: flex` on specificity, so the hidden
-   replace row actually stays hidden. */
-.quick-find-row[hidden] {
-  display: none;
-}
-
-/* Hairline between the two rows so the replacement reads as a second
-   stage rather than a second search field. */
-.quick-find-replace-row {
-  padding-top: 5px;
-  border-top: 1px solid var(--panel-border);
-}
-
-.quick-find-twirl {
-  flex: 0 0 auto;
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  padding: 0 1px;
-  opacity: 0.5;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-}
-
-.quick-find-twirl:hover {
-  opacity: 1;
-}
-
-.quick-find-twirl-arrow {
-  font-size: 9px;
-  display: inline-block;
-  width: 10px;
-  text-align: center;
-}
-
-.quick-find-confirm {
-  /* `margin-left: auto` rather than a spacer element: whatever the
-     input does, Confirm sits against the row's right edge. */
-  margin-left: auto;
-  flex: 0 0 auto;
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  background: rgba(128, 128, 128, 0.1);
-  color: inherit;
-  font: inherit;
-  font-size: 11px;
-  padding: 3px 9px;
-  cursor: pointer;
-  opacity: 0.85;
-}
-
-.quick-find-confirm:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.2);
-}
-
-.quick-find-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  padding: 0;
-}
-
-.quick-find-input::placeholder {
-  color: var(--fg);
-  opacity: 0.45;
-}
-
-.quick-find-count {
-  flex: 0 0 auto;
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  opacity: 0.55;
-}
-
-.quick-find-close {
-  flex: 0 0 auto;
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font-size: 15px;
-  line-height: 1;
-  padding: 0 2px;
-  opacity: 0.55;
-}
-
-.quick-find-close:hover {
-  opacity: 1;
-}
+.quick-find-bar { position: fixed; z-index: 9000; width: 224px; }
+.quick-find-bar [aria-expanded="false"] svg { transform: rotate(-90deg); }

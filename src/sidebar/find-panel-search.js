@@ -16,8 +16,8 @@ export function buildRegex(query, opts) {
     pattern = query;
   } else {
     pattern = escapeRegExp(query);
-    if (wholeWord) pattern = `\\b${pattern}\\b`;
   }
+  if (wholeWord) pattern = `\\b(?:${pattern})\\b`;
   return new RegExp(pattern, flags);
 }
 

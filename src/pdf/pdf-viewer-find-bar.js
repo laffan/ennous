@@ -7,15 +7,12 @@
  * that match. Enter / ⇧Enter and the arrows step through the matches;
  * Escape closes the list, then the bar (its hits go with it).
  */
+import { ICON_CHEVRON_DOWN, ICON_CHEVRON_UP, ICON_CLOSE } from "../ui/icons.js";
 import { SEARCH_ICON } from "./pdf-viewer-icons.js";
 
 const DEBOUNCE_MS = 250;
 /** Matches listed at a time; "Show more matches" adds as many again. */
 const PAGE = 100;
-
-const UP = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 L8 6 L12 10"/></svg>`;
-const DOWN = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6 L8 10 L12 6"/></svg>`;
-const CLOSE = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></svg>`;
 
 /**
  * @param {HTMLElement} host  Where the bar sits (over the pages)
@@ -24,16 +21,18 @@ const CLOSE = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" strok
  */
 export function createFindBar(host, search, onClose) {
   const bar = document.createElement("div");
-  bar.className = "pdf-find-bar";
+  bar.className = "pdf-find-bar ui";
   bar.style.display = "none";
   bar.innerHTML = `
-    <span class="pdf-find-glyph">${SEARCH_ICON}</span>
-    <input type="text" class="pdf-find-input" placeholder="Find in this PDF" aria-label="Find in this PDF" spellcheck="false" autocomplete="off">
-    <span class="pdf-find-count"></span>
-    <button type="button" class="pdf-find-step" data-dir="-1" title="Previous match (⇧Enter)" aria-label="Previous match">${UP}</button>
-    <button type="button" class="pdf-find-step" data-dir="1" title="Next match (Enter)" aria-label="Next match">${DOWN}</button>
-    <button type="button" class="pdf-find-close" title="Close (Esc)" aria-label="Close">${CLOSE}</button>
-    <div class="pdf-find-hits" role="listbox" style="display:none"></div>`;
+    <div class="find-cells ui-float"><div class="find-cells-row">
+      <span class="pdf-find-glyph">${SEARCH_ICON}</span>
+      <input type="text" class="pdf-find-input" placeholder="Find in this PDF" aria-label="Find in this PDF" spellcheck="false" autocomplete="off">
+      <output class="pdf-find-count"></output>
+      <hr><button type="button" class="pdf-find-step" data-dir="-1" title="Previous match (⇧Enter)" aria-label="Previous match">${ICON_CHEVRON_UP}</button>
+      <button type="button" class="pdf-find-step" data-dir="1" title="Next match (Enter)" aria-label="Next match">${ICON_CHEVRON_DOWN}</button>
+      <hr><button type="button" class="pdf-find-close" title="Close (Esc)" aria-label="Close">${ICON_CLOSE}</button>
+    </div></div>
+    <div class="pdf-find-hits ui-float ui-list" role="listbox" style="display:none"></div>`;
   host.appendChild(bar);
   const input = bar.querySelector(".pdf-find-input");
   const count = bar.querySelector(".pdf-find-count");
@@ -66,7 +65,8 @@ export function createFindBar(host, search, onClose) {
     hits.slice(0, shown).forEach((h, i) => {
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "pdf-find-hit" + (i === current - 1 ? " current" : "");
+      row.className = "pdf-find-hit";
+      if (i === current - 1) row.setAttribute("aria-current", "true");
       row.dataset.hit = String(i);
       row.setAttribute("role", "option");
       const page = document.createElement("span");
@@ -92,14 +92,14 @@ export function createFindBar(host, search, onClose) {
       more.addEventListener("click", () => { shown += PAGE; renderList(); });
       list.appendChild(more);
     }
-    list.querySelector(".pdf-find-hit.current")?.scrollIntoView({ block: "nearest" });
+    list.querySelector(".pdf-find-hit[aria-current]")?.scrollIntoView({ block: "nearest" });
   }
 
   search.onChange((s) => {
     status = s;
     count.textContent = !s.query ? ""
-      : s.total ? `${s.current}/${s.total}${s.done ? "" : "+"}`
-      : s.done ? "No matches" : "…";
+      : s.total ? `${s.current} of ${s.total}${s.done ? "" : "+"}`
+      : s.done ? "None" : "…";
     prevBtn.disabled = nextBtn.disabled = !s.total;
     renderList();
   });

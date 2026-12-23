@@ -4,7 +4,8 @@
  * Cmd+Shift+F mounts this panel via `state.emit("show-find-panel", …)`.
  * Current doc's matches list first, then the rest of the active desk under
  * filename + path headers. A twirl arrow reveals the replace input, whose
- * one button rewrites every match in every document listed below it.
+ * one button rewrites every match in every document listed below it —
+ * after asking, since only the open document can be undone.
  *
  * Replace here is deliberately whole-desk only. A per-document replace
  * used to sit beside it (a second button, plus a "Global" checkbox that
@@ -21,12 +22,17 @@
  */
 
 import { setFindHighlights, clearFindHighlights } from "../editor/find-decorations.js";
+import { programmaticChange } from "../editor/base-extensions.js";
 import { getCanvasInstance } from "../notebook/notebook-bridge.js";
-import { escHtml } from "./find-panel-search.js";
+import { buildRegex, escHtml, findMatchesIn } from "./find-panel-search.js";
+import { showConfirmModal, typeIcons } from "./files-panel-shared.js";
+import { ICON_CHEVRON_DOWN, ICON_CHEVRON_UP, ICON_CLOSE, iconButton } from "../ui/icons.js";
 import {
   collectSearchableFiles, loadContent, writeDocContent,
   searchDocFile, searchNotebookFile,
 } from "./find-panel-sources.js";
+
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // Module-level handles so the Cmd+G / Cmd+Shift+G shortcuts can drive
 // the panel while it's open. Reset on close.
@@ -58,43 +64,44 @@ export function createFindPanel(container, state, onClose, opts = {}) {
   container.innerHTML = "";
 
   const root = document.createElement("div");
-  root.className = "find-panel";
+  root.className = "find-panel ui";
+  root.setAttribute("role", "search");
+  const desk = (state.settings?.desks || []).find((d) => d.id === state.settings?.activeDeskId);
   root.innerHTML = `
-    <div class="find-panel-toolbar">
-      <button class="find-panel-close" type="button" title="Close (Esc)" aria-label="Close find">&times;</button>
-      <button class="find-panel-twirl" type="button" title="Show replace" aria-expanded="false">
-        <span class="find-panel-twirl-arrow">▶</span>
-      </button>
-      <input type="text" class="find-panel-input" placeholder="Find" spellcheck="false" />
-      <div class="find-panel-toggles">
-        <button class="find-panel-toggle" data-mode="case" type="button" title="Match Case">Aa</button>
-        <button class="find-panel-toggle" data-mode="word" type="button" title="Whole Word">Ww</button>
-        <button class="find-panel-toggle" data-mode="regex" type="button" title="Regular Expression">.*</button>
+    <div class="find-panel-top">
+      <div class="find-panel-head"><h2 class="ui-label">Find${desk?.name ? ` in ${escHtml(desk.name)}` : ""}</h2>${iconButton(ICON_CLOSE, "Close find", { attrs: "data-close" })}</div>
+      <input type="text" class="ui-field find-panel-input" placeholder="Find" aria-label="Find across the desk" autocomplete="off" spellcheck="false">
+      <div class="find-panel-options">
+        <button class="ui-button quiet find-panel-twirl" type="button" aria-expanded="false">${ICON_CHEVRON_DOWN}Replace</button>
+        <span class="ui-segmented" role="group" aria-label="Match">
+          <button data-mode="case" type="button" title="Match case" aria-label="Match case" aria-pressed="false">Aa</button>
+          <button data-mode="word" type="button" title="Whole word" aria-label="Whole word" aria-pressed="false">Ww</button>
+          <button data-mode="regex" type="button" title="Regular expression" aria-label="Regular expression" aria-pressed="false">.*</button>
+        </span>
+      </div>
+      <div class="find-panel-replace-wrap" hidden>
+        <input type="text" class="ui-field find-panel-replace-input" placeholder="Replace with" aria-label="Replace with" autocomplete="off" spellcheck="false">
+        <button class="ui-button find-panel-replace-all-btn" type="button" disabled>Replace</button>
+      </div>
+      <div class="find-panel-status">
+        <span class="ui-help" role="status"></span>
+        ${iconButton(ICON_CHEVRON_UP, "Previous match", { attrs: 'data-step="-1"' })}${iconButton(ICON_CHEVRON_DOWN, "Next match", { attrs: 'data-step="1"' })}
       </div>
     </div>
-    <div class="find-panel-replace-wrap" hidden>
-      <div class="find-panel-replace-row">
-        <input type="text" class="find-panel-replace-input" placeholder="Replace" spellcheck="false" />
-      </div>
-      <div class="find-panel-replace-actions">
-        <button class="find-panel-replace-all-btn" type="button" title="Replace every match in every document listed below">Replace in All Documents</button>
-      </div>
-    </div>
-    <div class="find-panel-status"></div>
     <div class="find-panel-results"></div>
   `;
   container.appendChild(root);
 
-  const closeBtn = root.querySelector(".find-panel-close");
+  const closeBtn = root.querySelector("[data-close]");
   const twirlBtn = root.querySelector(".find-panel-twirl");
-  const twirlArrow = root.querySelector(".find-panel-twirl-arrow");
   const findInput = root.querySelector(".find-panel-input");
   const replaceRow = root.querySelector(".find-panel-replace-wrap");
   const replaceInput = root.querySelector(".find-panel-replace-input");
   const replaceAllBtn = root.querySelector(".find-panel-replace-all-btn");
-  const statusEl = root.querySelector(".find-panel-status");
+  const statusEl = root.querySelector(".find-panel-status .ui-help");
+  const stepBtns = root.querySelectorAll("[data-step]");
   const resultsEl = root.querySelector(".find-panel-results");
-  const toggleBtns = root.querySelectorAll(".find-panel-toggle");
+  const toggleBtns = root.querySelectorAll("[data-mode]");
 
   let caseSensitive = false;
   let wholeWord = false;
@@ -126,6 +133,7 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     if (!query) {
       statusEl.textContent = "";
       resultsEl.innerHTML = "";
+      updateStatus();
       pushHighlightsToEditor();
       return;
     }
@@ -164,8 +172,7 @@ export function createFindPanel(container, state, onClose, opts = {}) {
       if (preservedFold.has(fr.fileId)) fr.collapsed = preservedFold.get(fr.fileId);
     }
 
-    // Build flat match index (skipping collapsed sections so nav follows
-    // what's visible).
+    // Every match in order; stepping into a folded file unfolds it.
     for (let i = 0; i < fileResults.length; i++) {
       const f = fileResults[i];
       for (let j = 0; j < f.matches.length; j++) {
@@ -180,80 +187,65 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     scrollCurrentMatchInEditor();
   }
 
+  /** What a replace would touch: documents only, never notebooks. */
+  function replaceScope() {
+    const docs = fileResults.filter((f) => f.kind !== "notebook");
+    return { docs, matches: docs.reduce((n, f) => n + f.matches.length, 0) };
+  }
+
   function updateStatus() {
     const total = flatMatches.length;
-    const files = fileResults.length;
-    if (!findInput.value) { statusEl.textContent = ""; return; }
-    if (total === 0) { statusEl.textContent = "No results"; return; }
-    const pos = currentFlat >= 0 ? `${currentFlat + 1} of ${total}` : `${total}`;
-    statusEl.textContent = `${pos} in ${files} ${files === 1 ? "file" : "files"}`;
+    const { docs, matches } = replaceScope();
+    let text = "";
+    if (total) text = `${currentFlat + 1} of ${total}, in ${count(fileResults.length, "file")}`;
+    else if (findInput.value) text = isValidQuery() ? "No matches" : "Not a valid expression yet";
+    statusEl.textContent = text;
+    stepBtns.forEach((b) => { b.disabled = !total; });
+    replaceAllBtn.disabled = !matches;
+    replaceAllBtn.textContent = matches ? `Replace ${matches} in ${count(docs.length, "document")}` : "Replace";
+  }
+
+  function isValidQuery() {
+    try { buildRegex(findInput.value, searchOpts()); return true; } catch (_) { return false; }
   }
 
   function renderResults() {
-    if (fileResults.length === 0) {
-      resultsEl.innerHTML = "";
-      return;
-    }
-    let html = "";
-    for (let fi = 0; fi < fileResults.length; fi++) {
-      const fr = fileResults[fi];
-      const sectionClasses = ["find-section"];
-      if (fr.isCurrent) sectionClasses.push("find-section-current");
-      if (fr.collapsed) sectionClasses.push("collapsed");
-      const pathStr = fr.pathParts && fr.pathParts.length
-        ? fr.pathParts.join(" › ")
-        : (fr.kind === "notebook" ? "Notebook" : "Document");
-      const foldArrow = fr.collapsed ? "▶" : "▼";
-      html += `<div class="${sectionClasses.join(" ")}" data-file-idx="${fi}">`;
-      html += `<div class="find-section-header" data-file-idx="${fi}">`;
-      html += `<button class="find-section-fold" type="button" aria-label="Toggle">${foldArrow}</button>`;
-      html += `<div class="find-section-meta">`;
-      html += `<span class="find-section-name">${escHtml(fr.name)}</span>`;
-      html += `<span class="find-section-path">${escHtml(pathStr)}</span>`;
-      html += `</div>`;
-      html += `<span class="find-section-count">${fr.matches.length}</span>`;
-      html += `</div>`;
-      html += `<div class="find-section-matches">`;
-      for (let mi = 0; mi < fr.matches.length; mi++) {
-        const s = fr.matches[mi].snippet;
-        html += `<div class="find-match" data-file-idx="${fi}" data-match-idx="${mi}">`;
-        html += `<span class="find-match-text">`;
-        html += `${escHtml(s.leading)}${escHtml(s.prefix)}<mark>${escHtml(s.matchText)}</mark>${escHtml(s.suffix)}${escHtml(s.trailing)}`;
-        html += `</span></div>`;
-      }
-      html += `</div></div>`;
-    }
-    resultsEl.innerHTML = html;
+    const top = resultsEl.scrollTop;
+    resultsEl.innerHTML = fileResults.map((fr, fi) => {
+      const path = (fr.pathParts || []).join(" › ");
+      const rows = fr.collapsed ? "" : fr.matches.map((m, mi) => {
+        const s = m.snippet;
+        return `<button type="button" class="find-match" data-file-idx="${fi}" data-match-idx="${mi}">${escHtml(s.leading + s.prefix)}<mark>${escHtml(s.matchText)}</mark>${escHtml(s.suffix + s.trailing)}</button>`;
+      }).join("");
+      return `<section class="find-section">
+        <button type="button" class="find-section-header" data-file-idx="${fi}" aria-expanded="${!fr.collapsed}" title="${escHtml(fr.name)}">${ICON_CHEVRON_DOWN}${typeIcons[fr.kind] || typeIcons.document}<b>${escHtml(fr.name)}</b><span class="ui-help">${escHtml(path)}</span><span class="find-section-count">${fr.matches.length}</span></button>
+        ${rows}</section>`;
+    }).join("");
+    resultsEl.scrollTop = top;
     highlightActiveResult();
-    resultsEl.querySelectorAll(".find-section-header").forEach(headerEl => {
-      headerEl.addEventListener("click", (e) => {
-        // Fold button (or any header click) toggles the section.
-        e.stopPropagation();
-        const fi = parseInt(headerEl.dataset.fileIdx, 10);
-        const fr = fileResults[fi];
-        if (!fr) return;
-        fr.collapsed = !fr.collapsed;
-        renderResults();
-      });
-    });
-    resultsEl.querySelectorAll(".find-match").forEach(el => {
-      el.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const fi = parseInt(el.dataset.fileIdx, 10);
-        const mi = parseInt(el.dataset.matchIdx, 10);
-        const flat = flatMatches.findIndex(x => x.fileIdx === fi && x.matchIdx === mi);
-        if (flat >= 0) jumpToFlat(flat, true);
-      });
-    });
   }
 
+  resultsEl.addEventListener("click", ({ target }) => {
+    const header = target.closest(".find-section-header");
+    if (header) {
+      const fr = fileResults[header.dataset.fileIdx];
+      fr.collapsed = !fr.collapsed;
+      renderResults();
+      return;
+    }
+    const row = target.closest(".find-match");
+    if (!row) return;
+    const at = flatMatches.findIndex((x) => x.fileIdx === Number(row.dataset.fileIdx) && x.matchIdx === Number(row.dataset.matchIdx));
+    if (at >= 0) jumpToFlat(at, true);
+  });
+
   function highlightActiveResult() {
-    resultsEl.querySelectorAll(".find-match.active").forEach(el => el.classList.remove("active"));
+    resultsEl.querySelectorAll(".find-match[aria-current]").forEach(el => el.removeAttribute("aria-current"));
     if (currentFlat < 0) return;
     const { fileIdx, matchIdx } = flatMatches[currentFlat];
     const el = resultsEl.querySelector(`.find-match[data-file-idx="${fileIdx}"][data-match-idx="${matchIdx}"]`);
     if (el) {
-      el.classList.add("active");
+      el.setAttribute("aria-current", "true");
       el.scrollIntoView({ block: "nearest" });
     }
   }
@@ -317,6 +309,7 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     view.dispatch({
       selection: { anchor: match.from, head: match.to },
       scrollIntoView: true,
+      annotations: programmaticChange.of(true),
     });
   }
 
@@ -342,6 +335,7 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     const { fileIdx, matchIdx } = flatMatches[flat];
     const target = fileResults[fileIdx];
     const match = target.matches[matchIdx];
+    if (target.collapsed) { target.collapsed = false; renderResults(); }
     if (openIfNeeded && !currentTargetIsOpen(target)) {
       suppressNextFileOpened = true;
       await openTarget(target);
@@ -375,7 +369,7 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     toggleBtns.forEach(btn => {
       const m = btn.dataset.mode;
       const on = (m === "case" && caseSensitive) || (m === "word" && wholeWord) || (m === "regex" && useRegex);
-      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
     });
   }
 
@@ -387,7 +381,6 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     replaceOpen = true;
     replaceRow.hidden = false;
     twirlBtn.setAttribute("aria-expanded", "true");
-    twirlArrow.textContent = "▼";
     replaceInput.focus();
   }
 
@@ -395,7 +388,6 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     replaceOpen = false;
     replaceRow.hidden = true;
     twirlBtn.setAttribute("aria-expanded", "false");
-    twirlArrow.textContent = "▶";
   }
 
   // Desk-wide replace is all-or-nothing by design. Narrowing it to the
@@ -404,22 +396,39 @@ export function createFindPanel(container, state, onClose, opts = {}) {
   // replace belongs where the user is reading that document — it's now
   // the ⌘F bar's own replace row (`editor/quick-find.js`), which acts on
   // the focused surface. This button does exactly what it says.
-  async function doReplaceAll() {
-    if (fileResults.length === 0) return;
-    if (!replaceOpen) return;
+  function askReplaceAll() {
+    const { docs, matches } = replaceScope();
+    if (!replaceOpen || !matches) return;
+    const query = findInput.value;
     const replacement = replaceInput.value;
+    const inNotebooks = flatMatches.length - matches;
+    showConfirmModal({
+      title: `Replace ${count(matches, "match", "matches")} in ${count(docs.length, "document")}?`,
+      message: `“${query}” becomes ${replacement ? `“${replacement}”` : "nothing, so the matches are deleted"}. Only the open document can be undone with ⌘Z.${
+        inNotebooks ? ` ${count(inNotebooks, "match", "matches")} in notebooks will not change.` : ""}`,
+      confirmLabel: "Replace",
+      onConfirm: () => doReplaceAll(replacement),
+    });
+  }
+
+  async function doReplaceAll(replacement) {
     // Notebook replace would require editing shape text + re-serialising
     // the canvas — left out to keep replace logic local to docs.
-    const scope = fileResults.filter(f => f.kind !== "notebook");
+    const scope = replaceScope().docs;
+    const opts = searchOpts();
+    const query = findInput.value;
     for (const fr of scope) {
-      const sorted = fr.matches.slice().sort((a, b) => a.from - b.from);
       if (fr.isCurrent) {
         const view = state.editor?.view;
         if (!view) continue;
-        const changes = sorted.slice().reverse().map(m => ({ from: m.from, to: m.to, insert: replacement }));
+        const changes = findMatchesIn(view.state.doc.toString(), query, opts).map(m => ({ from: m.from, to: m.to, insert: replacement }));
         view.dispatch({ changes });
       } else {
-        let buf = fr.content;
+        // Read again: the file may have changed since the search, and this
+        // writes the whole of it.
+        let buf = await loadContent(state, fr.fileId);
+        const sorted = findMatchesIn(buf, query, opts);
+        if (!sorted.length) continue;
         for (let i = sorted.length - 1; i >= 0; i--) {
           buf = buf.slice(0, sorted[i].from) + replacement + buf.slice(sorted[i].to);
         }
@@ -447,7 +456,7 @@ export function createFindPanel(container, state, onClose, opts = {}) {
   });
   replaceInput.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.preventDefault(); doClose(); return; }
-    if (e.key === "Enter") { e.preventDefault(); doReplaceAll(); }
+    if (e.key === "Enter") { e.preventDefault(); askReplaceAll(); }
   });
 
   toggleBtns.forEach(btn => {
@@ -461,7 +470,8 @@ export function createFindPanel(container, state, onClose, opts = {}) {
     });
   });
 
-  replaceAllBtn.addEventListener("click", () => doReplaceAll());
+  replaceAllBtn.addEventListener("click", () => askReplaceAll());
+  stepBtns.forEach((b) => b.addEventListener("click", () => (b.dataset.step === "1" ? goNext() : goPrev())));
 
   function onFileOpened() {
     if (suppressNextFileOpened) return;

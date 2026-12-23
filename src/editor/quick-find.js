@@ -11,7 +11,7 @@
  * ends. Esc closes and returns focus to the editor.
  *
  * A twirl arrow discloses a second row carrying a replacement and a
- * Confirm button. Confirm rewrites **every** match in the document in
+ * button that says how many it will change. It rewrites **every** match in the document in
  * one transaction, so the whole replace is a single undo step, and it
  * acts on `activeView` — the surface the bar was opened against. That
  * last part is the substance of the feature, not a detail: this is where
@@ -26,6 +26,7 @@
 
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { ICON_CHEVRON_DOWN, ICON_CLOSE } from "../ui/icons.js";
 import { setFindHighlights, clearFindHighlights } from "./find-decorations.js";
 
 let activeView = null;
@@ -38,6 +39,7 @@ let countEl = null;
 let replaceRowEl = null;
 let replaceInputEl = null;
 let twirlEl = null;
+let replaceBtnEl = null;
 let repositionHandler = null;
 let escHandler = null;
 let followFrame = 0;   // the per-frame tracking of a pane's place (paneHost)
@@ -81,7 +83,7 @@ export function closeQuickFind() {
   if (barEl) {
     barEl.remove();
     barEl = null; inputEl = null; countEl = null;
-    replaceRowEl = null; replaceInputEl = null; twirlEl = null;
+    replaceRowEl = null; replaceInputEl = null; twirlEl = null; replaceBtnEl = null;
   }
   if (repositionHandler) {
     window.removeEventListener("resize", repositionHandler, true);
@@ -116,67 +118,42 @@ export function quickFindGoPrev() {
 
 function buildBar() {
   barEl = document.createElement("div");
-  barEl.className = "quick-find-bar";
-
-  // Row 1 — the find field, unchanged apart from the twirl at its head.
-  const findRow = document.createElement("div");
-  findRow.className = "quick-find-row";
-  twirlEl = document.createElement("button");
-  twirlEl.type = "button";
-  twirlEl.className = "quick-find-twirl";
-  twirlEl.setAttribute("aria-label", "Show replace");
-  twirlEl.innerHTML = `<span class="quick-find-twirl-arrow">▶</span>`;
-  twirlEl.addEventListener("click", (e) => {
-    e.preventDefault();
+  barEl.className = "quick-find-bar find-cells ui ui-float";
+  barEl.setAttribute("role", "search");
+  barEl.setAttribute("aria-label", "Find in this file");
+  barEl.innerHTML = `
+    <div class="find-cells-row">
+      <button type="button" data-qf="twirl">${ICON_CHEVRON_DOWN}</button>
+      <input type="text" data-qf="find" placeholder="Find" aria-label="Find" autocomplete="off" spellcheck="false">
+      <output data-qf="count"></output>
+      <hr><button type="button" data-qf="close" aria-label="Close find" title="Close (Esc)">${ICON_CLOSE}</button>
+    </div>
+    <div class="find-cells-row" data-qf="replace-row">
+      <span class="find-cells-indent"></span>
+      <input type="text" data-qf="replace" placeholder="Replace with" aria-label="Replace with" autocomplete="off" spellcheck="false">
+      <hr><button type="button" class="find-cells-text" data-qf="go" title="Replace every match in this file"></button>
+    </div>`;
+  const part = (name) => barEl.querySelector(`[data-qf="${name}"]`);
+  twirlEl = part("twirl");
+  inputEl = part("find");
+  countEl = part("count");
+  replaceRowEl = part("replace-row");
+  replaceInputEl = part("replace");
+  replaceBtnEl = part("go");
+  twirlEl.addEventListener("click", () => {
     setReplaceOpen(!replaceOpen);
     // The disclosure is a detour on the way to typing a replacement, so
     // land the caret where the user is heading.
     (replaceOpen ? replaceInputEl : inputEl).focus();
   });
-  inputEl = document.createElement("input");
-  inputEl.type = "text";
-  inputEl.className = "quick-find-input";
-  inputEl.placeholder = "Find";
-  inputEl.spellcheck = false;
-  countEl = document.createElement("span");
-  countEl.className = "quick-find-count";
-  const closeBtn = document.createElement("button");
-  closeBtn.type = "button";
-  closeBtn.className = "quick-find-close";
-  closeBtn.setAttribute("aria-label", "Close find");
-  closeBtn.textContent = "×";
-  closeBtn.addEventListener("click", () => closeQuickFind());
-  findRow.appendChild(twirlEl);
-  findRow.appendChild(inputEl);
-  findRow.appendChild(countEl);
-  findRow.appendChild(closeBtn);
-
-  // Row 2 — the replacement. Spans the bar's full width like the row
-  // above it, with Confirm parked against the right edge.
-  replaceRowEl = document.createElement("div");
-  replaceRowEl.className = "quick-find-row quick-find-replace-row";
-  replaceRowEl.hidden = true;
-  replaceInputEl = document.createElement("input");
-  replaceInputEl.type = "text";
-  replaceInputEl.className = "quick-find-input quick-find-replace-input";
-  replaceInputEl.placeholder = "Replace";
-  replaceInputEl.spellcheck = false;
-  const confirmBtn = document.createElement("button");
-  confirmBtn.type = "button";
-  confirmBtn.className = "quick-find-confirm";
-  confirmBtn.textContent = "Confirm";
-  confirmBtn.title = "Replace every match in this document";
-  confirmBtn.addEventListener("click", (e) => { e.preventDefault(); replaceAllInDocument(); });
-  replaceRowEl.appendChild(replaceInputEl);
-  replaceRowEl.appendChild(confirmBtn);
+  part("close").addEventListener("click", () => closeQuickFind());
+  replaceBtnEl.addEventListener("click", () => replaceAllInDocument());
 
   replaceInputEl.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.preventDefault(); closeQuickFind(); return; }
     if (e.key === "Enter") { e.preventDefault(); replaceAllInDocument(); }
   });
 
-  barEl.appendChild(findRow);
-  barEl.appendChild(replaceRowEl);
   document.body.appendChild(barEl);
   setReplaceOpen(replaceOpen);
 
@@ -241,11 +218,8 @@ function setReplaceOpen(open) {
   replaceOpen = !!open;
   if (!barEl) return;
   replaceRowEl.hidden = !replaceOpen;
-  barEl.classList.toggle("replace-open", replaceOpen);
   twirlEl.setAttribute("aria-expanded", replaceOpen ? "true" : "false");
   twirlEl.setAttribute("aria-label", replaceOpen ? "Hide replace" : "Show replace");
-  const arrow = twirlEl.querySelector(".quick-find-twirl-arrow");
-  if (arrow) arrow.textContent = replaceOpen ? "▼" : "▶";
   position();
 }
 
@@ -391,7 +365,8 @@ function applyCurrent() {
 
 function updateCount() {
   if (!countEl) return;
-  if (!queryStr) { countEl.textContent = ""; return; }
-  if (matches.length === 0) { countEl.textContent = "0/0"; return; }
-  countEl.textContent = `${currentIdx + 1}/${matches.length}`;
+  const n = matches.length;
+  countEl.textContent = !queryStr ? "" : n ? `${currentIdx + 1} of ${n}` : "None";
+  replaceBtnEl.textContent = n ? `Replace ${n}` : "Replace";
+  replaceBtnEl.disabled = !n;
 }

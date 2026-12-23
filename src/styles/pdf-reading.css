@@ -286,96 +286,26 @@
   box-shadow: 0 0 0 1px rgba(230, 110, 0, 0.9);
 }
 /* The find bar, over the top right of the pages. */
-.pdf-find-bar {
-  position: absolute;
-  top: 10px;
-  right: 14px;
-  z-index: 22;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: min(380px, calc(100% - 28px));
-  padding: 4px 6px 4px 8px;
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  background: var(--panel-bg, var(--bg));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-  font: 12px system-ui, -apple-system, sans-serif;
-  color: var(--fg);
-}
-.pdf-find-glyph { display: inline-flex; opacity: 0.55; }
-.pdf-find-input {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 2px;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: 13px;
-}
-.pdf-find-count {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.6;
-  font-size: 11px;
-}
-.pdf-find-step,
-.pdf-find-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fg);
-  cursor: pointer;
-}
-.pdf-find-step:hover:not(:disabled),
-.pdf-find-close:hover { background: rgba(128, 128, 128, 0.15); }
-.pdf-find-step:disabled { opacity: 0.35; cursor: default; }
+.pdf-find-bar { position: absolute; top: 10px; right: 14px; z-index: 22; width: min(360px, calc(100% - 28px)); }
+.pdf-find-glyph { flex: none; display: grid; place-items: center; width: 32px; color: var(--ui-ink-2); }
 /* The matches under the field: page, then up to three lines of the text
    around the match. */
 .pdf-find-hits {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   right: 0;
-  display: flex;
-  flex-direction: column;
   max-height: min(60vh, 520px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  background: var(--panel-bg, var(--bg));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
 }
-.pdf-find-hit {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  padding: 7px 8px;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.pdf-find-hit:hover { background: rgba(128, 128, 128, 0.1); }
-.pdf-find-hit.current { background: rgba(128, 128, 128, 0.2); }
+.pdf-find-hits > .pdf-find-hit { align-items: baseline; gap: 10px; padding: 7px 8px; font-weight: 400; }
 .pdf-find-hit-page {
   flex-shrink: 0;
   width: 3.6em;
-  font-size: 11px;
-  opacity: 0.6;
+  font-size: 12px;
+  color: var(--ui-ink-2);
   font-variant-numeric: tabular-nums;
 }
 .pdf-find-hit-text {
@@ -394,16 +324,7 @@
   color: inherit;
   border-radius: 2px;
 }
-.pdf-find-more {
-  padding: 8px;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--accent, #3b82f6);
-  font: inherit;
-  cursor: pointer;
-}
-.pdf-find-more:hover { background: rgba(128, 128, 128, 0.1); }
+.pdf-find-hits > .pdf-find-more { justify-content: center; color: var(--ui-ink-2); }
 
 /* ----- The PDF's outline, at the viewer's left ----- */
 .pdf-outline-panel {
