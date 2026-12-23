@@ -317,7 +317,7 @@ export function openStyleModal(state, existingStyle, onDone, { host: root, onDup
   root.innerHTML = `<div class="style-form"></div>
     <div class="style-divider" role="separator" aria-orientation="horizontal"></div>
     <div class="style-preview">
-      <header><h3 class="ui-label">Preview</h3>${segmented({ options: [["light", "Light"], ["dark", "Dark"]], value: shown, label: "Preview" })}</header>
+      <header>${segmented({ options: [["light", "Light"], ["dark", "Dark"]], value: shown, label: "Preview" })}</header>
       <div class="style-modal-preview" id="style-preview-pane">
         <div class="style-preview-content">${formatPreviewHtml(PREVIEW_MD)}</div>
         <div class="style-preview-cursor-demo preview-active-line">

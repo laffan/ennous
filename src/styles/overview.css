@@ -164,8 +164,8 @@ body.typing-fade .right-panel-trigger {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 8px 8px 4px 16px;
+  justify-content: flex-end;
+  padding: 8px 8px 4px;
 }
 .overview-view .overview-view-sizes { margin-top: 12px; }
 .overview-view .ui-slider { width: 150px; }

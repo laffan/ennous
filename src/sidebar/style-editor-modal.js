@@ -27,8 +27,8 @@ export function openStyleEditorModal(state) {
       <div class="style-editor-rail">
         <div class="style-editor-rail-midnight"></div>
         <div class="style-editor-rail-list"></div>
-        <div class="style-editor-rail-add">${button("New style", { attrs: { "data-rail": "new" } })}${button("Import", { kind: "quiet", attrs: { "data-rail": "import" } })}</div>
-        <div class="style-editor-rail-appearance"><span class="ui-help">App appearance</span><div></div></div>
+        <div class="style-editor-rail-add">${button("New style", { kind: "quiet", attrs: { "data-rail": "new" } })}${button("Import", { kind: "quiet", attrs: { "data-rail": "import" } })}</div>
+        <div class="style-editor-rail-appearance"></div>
       </div>
       <div class="style-editor-pane"></div>
       ${iconButton(ICON_CLOSE, "Close", { className: "style-editor-close" })}
@@ -85,7 +85,7 @@ export function openStyleEditorModal(state) {
       ? `<div class="midnight-reminder ui-help">Midnight mode is on. ${button("Turn off", { attrs: { "data-action": "midnight-off" } })}</div>`
       : "";
 
-    backdrop.querySelector(".style-editor-rail-appearance div").innerHTML = segmented({
+    backdrop.querySelector(".style-editor-rail-appearance").innerHTML = segmented({
       options: APPEARANCES.map(([mode, svg, name]) => [mode, `<span title="${name}" aria-label="${name}">${svg}</span>`]),
       value: appearance,
       label: "App appearance",

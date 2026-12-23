@@ -71,7 +71,7 @@ export function createOverview(container, state, opts = {}) {
     if (!container.querySelector(".overview-container")) {
       container.innerHTML = `
         <div class="overview-container ui">
-          <div class="overview-head"><h2 class="ui-label">Overview</h2>${iconButton(ICON_SLIDERS, "View options", { className: "overview-view-btn" })}</div>
+          <div class="overview-head">${iconButton(ICON_SLIDERS, "View options", { className: "overview-view-btn" })}</div>
           <div class="overview-content"></div>
         </div>`;
       const viewBtn = container.querySelector(".overview-view-btn");

@@ -300,7 +300,6 @@ textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertic
   border-radius: 4px;
   background: none;
   box-shadow: 0 0 0 1px var(--ui-line);
-  overflow: hidden;
   cursor: pointer;
 }
 .ui-swatch::-webkit-color-swatch-wrapper { padding: 0; }

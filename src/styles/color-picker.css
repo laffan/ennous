@@ -15,6 +15,14 @@
   display: inline-flex;
   line-height: 0;
   border-radius: 4px;
+}
+/* A pixel in from the colour's edge: flush with it, the white shows
+   through the softened pixels of the rounded corners. */
+.ennous-color-well::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 3px;
   background-color: #fff;
   background-image:
     linear-gradient(45deg, rgba(0, 0, 0, 0.22) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.22) 75%),
@@ -24,6 +32,7 @@
 }
 
 .ennous-color-well input[type="color"] {
+  position: relative;
   pointer-events: none;
   opacity: var(--well-alpha, 1);
 }

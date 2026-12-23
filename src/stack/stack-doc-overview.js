@@ -12,7 +12,7 @@ const HEADING_RE = /^(#{1,6})\s+(.+)$/;
 function createStackDocOverview(contentEl, editorView) {
   const panel = document.createElement("div");
   panel.className = "stack-doc-overview overview-container ui";
-  panel.innerHTML = `<div class="overview-head"><h2 class="ui-label">Overview</h2>${iconButton(ICON_CLOSE, "Close Overview")}</div>
+  panel.innerHTML = `<div class="overview-head">${iconButton(ICON_CLOSE, "Close Overview")}</div>
     <div class="overview-content"></div>`;
   panel.querySelector("button").addEventListener("click", () => {
     panel._cleanup?.();
