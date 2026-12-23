@@ -81,6 +81,13 @@ export async function openSettingsWindow(state, opts) {
   }
 }
 
+function closeSettingsModal() {
+  if (!settingsModal) return;
+  settingsModal.remove();
+  settingsModal = null;
+  document.getElementById("app")?.removeAttribute("inert");
+}
+
 async function openSettingsModal(state, opts) {
   // If already open and a specific tab was requested, switch to it
   // in-place rather than toggling the modal closed. With no tab arg
@@ -127,13 +134,6 @@ async function openSettingsModal(state, opts) {
   }
   if (document.activeElement instanceof HTMLElement) {
     try { document.activeElement.blur(); } catch (_) {}
-  }
-
-  function closeSettingsModal() {
-    if (!settingsModal) return;
-    settingsModal.remove();
-    settingsModal = null;
-    if (appRoot) appRoot.removeAttribute("inert");
   }
 
   // Close button
