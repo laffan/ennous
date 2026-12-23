@@ -43,7 +43,7 @@
   .ui { --ui-row-height: 44px; --ui-control: 34px; }
 }
 
-:where(.ui) [hidden] { display: none !important; }
+:where(.ui)[hidden], :where(.ui) [hidden] { display: none !important; }
 :where(.ui, .ui *) { box-sizing: border-box; }
 :where(.ui) :where(button, input, select, textarea) { font: inherit; color: inherit; margin: 0; }
 :where(.ui) button { cursor: pointer; }
@@ -113,6 +113,18 @@
   background: var(--ui-ink);
   box-shadow: 0 0 0 1px var(--ui-ink);
 }
+
+/* The knobless one (thinSlider): a small track beside its number. */
+.ui-thin { display: flex; align-items: center; gap: 4px; padding: 0 6px; cursor: ew-resize; touch-action: none; -webkit-user-select: none; user-select: none; }
+.ui-thin input[type="range"] { -webkit-appearance: none; appearance: none; width: 34px; height: 100%; padding: 0; background: none; pointer-events: none; }
+.ui-thin input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--ui-ink) var(--p, 50%), var(--ui-track) var(--p, 50%));
+}
+.ui-thin input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 3px; opacity: 0; }
+.ui-thin output { min-width: 12px; font-size: 10px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ui-ink-2); }
+.ui-thin:hover output { color: var(--ui-ink); }
 
 /* ---- Switch ---- */
 

@@ -6,13 +6,10 @@
  *
  *   [rotation °] [rotate toggle] [page rail toggle] [background settings]
  *
- * - Background settings opens the pattern / spacing / opacity popup
- *   (reused from `bg-settings-popup.ts`; its internal tab stays
- *   detached — we call `bg.toggle()` and anchor the popup against the
- *   visible button).
+ * - Background settings opens the pattern / spacing / opacity popover
+ *   (`bg-settings-popup.ts`).
  * - The rotate toggle (icon-only) flips `state.canvasRotationEnabled`
- *   — the two-finger canvas-rotation gesture opt-in. Enabled state
- *   reads as an accent-tinted icon + border.
+ *   — the two-finger canvas-rotation gesture opt-in.
  * - The rotation readout shows the camera's current rotation in
  *   degrees while the option is on; tapping it snaps the rotation
  *   back to 0. Hidden while the option is off (rotation is forced to
@@ -31,68 +28,15 @@ import type { DrawingState } from "../state";
 import { h } from "./dom-helpers";
 // @ts-ignore — sibling JS module
 import { applyTooltip } from "../../tooltips.js";
-import { icon } from "./icons";
-import { createBgSettingsPopup, emitNotebookBgChange } from "./bg-settings-popup";
+import { toolButton } from "./tool-button";
+import { emitNotebookBgChange, openBgSettings } from "./bg-settings-popup";
 
-export interface BgSettingsFixedHandle {
-  /** Visible chrome row. Append to the notebook container. */
-  button: HTMLElement;
-  /** Popup element. Append to the same parent so it positions against
-   *  the button. */
-  popup: HTMLElement;
-  /** Reposition the popup against the button. */
-  reposition(): void;
-}
-
-export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixedHandle {
-  const bg = createBgSettingsPopup(state);
-
-  // Row wrapper — carries the absolute positioning that used to live
-  // on the lone button; children lay out right-to-left ending with the
-  // bg button so the corner anchor stays where it always was.
-  const wrap = h("div", {
-    style: {
-      position: "absolute",
-      // 9px lands the 40px row's vertical centre level with the
-      // sidebar's Add / Settings footer buttons and the command-palette
-      // pill (their centres sit ~29px above the window bottom).
-      bottom: "9px",
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-      zIndex: "86", // toolbar band — under floating panes (90)
-    },
-  });
-  // phone.css hides the row while the shelf is open over the canvas.
-  wrap.classList.add("notebook-corner-controls");
-
-  const cornerBtnStyle: Partial<CSSStyleDeclaration> = {
-    width: "40px",
-    height: "40px",
-    borderRadius: "10px",
-    cursor: "pointer",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    transition: "background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s",
-    backdropFilter: "blur(6px)",
-    padding: "0",
-  };
-
+export function createBgSettingsFixedButton(state: DrawingState): HTMLElement {
   // --- rotation readout (leftmost) ---------------------------------
   const rotationReadout = h("button", {
+    cls: "ui-button quiet",
     title: "Reset rotation",
-    style: {
-      display: "none",
-      height: "26px",
-      padding: "0 10px",
-      borderRadius: "999px",
-      cursor: "pointer",
-      font: "500 11px/1 var(--ui-font-family, system-ui, sans-serif)",
-      fontVariantNumeric: "tabular-nums",
-      transition: "background 0.15s, border-color 0.15s",
-      backdropFilter: "blur(6px)",
-    },
+    attrs: { type: "button" },
     onClick: (e) => {
       e.stopPropagation();
       if ((state.camera.rotation || 0) === 0) return;
@@ -102,18 +46,11 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
   });
 
   // --- rotate toggle ------------------------------------------------
-  const rotateBtn = h("button", {
-    title: "Rotate canvas with two-finger pan/zoom",
-    style: { ...cornerBtnStyle },
-    children: [icon("rotate", 20)],
-    onClick: (e) => {
-      e.stopPropagation();
-      state.setCanvasRotationEnabled(!state.canvasRotationEnabled);
-      // Persist per-notebook alongside the other bg-surface fields.
-      emitNotebookBgChange(state);
-    },
+  const rotateBtn = toolButton({ iconName: "rotate", label: "Rotate canvas with two-finger pan/zoom" }, () => {
+    state.setCanvasRotationEnabled(!state.canvasRotationEnabled);
+    // Persist per-notebook alongside the other bg-surface fields.
+    emitNotebookBgChange(state);
   });
-  rotateBtn.classList.add("notebook-rotate-toggle-btn");
 
   // --- page rail toggle (proofread notebooks only) ------------------
   // The rail is an app-wide reading preference, so it rides settings
@@ -121,38 +58,17 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
   // pick it up through the ordinary settings broadcast; this canvas
   // repaints off the `interaction` pulse below, which is repaint-only
   // and so can't mark the notebook dirty.
-  const railBtn = h("button", {
-    title: "Show page rail",
-    style: { ...cornerBtnStyle, display: "none" },
-    children: [icon("page-rail", 20)],
-    onClick: (e) => {
-      e.stopPropagation();
-      const app = ennousApp();
-      app?.updateSettings?.({ notebookProofRailVisible: !railVisible() });
-      state.notify("interaction");
-      refreshRail();
-    },
+  const railBtn = toolButton({ iconName: "page-rail", label: "Show page rail" }, () => {
+    ennousApp()?.updateSettings?.({ notebookProofRailVisible: !railVisible() });
+    state.notify("interaction");
+    refreshRail();
   });
-  railBtn.classList.add("notebook-proof-rail-toggle-btn");
 
   // --- background settings (rightmost, the corner anchor) -----------
-  const button = h("button", {
-    title: "Background settings",
-    style: { ...cornerBtnStyle },
-    children: [icon("grid", 20)],
-    onClick: (e) => { e.stopPropagation(); bg.toggle(); },
-  });
-  button.classList.add("notebook-bg-settings-fixed-btn");
+  const button = toolButton({ iconName: "grid", label: "Background" }, () => openBgSettings(state, button));
 
-  wrap.appendChild(rotationReadout);
-  wrap.appendChild(rotateBtn);
-  wrap.appendChild(railBtn);
-  wrap.appendChild(button);
-
-  // Anchor the popup against the visible bg button — the row sits in
-  // the bottom-right corner, so use the above-right mode so the flyout
-  // opens upward and aligns with the button's right edge.
-  bg.setAnchor(button, { mode: "above-right" });
+  // phone.css hides the row while the shelf is open over the canvas.
+  const wrap = h("div", { cls: "notebook-corner-controls ui ui-float ui-bar", children: [rotationReadout, rotateBtn, railBtn, button] });
 
   function ennousApp() {
     return (window as unknown as {
@@ -167,26 +83,18 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
     return ennousApp()?.settings?.notebookProofRailVisible !== false;
   }
 
-  /** Show the toggle only on a proof, and paint it the way the rotate
-   *  toggle paints itself: accent icon + accent border while on. Runs
-   *  off the same per-notify listener as everything else here, so it
-   *  keys on its own visible state to skip the style writes — a proof
-   *  is panned as much as any other canvas. */
+  /** The toggle is only on a proof. Runs on every notify, so it writes
+   *  only what changed. */
   let _lastRailKey = "";
-  function refreshRail(force?: boolean): void {
+  function refreshRail(): void {
     const isProof = !!state.proof;
     const on = railVisible();
-    const theme = state.theme;
-    const key = `${isProof}:${on}:${theme.accent}:${theme.foreground}`;
-    if (!force && key === _lastRailKey) return;
+    const key = `${isProof}:${on}`;
+    if (key === _lastRailKey) return;
     _lastRailKey = key;
-    railBtn.style.display = isProof ? "flex" : "none";
-    if (!isProof) return;
+    railBtn.hidden = !isProof;
+    railBtn.setAttribute("aria-pressed", String(on));
     applyTooltip(railBtn, on ? "Hide page rail" : "Show page rail");
-    railBtn.style.color = on ? theme.accent : theme.foreground;
-    railBtn.style.opacity = on ? "1" : "0.6";
-    railBtn.style.border = `1px solid ${on ? theme.accent : theme.uiBorder}`;
-    railBtn.style.background = theme.background;
   }
 
   /** Camera rotation, normalized to (-180, 180] whole degrees. The
@@ -201,43 +109,17 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
   }
 
   // Runs on every camera notify (~per pan frame), so skip the DOM work
-  // unless the visible state actually changed. `_lastKey` folds the
-  // toggle + degrees into one comparison; theme refreshes reset it so
-  // the accent colours re-apply.
+  // unless the visible state actually changed.
   let _lastKey = "";
-  function refreshRotation(force?: boolean): void {
+  function refreshRotation(): void {
     const enabled = state.canvasRotationEnabled;
     const deg = enabled ? rotationDegrees() : 0;
     const key = `${enabled}:${deg}`;
-    if (!force && key === _lastKey) return;
+    if (key === _lastKey) return;
     _lastKey = key;
-    rotationReadout.style.display = enabled ? "flex" : "none";
-    rotationReadout.style.alignItems = "center";
+    rotationReadout.hidden = !enabled;
     rotationReadout.textContent = `${deg}°`;
-    const theme = state.theme;
-    // Enabled toggle reads as accent icon + accent border; disabled
-    // matches the bg button's neutral treatment at reduced strength.
-    rotateBtn.style.color = enabled ? theme.accent : theme.foreground;
-    rotateBtn.style.opacity = enabled ? "1" : "0.6";
-    rotateBtn.style.border = `1px solid ${enabled ? theme.accent : theme.uiBorder}`;
-  }
-
-  function refresh() {
-    const theme = state.theme;
-    button.style.color = theme.foreground;
-    // Track the notebook's actual background colour so the row reads
-    // as part of the canvas surface (matching what the user just set in
-    // bg settings), with a subtle outline mirroring the sidebar / shelf
-    // border so the buttons still distinguish themselves from blank
-    // canvas.
-    button.style.background = theme.background;
-    button.style.border = `1px solid ${theme.uiBorder}`;
-    rotateBtn.style.background = theme.background;
-    refreshRail(true);
-    rotationReadout.style.background = theme.background;
-    rotationReadout.style.border = `1px solid ${theme.uiBorder}`;
-    rotationReadout.style.color = theme.foreground;
-    refreshRotation(true);
+    rotateBtn.setAttribute("aria-pressed", String(enabled));
   }
 
   // Gap mirrors the minimap's SHELF_GAP_PX so the spacing between the
@@ -266,9 +148,8 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
       // No minimap: park in the bottom-right corner just inboard of the
       // shelf, centres level with the sidebar footer buttons.
       wrap.style.right = `calc(${safeRight} + ${ri + 16}px)`;
-      wrap.style.bottom = "9px";
+      wrap.style.bottom = "";
     }
-    bg.reposition();
   }
 
   // Single listener — theme, inset, rotation state, and live camera
@@ -276,7 +157,6 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
   state.addEventListener("change", ((e: CustomEvent) => {
     const keys: string[] = (e.detail && e.detail.keys) || [];
     if (keys.includes("theme")) {
-      refresh();
       applyRightInset();
     }
     if (keys.includes("canvasRotationEnabled") || keys.includes("camera")) {
@@ -301,12 +181,13 @@ export function createBgSettingsFixedButton(state: DrawingState): BgSettingsFixe
   };
   document.addEventListener("notebook-minimap-changed", onMinimapChange);
 
-  refresh();
+  refreshRail();
+  refreshRotation();
   applyRightInset();
   // Re-run once mounted: at construction the row isn't in the DOM yet, so
   // it can't see a minimap that was already mounted (e.g. minimap-on-by-
   // default). A deferred pass picks it up and stacks correctly.
   requestAnimationFrame(applyRightInset);
 
-  return { button: wrap, popup: bg.popup, reposition: bg.reposition };
+  return wrap;
 }

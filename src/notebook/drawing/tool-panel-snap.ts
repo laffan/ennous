@@ -30,17 +30,8 @@ export interface SnapZonesHandle {
 export function createSnapZones(state: DrawingState, bottomToolbar: HTMLElement): SnapZonesHandle {
   function makeZone(): HTMLElement {
     const z = document.createElement("div");
-    z.className = "notebook-toolbar-snap-zone";
-    Object.assign(z.style, {
-      position: "absolute",
-      display: "none",
-      borderRadius: "12px",
-      background: "rgba(66, 153, 225, 0.18)",
-      border: "2px dashed rgba(66, 153, 225, 0.65)",
-      pointerEvents: "none",
-      zIndex: "84",
-      transition: "background 80ms",
-    } as Partial<CSSStyleDeclaration>);
+    z.className = "notebook-snap-zone";
+    z.hidden = true;
     return z;
   }
   const zones: Record<SnapEdge, HTMLElement> = {
@@ -75,16 +66,14 @@ export function createSnapZones(state: DrawingState, bottomToolbar: HTMLElement)
 
   function show(on: boolean): void {
     for (const z of all) {
-      z.style.display = on ? "block" : "none";
-      z.style.background = "rgba(66, 153, 225, 0.18)";
+      z.hidden = !on;
     }
+    highlight(null);
     if (on) position();
   }
 
   function highlight(edge: SnapEdge | null): void {
-    for (const [key, z] of Object.entries(zones)) {
-      z.style.background = key === edge ? "rgba(66, 153, 225, 0.40)" : "rgba(66, 153, 225, 0.18)";
-    }
+    for (const [key, z] of Object.entries(zones)) z.classList.toggle("is-over", key === edge);
   }
 
   function hitTest(clientX: number, clientY: number): SnapEdge | null {

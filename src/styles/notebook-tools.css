@@ -1,0 +1,122 @@
+/* The notebook's own chrome — toolbar, the brush strip under it, the
+   corner row, and what their popovers hold. Built from the shared controls
+   (ui.css); where each piece sits is worked out in TS. The stacking is the
+   toolbar band: under floating panes (90), so a pane dragged over covers
+   it. */
+
+#notebook-container .ui button:not(:disabled):hover { filter: none; }
+
+/* ---- Toolbar (notebook/ui/toolbar.ts, drawing/tool-panel.ts) ---- */
+
+.notebook-toolbar { position: absolute; z-index: 85; -webkit-user-select: none; user-select: none; }
+.notebook-toolbar .ui-icon-button { width: 32px; height: 32px; }
+.notebook-toolbar .ui-icon-button svg { width: 20px; height: 20px; }
+.notebook-toolbar .bookmarks-panel-trigger svg { width: 18px; height: 18px; }
+.nb-brush canvas { display: block; width: 26px; height: 22px; }
+.nb-grip { display: grid; place-items: center; width: 18px; height: 32px; padding: 0; border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-ink-3); cursor: grab; touch-action: none; }
+.nb-grip:hover { color: var(--ui-ink); }
+.nb-grip.is-dragging { cursor: grabbing; }
+
+.notebook-toolbar.is-vertical { flex-direction: column; min-height: 0; padding: 4px; }
+.notebook-toolbar.is-vertical > hr { width: auto; height: 1px; margin: 4px -4px; }
+.notebook-toolbar.is-vertical .nb-grip { width: 32px; height: 18px; }
+.notebook-toolbar.is-vertical .nb-grip svg { transform: rotate(90deg); }
+
+.notebook-toolbar.is-compact { width: max-content; flex-wrap: wrap; justify-content: center; max-width: min(100% - 16px, 320px); padding: 4px; }
+.notebook-toolbar.is-compact.is-vertical { flex-wrap: nowrap; }
+.notebook-toolbar.is-compact > hr { display: none; }
+.notebook-toolbar.is-compact .ui-icon-button { width: 28px; height: 28px; }
+.notebook-toolbar.is-compact .ui-icon-button svg { width: 18px; height: 18px; }
+.notebook-toolbar.is-compact:not(.is-vertical) .nb-grip { height: 28px; }
+@media (pointer: coarse) {
+  .notebook-toolbar:not(.is-compact) .ui-icon-button { width: 36px; height: 36px; }
+  .notebook-toolbar:not(.is-compact) .nb-grip { width: 24px; height: 36px; }
+  .notebook-toolbar.is-vertical .nb-grip { width: 36px; height: 24px; }
+}
+
+/* Put away: a pill at the edge the bar was nearest. */
+.notebook-toolbar.notebook-toolbar-minimized { display: none; }
+.notebook-tool-pill { position: absolute; z-index: 86; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.notebook-tool-pill::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--ui-ink); opacity: 0.6; }
+.notebook-tool-pill.is-vertical::before { width: 5px; height: 36px; }
+.notebook-tool-pill:hover::before { opacity: 1; }
+
+/* Where a dragged bar can dock. */
+.notebook-snap-zone { position: absolute; z-index: 84; border: 1.5px dashed color-mix(in srgb, var(--fg) 45%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--fg) 6%, transparent); pointer-events: none; }
+.notebook-snap-zone.is-over { background: color-mix(in srgb, var(--fg) 16%, transparent); }
+
+.notebook-corner-controls { position: absolute; bottom: 9px; z-index: 86; }
+.notebook-corner-controls.ui-bar { min-height: 36px; }
+.notebook-corner-controls .ui-button { font-variant-numeric: tabular-nums; }
+
+/* ---- The strip under the brush in use (drawing/mini-palette.ts) ----
+   Smaller than anything shared, because it is always over the page. Its
+   hairline and shadow join it to the bar's edge. */
+
+.nb-mini { position: absolute; z-index: 87; display: flex; align-items: stretch; height: 19px; -webkit-user-select: none; user-select: none; }
+.nb-mini[data-side="below"] { border-top: 1px solid var(--ui-line); border-radius: 0 0 6px 6px; clip-path: inset(0 -30px -90px); }
+.nb-mini[data-side="above"] { border-bottom: 1px solid var(--ui-line); border-radius: 6px 6px 0 0; clip-path: inset(-90px -30px 0); }
+.nb-mini[data-side="right"] { border-left: 1px solid var(--ui-line); border-radius: 0 6px 6px 0; clip-path: inset(-30px -90px -30px 0); }
+.nb-mini[data-side="left"] { border-right: 1px solid var(--ui-line); border-radius: 6px 0 0 6px; clip-path: inset(-30px 0 -30px -90px); }
+.nb-mini-colors { display: flex; padding: 0 1px; }
+.nb-mini button { position: relative; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ui-ink-2); }
+.nb-mini > button { width: 20px; }
+.nb-mini > button:hover { background: var(--ui-hover); }
+.nb-mini > button[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-ink); }
+.nb-mini :focus-visible { outline-offset: -2px; }
+.nb-mini > hr { flex: none; width: 1px; height: auto; margin: 0; border: 0; background: var(--ui-line); }
+.nb-mini i { display: grid; place-items: center; width: 9px; height: 9px; border-radius: 50%; background: var(--c, none); font: 700 9.5px/1 system-ui, sans-serif; }
+.nb-mini button:hover i { transform: scale(1.15); }
+.nb-mini i:not(:empty) { width: 13px; height: 13px; }
+.nb-mini [aria-pressed="true"] i { outline: 1.25px solid var(--ui-ink); outline-offset: 1.25px; }
+.nb-mini [aria-pressed="true"] i:not(:empty) { font-size: 8.5px; outline-offset: -0.5px; }
+.nb-mini:is([data-side="left"], [data-side="right"]) { flex-direction: column; width: 19px; height: auto; }
+.nb-mini:is([data-side="left"], [data-side="right"]) > .nb-mini-colors { flex-direction: column; padding: 1px 0; }
+.nb-mini:is([data-side="left"], [data-side="right"]) > button { width: 18px; height: 20px; }
+.nb-mini:is([data-side="left"], [data-side="right"]) > hr { width: auto; height: 1px; }
+.nb-mini:is([data-side="left"], [data-side="right"]) .ui-thin { flex-direction: column; padding: 6px 0 4px; cursor: ns-resize; }
+.nb-mini:is([data-side="left"], [data-side="right"]) .ui-thin input { writing-mode: vertical-lr; direction: rtl; width: 18px; height: 34px; }
+.nb-mini:is([data-side="left"], [data-side="right"]) .ui-thin input::-webkit-slider-runnable-track { width: 3px; height: 100%; margin: 0 auto; background: linear-gradient(to top, var(--ui-ink) var(--p, 50%), var(--ui-track) var(--p, 50%)); }
+.nb-mini:is([data-side="left"], [data-side="right"]) .ui-thin output { text-align: center; line-height: 1; }
+/* On touch each target reaches past the strip; the strip stays small. */
+@media (pointer: coarse) {
+  .nb-mini[data-side="below"] :is(button, .ui-thin)::after { content: ""; position: absolute; inset: 0 0 -10px; }
+  .nb-mini[data-side="above"] :is(button, .ui-thin)::after { content: ""; position: absolute; inset: -10px 0 0; }
+  .nb-mini .ui-thin { position: relative; }
+}
+
+/* The brush at its true width, while its size moves. */
+.nb-mini-preview { position: absolute; width: 96px; height: 58px; pointer-events: none; }
+.nb-mini-preview canvas { display: block; width: 100%; height: 100%; }
+.nb-mini[data-side="below"] .nb-mini-preview { top: calc(100% + 6px); right: 0; }
+.nb-mini[data-side="above"] .nb-mini-preview { bottom: calc(100% + 6px); right: 0; }
+.nb-mini[data-side="right"] .nb-mini-preview { left: calc(100% + 6px); bottom: 0; }
+.nb-mini[data-side="left"] .nb-mini-preview { right: calc(100% + 6px); bottom: 0; }
+.ui-popover.nb-mini-palette { width: auto; padding: 4px 10px; }
+.nb-mini-palette .ui-dots { flex-wrap: nowrap; }
+
+/* ---- Popovers ---- */
+
+.ui-popover.nb-popover { -webkit-user-select: none; user-select: none; }
+.nb-brush-preview { display: block; width: 100%; height: 44px; }
+.nb-brush-tips { display: grid; grid-template-columns: repeat(6, 1fr); margin: 6px 0; border-radius: var(--ui-radius); overflow: hidden; background: var(--ui-field); }
+.nb-brush-tips button { height: 34px; padding: 3px 0; border: 0; border-radius: 0; background: none; }
+.nb-brush-tips button:hover { background: var(--ui-hover); }
+.nb-brush-tips [aria-pressed="true"] { background: var(--ui-selected); }
+.nb-brush-tips button:focus-visible { outline-offset: -2px; }
+.nb-brush-tips canvas { display: block; width: 100%; height: 28px; }
+.nb-brush-editor .ui-dots { flex-wrap: nowrap; justify-content: space-between; margin-bottom: 4px; }
+.nb-brush-editor .ui-dots button { flex-shrink: 1; min-width: 0; }
+.nb-brush-editor .ui-segmented { width: 100%; }
+.nb-popover { --ui-form-label: 72px; }
+
+.ui-popover.nb-layers { width: 300px; }
+.nb-layer { display: flex; align-items: center; margin: 1px -6px; padding: 0 4px 0 0; border-radius: var(--ui-radius); }
+.nb-layer[aria-current="true"] { background: var(--ui-selected); }
+.nb-layer-name { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 0; background: none; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.nb-layer[aria-current="true"] .nb-layer-name { font-weight: 600; }
+.nb-layer.is-hidden .nb-layer-name { color: var(--ui-ink-3); }
+.nb-layer .ui-field { flex: 1; margin: 4px; }
+.nb-layer .ui-icon-button { width: 24px; height: 24px; }
+.nb-layer .ui-icon-button svg { width: 16px; height: 16px; }
+.nb-layers .ui-button { margin-top: 8px; }

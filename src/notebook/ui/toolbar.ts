@@ -1,13 +1,12 @@
 /* src/notebook/ui/toolbar.ts
  *
- * Bottom toolbar host. Owns the main canvas-tool buttons (select,
- * text, drag-area, brainstorm) plus the layers and bookmarks panels.
- * The drawing-tools section (divider + brush slots + slice / erase) is
- * appended to this same DOM element by createDrawingToolPanel, so the
- * bar reads as one continuous strip — no inter-pill seam. That
- * controller also slots its Lasso button in beside Select (each tool
- * button carries `data-nb-tool` so it can find the anchor): rectangle
- * and freehand select are one pair, ahead of the ink tools.
+ * The notebook toolbar: one bar, its tools grouped by what they are for —
+ * choose (select, lasso), add (text, drag area, brainstorm), rearrange
+ * (split, grab), draw (the brushes, slice, erase) — and at its end the two
+ * buttons that open a list rather than being a tool, layers and bookmarks.
+ * This file has the bar and its place; createDrawingToolPanel
+ * (drawing/tool-panel.ts) adds the grip, the lasso and the drawing tools,
+ * finding their places by `data-nb-tool` and `data-nb-end`.
  *
  * Snap positions: state.drawingToolbarPosition is one of
  *   "top"    → pinned to top edge, centered horizontally (default)
@@ -15,16 +14,15 @@
  *   "left"   → pinned to left edge, centered vertically (vertical bar)
  *   "custom" → free-positioned by drawingToolbarOffset
  *
- * Responsive: if the natural width of the horizontal bar would overflow
- * the visible canvas (minus side insets), every child shrinks to 75%
- * and the bar wraps to two rows via flex-wrap.
+ * Responsive: a bar that doesn't fit across the visible canvas gets smaller
+ * buttons and wraps to two rows. The look is in styles/notebook-tools.css.
  */
 
 import type { DrawingState } from "../state";
 import type { Tool } from "../types";
 import { h } from "./dom-helpers";
 import { visibleInsets } from "./visible-insets";
-import { icon } from "./icons";
+import { toolButton } from "./tool-button";
 import { createBookmarksButton } from "./bookmarks-button";
 import { createLayersPanel } from "../drawing/layers-panel";
 
@@ -42,71 +40,53 @@ const TOOLS: ToolDef[] = [
   { iconName: "grab-tool", label: "Grab", tool: "grab", shortcut: "G" },
 ];
 
+/** Where a new group starts. */
+const GROUP_STARTS = new Set(["text", "split"]);
+
 const EDGE_PAD = 20;
 
 export function createToolbar(state: DrawingState): HTMLElement {
   const buttons = new Map<string, HTMLButtonElement>();
 
   function makeBtn(def: ToolDef): HTMLButtonElement {
-    const btn = h("button", {
-      title: def.shortcut ? `${def.label} (${def.shortcut})` : def.label,
-      style: { width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", border: "none", borderRadius: "8px", cursor: "pointer", background: "transparent", transition: "all 0.15s" },
-      children: [icon(def.iconName, 20)],
-      onClick: () => {
-        if (state.isPanning) { state.isPanning = false; state.notify("isPanning"); }
-        if (def.tool === "brainstorm") {
-          state.brainstormMode = !state.brainstormMode;
-          if (state.brainstormMode) { state.tool = "text"; state.notify("tool"); }
-          state.notify("brainstormMode");
-          return;
-        }
-        if (def.tool === "drag-area" && state.wrapSelectionInDragArea()) {
-          return;
-        }
-        // Leaving Split / Grab abandons whatever they had in flight —
-        // an orphaned grab buffer with no bar to place it would be
-        // unreachable content.
-        if (state.tool !== def.tool) state.dismissSplits();
-        state.tool = def.tool;
-        state.brainstormMode = false;
-        state.notify("tool");
+    const btn = toolButton(def, () => {
+      if (state.isPanning) { state.isPanning = false; state.notify("isPanning"); }
+      if (def.tool === "brainstorm") {
+        state.brainstormMode = !state.brainstormMode;
+        if (state.brainstormMode) { state.tool = "text"; state.notify("tool"); }
         state.notify("brainstormMode");
-      },
+        return;
+      }
+      if (def.tool === "drag-area" && state.wrapSelectionInDragArea()) {
+        return;
+      }
+      // Leaving Split / Grab abandons whatever they had in flight —
+      // an orphaned grab buffer with no bar to place it would be
+      // unreachable content.
+      if (state.tool !== def.tool) state.dismissSplits();
+      state.tool = def.tool;
+      state.brainstormMode = false;
+      state.notify("tool");
+      state.notify("brainstormMode");
     });
-    // Addressable from the drawing-tools controller, which slots the
-    // Lasso button in beside Select rather than appending it at the
-    // far end of the bar (the two selection tools read as a pair).
+    // How createDrawingToolPanel finds where the lasso goes.
     btn.dataset.nbTool = def.tool;
     buttons.set(def.tool, btn);
     return btn;
   }
 
-  const bookmarksEl = createBookmarksButton(state);
-  const layersEl = createLayersPanel(state);
-
+  const end = h("hr");
+  end.dataset.nbEnd = "";
   const container = h("div", {
-    style: {
-      position: "absolute", top: "20px",
-      display: "flex", alignItems: "center", gap: "4px", padding: "1px 8px",
-      borderRadius: "12px",
-      // Under floating panes (90): a pane dragged over the bar covers it.
-      boxShadow: "0 2px 12px rgba(0,0,0,0.12)", zIndex: "85", userSelect: "none",
-      backdropFilter: "blur(8px)",
-      flexWrap: "nowrap",
-    },
+    cls: "notebook-toolbar ui ui-float ui-bar",
+    attrs: { role: "toolbar", "aria-label": "Notebook tools" },
     children: [
-      ...TOOLS.map(makeBtn),
-      layersEl.root,
-      bookmarksEl,
+      ...TOOLS.flatMap((def) => (GROUP_STARTS.has(def.tool) ? [h("hr"), makeBtn(def)] : [makeBtn(def)])),
+      end,
+      createLayersPanel(state).root,
+      createBookmarksButton(state),
     ],
   });
-  container.classList.add("notebook-toolbar");
-
-  function applyCompactMode(compact: boolean) {
-    container.classList.toggle("notebook-toolbar-compact", compact);
-    container.style.flexWrap = compact ? "wrap" : "nowrap";
-    container.style.maxWidth = compact ? "calc(min(100%, 320px))" : "";
-  }
 
   // The bar's centring math reads the parent's live size, but nothing
   // re-ran it when the parent itself resized — a window resize fires the
@@ -126,9 +106,6 @@ export function createToolbar(state: DrawingState): HTMLElement {
 
   function update() {
     ensureParentObserver();
-    const theme = state.theme;
-    container.style.background = theme.uiBackground;
-
     container.style.left = "auto";
     container.style.right = "auto";
     container.style.top = "auto";
@@ -151,31 +128,17 @@ export function createToolbar(state: DrawingState): HTMLElement {
     const usableW = Math.max(0, parentW - leftInset - rightInset);
     const usableH = Math.max(0, parentH - topInset - bottomInset);
 
-    // Responsive compaction: applies in any horizontal layout. Triggered
-    // when either the available width can't accommodate the natural bar
-    // width OR the parent's height is too short to leave breathing room
-    // around the full-size bar (e.g. a notebook pane that's been shrunk
-    // vertically — the previous logic only watched width so the bar
-    // stayed at 36 px and crowded a short pane).
+    // Smaller buttons, on two rows, when the bar would come close to the
+    // edges at its full size — or the canvas is too short to have it and
+    // still leave room under it (a shallow pane). A bar at the side needs
+    // it in a low window, or a very narrow host.
     const vertical = state.drawingToolbarVertical;
-    let compact = false;
-    if (!vertical) {
-      // Quick natural-width estimate: ~44px per visible child (36px button + 4px gap + padding).
-      const childCount = Array.from(container.children).filter((c) => (c as HTMLElement).offsetParent !== null || true).length;
-      const estimate = childCount * 44 + 64; // 64 for drag tab + bar padding
-      // Full-size bar is ~38 px tall; with EDGE_PAD top + bottom plus the
-      // drag-handle strip we need ~120 px of vertical room. Below that
-      // we force compaction so the smaller buttons leave room for the
-      // canvas underneath.
-      const HEIGHT_COMPACT_THRESHOLD = 180;
-      compact = estimate > usableW - 80 || parentH < HEIGHT_COMPACT_THRESHOLD;
-    } else {
-      // Vertical bar: tall enough naturally already, but if the parent
-      // is very narrow we still want smaller hit targets.
-      const VERTICAL_WIDTH_COMPACT_THRESHOLD = 120;
-      compact = parentW < VERTICAL_WIDTH_COMPACT_THRESHOLD;
-    }
-    applyCompactMode(compact);
+    const count = (sel: string) => container.querySelectorAll(sel).length;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const natural = count("button") * (touch ? 38 : 34) + count("hr") * 11;
+    const compact = vertical ? parentW < 120 || natural > parentH - 2 * EDGE_PAD : natural > usableW - 40 || parentH < 180;
+    container.classList.toggle("is-compact", compact);
+    container.classList.toggle("is-vertical", vertical);
 
     // Edge-anchored positions add env(safe-area-inset-*) so the bar
     // clears the iOS notch / status bar (top) and home indicator
@@ -186,7 +149,6 @@ export function createToolbar(state: DrawingState): HTMLElement {
       state.paneHosted ? `${px}px` : `calc(env(safe-area-inset-${side}, 0px) + ${px}px)`;
     switch (state.drawingToolbarPosition) {
       case "left": {
-        container.style.flexDirection = "column";
         container.style.top = (topInset + usableH / 2) + "px";
         container.style.transform = "translateY(-50%)";
         // On a phone the files sidebar's toggle is a 36 px circle hanging
@@ -196,7 +158,6 @@ export function createToolbar(state: DrawingState): HTMLElement {
         break;
       }
       case "bottom": {
-        container.style.flexDirection = "row";
         const center = leftInset + usableW / 2;
         container.style.left = center + "px";
         container.style.transform = "translateX(-50%)";
@@ -204,7 +165,6 @@ export function createToolbar(state: DrawingState): HTMLElement {
         break;
       }
       case "custom": {
-        container.style.flexDirection = "row";
         const center = leftInset + usableW / 2;
         container.style.left = (center + offset.x) + "px";
         container.style.transform = "translateX(-50%)";
@@ -213,7 +173,6 @@ export function createToolbar(state: DrawingState): HTMLElement {
       }
       case "top":
       default: {
-        container.style.flexDirection = "row";
         const center = leftInset + usableW / 2;
         container.style.left = center + "px";
         container.style.transform = "translateX(-50%)";
@@ -222,18 +181,9 @@ export function createToolbar(state: DrawingState): HTMLElement {
       }
     }
 
-    const fg = theme.foreground;
-    const accent = theme.accent;
-
     for (const [key, btn] of buttons) {
-      let active: boolean;
-      if (key === "brainstorm") {
-        active = state.brainstormMode;
-      } else {
-        active = state.tool === key && !state.brainstormMode;
-      }
-      btn.style.color = active ? accent : fg;
-      btn.style.opacity = active ? "1" : "0.6";
+      const active = key === "brainstorm" ? state.brainstormMode : state.tool === key && !state.brainstormMode;
+      btn.setAttribute("aria-pressed", String(active));
     }
   }
 

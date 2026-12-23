@@ -51,10 +51,10 @@ export type { DrawingLayer, SelectionStyleEntry, SelectionStylePatch };
 const MAX_BACKING_PIXELS = 4096 * 4096;
 const MAX_DPR = 2;
 
-// Brush-runtime helpers (slot colour resolution, applySlot, renderSwatch,
+// Brush-runtime helpers (slot colour resolution, applySlot, the demo stroke,
 // theme-retint) live in `brush-runtime.ts` so this file stays under the
 // 700-line cap.
-import { applySlotToEngine, renderSwatchToCanvas, renderDemoStrokeToCanvas, applyThemeAndRetint } from "./brush-runtime";
+import { applySlotToEngine, renderDemoStrokeToCanvas, applyThemeAndRetint } from "./brush-runtime";
 
 /** Construction options. `state` is Ennous's DrawingState (kept
  *  structural to avoid a circular import). */
@@ -560,7 +560,7 @@ export function createDrawingLayer({
     // still pressing the pen). Cancel the in-flight stroke explicitly
     // so a desktop spacebar-drag pan can't keep stamping new stamps
     // along the cursor's screen path until the next pointerup.
-    if (!enabled) (strokeEngine as unknown as { cancelActiveStroke: () => boolean }).cancelActiveStroke();
+    if (!enabled) cancelStroke();
   }
 
   /** Engine delta #39: back / release the live + preview overlays, two
@@ -631,9 +631,8 @@ export function createDrawingLayer({
     (strokeEngine as unknown as { setPencilOnly: (b: boolean) => void }).setPencilOnly(!!on);
   }
 
-  const renderSwatch = (c: HTMLCanvasElement, slot: DrawingSlot) => renderSwatchToCanvas(strokeEngine, themeRef, c, slot);
-  const renderDemoStroke = (c: HTMLCanvasElement, slot: DrawingSlot) => renderDemoStrokeToCanvas(strokeEngine, themeRef, c, slot);
-
+  const renderDemoStroke: DrawingLayer["renderDemoStroke"] = (c, slot, opts) => renderDemoStrokeToCanvas(strokeEngine, themeRef, c, slot, opts);
+  const cancelStroke = () => { strokeEngine.cancelActiveStroke(); };
 
   // Drawing undo / redo route through Ennous's snapshot stack so 2- and
   // 3-finger gesture taps, ⌘Z, and any non-drawing notebook action all
@@ -675,8 +674,7 @@ export function createDrawingLayer({
     applySlot,
     setLassoHoldMs,
     setPencilOnly,
-    renderSwatch,
-    renderDemoStroke,
+    renderDemoStroke, cancelStroke,
     onBrushAtlasLoaded: (fn: () => void) => { atlasListeners.add(fn); return () => atlasListeners.delete(fn); },
     undo,
     redo,

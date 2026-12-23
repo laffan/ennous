@@ -49,29 +49,22 @@ export function openNotebookBookmarkList(state: DrawingState, anchor: Element): 
 
 export function createBookmarksButton(state: DrawingState): HTMLElement {
   const btn = h("button", {
+    cls: "ui-icon-button bookmarks-panel-trigger",
     title: "Bookmarks",
-    style: {
-      width: "36px", height: "36px", border: "none", borderRadius: "8px", background: "transparent",
-      cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", position: "relative",
-    },
+    attrs: { type: "button", "aria-label": "Bookmarks" },
+    html: BOOKMARK_ICON,
     onClick: () => openNotebookBookmarkList(state, btn),
   });
-  btn.classList.add("bookmarks-panel-trigger");
-  const glyph = h("span", { style: { display: "inline-flex", width: "18px", height: "18px" } });
-  glyph.innerHTML = BOOKMARK_ICON;
-  btn.appendChild(glyph);
 
   let lastList: unknown = null;
   let publishedList: unknown = null;
   let publishedFile: string | null = null;
   const update = () => {
-    const t = state.theme;
-    btn.style.color = t.foreground;
-    btn.style.opacity = state.tool === "bookmark" ? "1" : "0.6";
+    btn.setAttribute("aria-pressed", String(state.tool === "bookmark"));
     // Another tool picked while the stamp was armed disarms it.
     if (state.tool !== "bookmark" && bookmarkStampKey() === bookmarkStampKeyFor(state)) endBookmarkStamp();
     // A Desktop has no file for a bookmark to live in or link to.
-    btn.style.display = state.desktopMode ? "none" : "flex";
+    btn.hidden = state.desktopMode;
     // Every bookmark edit replaces the array, so identity is the diff.
     if (state.bookmarks !== lastList) {
       lastList = state.bookmarks;

@@ -190,7 +190,7 @@ html.phone #notebook-container .notebook-shelf.is-open > .notebook-shelf-grip + 
   padding-top: calc(20px + env(safe-area-inset-top, 0px)) !important;
   padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
 }
-html.phone #notebook-container:has(.notebook-shelf.is-open) :is(.notebook-toolbar, .notebook-tool-panel-drag-tab, .notebook-corner-controls) {
+html.phone #notebook-container:has(.notebook-shelf.is-open) :is(.notebook-toolbar, .nb-mini, .notebook-tool-pill, .notebook-corner-controls) {
   visibility: hidden;
 }
 /* The width is the phone's, not a dragged one. */

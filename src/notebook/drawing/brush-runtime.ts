@@ -72,69 +72,52 @@ export function applySlotToEngine(
   strokeEngine.setStraightLine(!!slot.straightLine);
 }
 
-export function renderSwatchToCanvas(
-  strokeEngine: StrokeEngineLike,
-  themeRef: ThemeRef,
-  canvas: HTMLCanvasElement,
-  slot: DrawingSlot,
-): void {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const cssW = canvas.clientWidth || canvas.width;
-  const cssH = canvas.clientHeight || canvas.height;
-  const dpr = window.devicePixelRatio || 1;
-  const wantW = Math.round(cssW * dpr);
-  const wantH = Math.round(cssH * dpr);
-  if (canvas.width !== wantW || canvas.height !== wantH) {
-    canvas.width = wantW;
-    canvas.height = wantH;
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, cssW, cssH);
-  const color = resolveSlotColor(slot.color, themeRef);
-  const size = Math.min(cssW, cssH);
-  strokeEngine.renderBrushSwatch(slot.brushId, color, ctx, cssW / 2, cssH / 2, size, slot.mode);
-}
-
-/** Walk a horizontal stroke from the canvas's left edge to its right
- *  edge, stamping the slot's brush at the slot's own size and spacing
- *  so the user sees thickness, color, and spacing at a glance. The
- *  brush flyout uses this in place of a static section header. */
+/** A stroke across the canvas in the slot's brush, colour, size and
+ *  spacing — level, or with `wave` one period of a wave (a freehand
+ *  brush). It is stamped off screen and laid down once, so a highlighter
+ *  comes out even, as it does on the page. */
 export function renderDemoStrokeToCanvas(
   strokeEngine: StrokeEngineLike,
   themeRef: ThemeRef,
   canvas: HTMLCanvasElement,
   slot: DrawingSlot,
+  { wave = false, inset = 0 }: { wave?: boolean; inset?: number } = {},
 ): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const cssW = canvas.clientWidth || canvas.width;
   const cssH = canvas.clientHeight || canvas.height;
   const dpr = window.devicePixelRatio || 1;
-  const wantW = Math.round(cssW * dpr);
-  const wantH = Math.round(cssH * dpr);
-  if (canvas.width !== wantW || canvas.height !== wantH) {
-    canvas.width = wantW;
-    canvas.height = wantH;
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, cssW, cssH);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  const layer = document.createElement("canvas");
+  layer.width = canvas.width;
+  layer.height = canvas.height;
+  const lctx = layer.getContext("2d");
+  if (!lctx || !layer.width || !layer.height) return;
+  lctx.scale(dpr, dpr);
   const color = resolveSlotColor(slot.color, themeRef);
-  // Cap the stamp size so even a 48-px slot doesn't overflow the
-  // demo canvas vertically — leave a 2-px breath above and below.
-  const stampSize = Math.min(slot.size, cssH - 2);
-  if (stampSize <= 0) return;
-  // Stride between stamps. The engine's stroke pipeline spaces stamps
-  // at `spacing * size`; mirror that here so what the user sees is
-  // what they'll draw. Floor to 1 px so dense brushes still march
-  // forward.
+  // Capped so even a 48-px slot stays inside, with a 1-px breath.
+  const size = Math.min(slot.size, cssH - 2);
+  // The engine spaces stamps at `spacing * size`; at least 1 px here so a
+  // dense brush still marches forward.
   const stride = Math.max(1, slot.spacing * slot.size);
-  const y = cssH / 2;
-  const x0 = stampSize / 2;
-  const x1 = cssW - stampSize / 2;
-  for (let x = x0; x <= x1; x += stride) {
-    strokeEngine.renderBrushSwatch(slot.brushId, color, ctx, x, y, stampSize, slot.mode);
+  const x0 = inset + size / 2;
+  const span = cssW - 2 * x0;
+  const swing = wave ? Math.min(cssH * 0.22, Math.max(0, (cssH - size) / 2)) : 0;
+  const at = (t: number) => ({ x: x0 + span * t, y: cssH / 2 - swing * Math.sin(t * 2 * Math.PI) });
+  let last = at(0);
+  let left = 0;
+  for (let i = 0, n = Math.max(1, Math.round(span)); i <= n; i++) {
+    const p = at(i / n);
+    left -= Math.hypot(p.x - last.x, p.y - last.y);
+    last = p;
+    if (left > 0) continue;
+    strokeEngine.renderBrushSwatch(slot.brushId, color, lctx, p.x, p.y, size, "normal");
+    left += stride;
   }
+  ctx.globalAlpha = slot.mode === "highlighter" ? 0.55 : 1;
+  ctx.drawImage(layer, 0, 0);
 }
 
 /** Update themeRef in place and retint any existing auto-colored

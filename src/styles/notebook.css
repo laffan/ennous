@@ -150,65 +150,21 @@ body.notebook-mode .column-resizer {
 .notebook-drawing-wrapper .delete-btn circle { fill: #ea4335; }
 .notebook-drawing-wrapper .delete-btn path { stroke: #fff; stroke-width: 2; stroke-linecap: round; fill: none; }
 
-/* Toolbar collapse marker — applied/removed by toolbar.ts and
-   tool-panel.ts. `!important` is needed because every tool button and
-   panel root carries an inline `display: flex` (set at construction
-   time) that would otherwise beat a plain class rule. */
-.notebook-toolbar-collapse-hidden { display: none !important; }
-
-/* Drag handle — thin strip flush against the bar's canvas-facing edge.
-   The visible grip is a short rounded bar centered inside the strip
-   (horizontal bar for horizontal toolbars, vertical bar for vertical). */
-.notebook-tool-panel-drag-tab {
-  background: transparent;
-  outline: none;
-}
-.notebook-tool-panel-drag-tab .notebook-tool-panel-drag-grip {
-  background: currentColor;
-  opacity: 0.3;
-  border-radius: 2px;
-  transition: opacity 0.15s;
-  pointer-events: none;
-}
-.notebook-tool-panel-drag-tab[data-vertical="0"] .notebook-tool-panel-drag-grip {
-  width: 36px;
-  height: 5px;
-}
-.notebook-tool-panel-drag-tab[data-vertical="1"] .notebook-tool-panel-drag-grip {
-  width: 5px;
-  height: 36px;
-}
-
-/* Minimized toolbar — clicking the drag handle without dragging hides
-   the whole bar and parks the handle 15 px in from the docked edge so
-   it stays visible without covering canvas content. Click the handle
-   again to restore. The handle's position is owned by JS in this state
-   so it doesn't drift when the bar's bbox would otherwise change. */
-.notebook-toolbar.notebook-toolbar-minimized {
-  display: none !important;
-}
-.notebook-tool-panel-drag-tab-minimized .notebook-tool-panel-drag-grip {
-  opacity: 0.8;
-}
-.notebook-tool-panel-drag-tab:hover .notebook-tool-panel-drag-grip {
-  opacity: 0.6;
-}
-
 /* Proofread page rail — left-edge resize handle.
 
    The strip itself stays invisible: it sits inside the rail's padding,
    over nothing. The affordance is a short rounded bar centred in it —
-   the toolbar drag tab's grip in its vertical form, same 5x36 and same
-   2 px radius, so the two handles in a proof read as one control in two
+   the notebook toolbar's pill, as it is when the bar is put away at the
+   side, 5x36, so the two handles in a proof read as one control in two
    places. A bare `ew-resize` cursor couldn't do that job on its own: it
    only appears once the pointer is already on an 8 px strip nobody had
    a reason to try.
 
-   Where it departs from the toolbar's grip is the colour. That one is
-   currentColor at low opacity, drawn over canvas; this one sits on the
+   Where it departs from the pill is the colour. That one is the text's
+   colour at low opacity, drawn over canvas; this one sits on the
    rail's own panel, so it takes the rail's border colour and reads as
    part of the same edge. Hover / drag swaps it to currentColor, which
-   is the toolbar's resting language, so lighting up is a step toward
+   is the pill's resting language, so lighting up is a step toward
    the handle you already know rather than a different idiom.
 
    `is-dragging` holds the hover state through the gesture. Pointer
@@ -239,25 +195,6 @@ body.notebook-mode .column-resizer {
 body.notebook-proof-rail-resizing,
 body.notebook-proof-rail-resizing * {
   cursor: ew-resize !important;
-}
-
-/* Responsive compaction — when the bar can't fit at full size in the
-   visible canvas, every interactive child shrinks to ~75% and the bar
-   wraps to two rows. Triggered by toolbar.ts (.notebook-toolbar-compact
-   class on the bar). */
-.notebook-toolbar.notebook-toolbar-compact button,
-.notebook-toolbar.notebook-toolbar-compact .layers-panel-trigger,
-.notebook-toolbar.notebook-toolbar-compact .bookmarks-panel-trigger {
-  width: 27px !important;
-  height: 27px !important;
-}
-.notebook-toolbar.notebook-toolbar-compact button svg {
-  width: 15px;
-  height: 15px;
-}
-.notebook-toolbar.notebook-toolbar-compact {
-  gap: 2px;
-  padding: 1px 4px;
 }
 
 /* Notebook bookmarks (ui/bookmark-layer.ts): ribbon + name, in the

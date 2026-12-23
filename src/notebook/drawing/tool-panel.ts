@@ -1,42 +1,29 @@
 /* src/notebook/drawing/tool-panel.ts
  *
- * Drawing-tools controller for the notebook bar. Appends the divider,
- * brush slots, and slice / erase buttons directly onto the bottom
- * toolbar so the bar reads as one continuous strip. The Lasso button is
- * the exception: it's inserted beside the rectangle Select button at
- * the head of the bar, since both are selection gestures over the same
- * region hit test rather than ink tools.
+ * What drawing adds to the notebook toolbar (ui/toolbar.ts): the brushes,
+ * slice and erase, the lasso beside Select — both pick things up, over the
+ * same region hit test — and the grip at the head of the bar.
  *
- * After the toolbar redesign the only end-cap that lives next to the
- * bar is a drag handle. The orientation toggle, background-settings
- * popup, and collapse tab were removed:
- *   - Background settings now mount as a fixed bottom-right button
- *     (see `src/notebook/ui/bg-settings-fixed-button.ts`).
- *   - Orientation flips through drag-snap zones (top / bottom / left).
- *   - Collapse is gone — the responsive 2-row layout handles narrow
- *     viewports instead.
- *
- * Drag-snap: while the user drags the bar around, three highlighted
- * drop zones appear pinned to the top edge, the bottom edge, and the
- * left edge of the canvas. Dropping inside a zone snaps the toolbar to
- * that position. Dropping outside leaves it at the dragged offset.
- *
- * Responsive: when the bar's natural width would overflow the visible
- * canvas, every child icon shrinks to 75% and the bar wraps to two
- * rows via `flex-wrap`.
+ * The grip drags the bar. Three zones light up while it does, at the top,
+ * bottom and left of the canvas (tool-panel-snap.ts): let go in one and the
+ * bar docks there; anywhere else and it stays where it is. A click on the
+ * grip puts the bar away, leaving a pill at the edge it was nearest; a
+ * click on the pill brings it back.
  */
 
 import type { DrawingState } from "../state";
 import type { DrawingLayer } from "./drawing-layer";
 import type { DrawingSubTool } from "../types";
 import { h } from "../ui/dom-helpers";
-// @ts-ignore — sibling JS module
-import { applyTooltip } from "../../tooltips.js";
+import { toolButton } from "../ui/tool-button";
 import { icon } from "../ui/icons";
 import { createBrushSlots } from "./brush-slots";
 import { createSnapZones } from "./tool-panel-snap";
-import { ensureFlyoutSliderStyle, applyFlyoutSliderTheme } from "./flyout-styles";
 import { visibleInsets } from "../ui/visible-insets";
+// @ts-ignore — sibling JS module
+import { installSliderFill, row, slider } from "../../ui/controls.js";
+// @ts-ignore — sibling JS module
+import { openPopover } from "../../ui/popover.js";
 
 interface SubToolDef {
   id: DrawingSubTool;
@@ -51,26 +38,20 @@ const SUB_TOOLS: SubToolDef[] = [
 ];
 
 export interface DrawingToolPanelHandle {
-  /** Drag tab — sits flush against the bar's opening edge. */
+  /** What stays on screen while the bar is put away. */
   dragTab: HTMLElement;
-  /** Wrapper holding the drawing flyouts (brush edit, mini-palette,
-   *  lasso settings). */
+  /** What belongs to the bar but lies outside it: the strip that hangs
+   *  from it, and the snap zones. */
   flyout: HTMLElement;
   /** Recompute layout after the bar resizes / snap position changes. */
   relayout(): void;
 }
-
-const END_CAP_DEPTH = 32;
-const BAR_HEIGHT_HORIZONTAL = 38;
-const BAR_WIDTH_VERTICAL = 52;
 
 export function createDrawingToolPanel(
   state: DrawingState,
   drawingLayer: DrawingLayer,
   bottomToolbar: HTMLElement,
 ): DrawingToolPanelHandle {
-  ensureFlyoutSliderStyle();
-
   function activateDrawingSubTool(sub: DrawingSubTool): void {
     if (state.isPanning) { state.isPanning = false; state.notify("isPanning"); }
     if (state.tool !== "pen") {
@@ -81,89 +62,32 @@ export function createDrawingToolPanel(
     state.setDrawingSubTool(sub);
   }
 
-  const separator = h("div", {
-    style: { width: "1px", height: "24px", background: "currentColor", opacity: "0.15", margin: "0 4px" },
+  const slots = createBrushSlots(state, drawingLayer, bottomToolbar);
+  const subToolBtns = new Map(SUB_TOOLS.map((def) => [def.id, toolButton(def, () => activateDrawingSubTool(def.id))]));
+  bottomToolbar.querySelector("[data-nb-end]")!.before(h("hr"), ...slots.buttons, ...subToolBtns.values());
+
+  const lassoBtn = toolButton({ iconName: "lasso", label: "Lasso" }, () => {
+    if (state.tool === "pen" && state.drawingSubTool === "select") openLassoOptions();
+    else activateDrawingSubTool("select");
   });
-  bottomToolbar.appendChild(separator);
-
-  const slots = createBrushSlots(state, drawingLayer);
-  bottomToolbar.appendChild(slots.root);
-
-  const subToolBtns = new Map<DrawingSubTool, HTMLButtonElement>();
-  for (const def of SUB_TOOLS) {
-    const btn = h("button", {
-      title: `${def.label} (${def.shortcut})`,
-      style: {
-        width: "36px", height: "36px", display: "flex",
-        alignItems: "center", justifyContent: "center",
-        border: "none", borderRadius: "8px", cursor: "pointer",
-        background: "transparent", transition: "all 0.15s",
-      },
-      children: [icon(def.iconName, 20)],
-      onClick: () => activateDrawingSubTool(def.id),
-    }) as HTMLButtonElement;
-    subToolBtns.set(def.id, btn);
-    bottomToolbar.appendChild(btn);
-  }
-
-  const lassoBtn = h("button", {
-    title: "Lasso select",
-    style: {
-      width: "36px", height: "36px", display: "flex",
-      alignItems: "center", justifyContent: "center",
-      border: "none", borderRadius: "8px", cursor: "pointer",
-      background: "transparent", transition: "all 0.15s",
-    },
-    children: [icon("lasso", 20)],
-    onClick: () => {
-      const alreadyActive = state.tool === "pen" && state.drawingSubTool === "select";
-      if (alreadyActive) {
-        if (lassoFlyoutOpen) closeLassoFlyout(); else openLassoFlyout();
-        return;
-      }
-      activateDrawingSubTool("select");
-      if (lassoFlyoutOpen) closeLassoFlyout();
-    },
-  });
-  // Lasso sits immediately right of the rectangle Select button rather
-  // than at the end of the drawing tools. Both are selection gestures
-  // over the same region hit test (selection-region.ts) — rectangle vs.
-  // freehand — so they belong side by side, ahead of the divider that
-  // starts the ink tools. Falls back to appending if the host bar has
-  // no Select button (a capability-reduced canvas).
   const selectBtn = bottomToolbar.querySelector('[data-nb-tool="select"]');
-  if (selectBtn) bottomToolbar.insertBefore(lassoBtn, selectBtn.nextSibling);
-  else bottomToolbar.appendChild(lassoBtn);
+  if (selectBtn) selectBtn.after(lassoBtn);
+  else bottomToolbar.prepend(lassoBtn);
 
-  // ----- Drag handle (the grip on the canvas-facing edge) -----------
-  // Sits flush against the edge that faces the canvas — bottom edge for
-  // a top-pinned bar, top edge for a bottom-pinned bar, right edge for a
-  // left-pinned (vertical) bar — centred on the bar, and only as long as
-  // its visible grip plus a margin (DRAG_HANDLE_LENGTH). It used to span
-  // the whole edge, which is also the edge the quick-edit strip
-  // (mini-palette.ts) hangs from: pressing the strip's size number to
-  // drag it picked up the toolbar instead.
+  const grip = h("button", {
+    cls: "nb-grip",
+    title: "Drag to move, click to put away",
+    attrs: { type: "button", "aria-label": "Move toolbar" },
+    children: [icon("grip", 20)],
+  });
+  bottomToolbar.prepend(grip);
 
-  const dragTab = document.createElement("button") as HTMLButtonElement;
-  applyTooltip(dragTab, "Drag toolbar");
-  Object.assign(dragTab.style, {
-    position: "absolute",
-    border: "none",
-    background: "transparent",
-    cursor: "grab",
-    touchAction: "none",
-    zIndex: "86", // over the bar (85), under floating panes (90)
-    padding: "0",
-    margin: "0",
-    userSelect: "none",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  } as Partial<CSSStyleDeclaration>);
-  dragTab.classList.add("notebook-tool-panel-drag-tab");
-  const dragGrip = document.createElement("span");
-  dragGrip.className = "notebook-tool-panel-drag-grip";
-  dragTab.appendChild(dragGrip);
+  const dragTab = h("button", {
+    cls: "notebook-tool-pill ui",
+    title: "Show the toolbar",
+    attrs: { type: "button", "aria-label": "Show the toolbar" },
+  });
+  dragTab.hidden = true;
 
   // ----- Snap-zone overlays (tool-panel-snap.ts) --------------------
 
@@ -189,16 +113,11 @@ export function createDrawingToolPanel(
     // detached stack column) is exactly where that happens, and on a
     // fifty-page proof it is enough on its own to take the tab down.
     if (parentRect.width === 0 || parentRect.height === 0) return { x: desiredX, y: desiredY };
-    const rects = [tbRect, dragTab.getBoundingClientRect()];
     const cur = state.drawingToolbarOffset || { x: 0, y: 0 };
-    const left = Math.min(...rects.map((r) => r.left));
-    const right = Math.max(...rects.map((r) => r.right));
-    const top = Math.min(...rects.map((r) => r.top));
-    const bottom = Math.max(...rects.map((r) => r.bottom));
-    const natLeft = (left - parentRect.left) - cur.x;
-    const natRight = (right - parentRect.left) - cur.x;
-    const natTop = (top - parentRect.top) - cur.y;
-    const natBottom = (bottom - parentRect.top) - cur.y;
+    const natLeft = (tbRect.left - parentRect.left) - cur.x;
+    const natRight = (tbRect.right - parentRect.left) - cur.x;
+    const natTop = (tbRect.top - parentRect.top) - cur.y;
+    const natBottom = (tbRect.bottom - parentRect.top) - cur.y;
     const leftBound = state.leftInset || 0;
     let minX = leftBound - natLeft;
     let maxX = parentRect.width - natRight;
@@ -212,11 +131,8 @@ export function createDrawingToolPanel(
     };
   }
 
-  // Click vs drag detection: a pointerdown that releases within ~5 px and
-  // ~250 ms is a click (toggle minimized state); anything beyond either
-  // threshold is treated as a drag (existing behaviour). The minimized
-  // state hides every toolbar child except this handle so only the strip
-  // remains visible; clicking it again restores the bar.
+  // A press on the grip that lifts within ~5 px and ~250 ms is a click,
+  // and puts the bar away; anything past either is a drag.
   const CLICK_THRESHOLD_PX = 5;
   const CLICK_THRESHOLD_MS = 250;
   let dragStartClient: { x: number; y: number } | null = null;
@@ -224,41 +140,29 @@ export function createDrawingToolPanel(
   let dragPointerId: number | null = null;
   let pointerDownAt = 0;
   let dragMovedPastClickThreshold = false;
-  function toggleMinimized() {
-    const wasMinimized = bottomToolbar.classList.contains("notebook-toolbar-minimized");
-    // Capture the bar's edge proximity before display:none zeroes its
-    // bbox — once the class is on, getBoundingClientRect would just
-    // return zeros and we'd snap to the default "top" branch.
-    if (!wasMinimized) captureMinimizedAnchor();
-    bottomToolbar.classList.toggle("notebook-toolbar-minimized", !wasMinimized);
-    // The drag tab is mounted at the canvas-container level (not as a
-    // child of the bar), so mirror the minimized state on the tab so
-    // CSS can style the grip when the bar is collapsed.
-    dragTab.classList.toggle("notebook-tool-panel-drag-tab-minimized", !wasMinimized);
+  const isMinimized = () => bottomToolbar.classList.contains("notebook-toolbar-minimized");
+  function setMinimized(on: boolean) {
     // Keep the state flag in lockstep with the DOM, bypassing
     // `setDrawingToolbarMinimized`'s tool side-effects (which would flip
-    // the user out of the pen) so a programmatic minimize (e.g. gutter
-    // init) and this button stay consistent. The notify still has to
-    // fire: the bar's satellites — the mini-palette strip, the brush and
-    // lasso flyouts — are siblings of the toolbar rather than children,
-    // so the `notebook-toolbar-minimized` class never reaches them and
-    // they read the flag themselves off this event.
-    state.drawingToolbarMinimized = !wasMinimized;
+    // the user out of the pen). The notify still has to fire: the strip
+    // that hangs from the bar is outside it, and reads the flag off this.
+    state.drawingToolbarMinimized = on;
+    applyMinimizedFromState();
     state.notify("drawingToolbarMinimized");
-    applyLayout();
   }
-  /** Apply `state.drawingToolbarMinimized` to the DOM. Driven both at setup
-   *  (so a flag set before the toolbar mounted — e.g. a gutter promotion —
-   *  takes effect) and on the matching state notify. */
+  /** Bring the DOM up to `state.drawingToolbarMinimized` — at setup, for a
+   *  flag set before the toolbar mounted (a gutter promotion), and on the
+   *  matching notify. */
   function applyMinimizedFromState() {
     const min = !!state.drawingToolbarMinimized;
-    const was = bottomToolbar.classList.contains("notebook-toolbar-minimized");
-    if (min === was) return;
+    if (min === isMinimized()) return;
+    // Before the class goes on: hidden, the bar has no box to read.
     if (min) captureMinimizedAnchor();
     bottomToolbar.classList.toggle("notebook-toolbar-minimized", min);
-    dragTab.classList.toggle("notebook-tool-panel-drag-tab-minimized", min);
+    dragTab.hidden = !min;
     applyLayout();
   }
+  dragTab.addEventListener("click", () => setMinimized(false));
   /** Lazily promote a snapped position to "custom" only once a real
    *  drag is underway. The previous implementation promoted on every
    *  pointerdown, which silently flipped a left-docked bar to
@@ -295,8 +199,8 @@ export function createDrawingToolPanel(
     pointerDownAt = performance.now();
     dragMovedPastClickThreshold = false;
     dragStartOffset = { ...state.drawingToolbarOffset };
-    try { dragTab.setPointerCapture(e.pointerId); } catch { /* noop */ }
-    dragTab.style.cursor = "grabbing";
+    try { grip.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    grip.classList.add("is-dragging");
     e.preventDefault();
   }
   function onDragPointerMove(e: PointerEvent) {
@@ -306,174 +210,71 @@ export function createDrawingToolPanel(
     if (!dragMovedPastClickThreshold &&
         (Math.abs(dx) > CLICK_THRESHOLD_PX || Math.abs(dy) > CLICK_THRESHOLD_PX)) {
       dragMovedPastClickThreshold = true;
-      if (!bottomToolbar.classList.contains("notebook-toolbar-minimized")) {
-        // Now that we know this is a drag (not a click), promote a
-        // snapped position to custom so the drag delta paints live.
-        // Re-read dragStartOffset since promote may schedule an update.
-        promoteToCustomForDrag();
-        dragStartOffset = { ...state.drawingToolbarOffset };
-        snapZones.show(true);
-      }
+      // Now that we know this is a drag (not a click), promote a snapped
+      // position to custom so the drag delta paints live. Re-read
+      // dragStartOffset since promote may schedule an update.
+      promoteToCustomForDrag();
+      dragStartOffset = { ...state.drawingToolbarOffset };
+      snapZones.show(true);
     }
-    // While minimized, suppress drag-to-reposition — a small slip during
-    // a click shouldn't yank the bar into custom-positioned mode.
-    if (bottomToolbar.classList.contains("notebook-toolbar-minimized")) return;
+    if (!dragMovedPastClickThreshold) return;
     const clamped = clampOffset(dragStartOffset.x + dx, dragStartOffset.y + dy);
     state.setDrawingToolbarOffset(clamped.x, clamped.y);
     snapZones.highlight(snapZones.hitTest(e.clientX, e.clientY));
   }
   function onDragPointerUp(e: PointerEvent) {
     if (dragStartClient === null || e.pointerId !== dragPointerId) return;
-    try { dragTab.releasePointerCapture(e.pointerId); } catch { /* noop */ }
-    const elapsed = performance.now() - pointerDownAt;
-    const isClick = !dragMovedPastClickThreshold && elapsed < CLICK_THRESHOLD_MS;
-    if (isClick) {
-      toggleMinimized();
-    } else if (!bottomToolbar.classList.contains("notebook-toolbar-minimized")) {
+    try { grip.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    if (!dragMovedPastClickThreshold && performance.now() - pointerDownAt < CLICK_THRESHOLD_MS) {
+      setMinimized(true);
+    } else {
       const zone = snapZones.hitTest(e.clientX, e.clientY);
-      if (zone) state.setDrawingToolbarPosition(zone);
+      if (zone && dragMovedPastClickThreshold) state.setDrawingToolbarPosition(zone);
     }
     dragStartClient = null;
     dragPointerId = null;
-    dragTab.style.cursor = "grab";
+    grip.classList.remove("is-dragging");
     snapZones.show(false);
   }
-  dragTab.addEventListener("pointerdown", onDragPointerDown);
-  dragTab.addEventListener("pointermove", onDragPointerMove);
-  dragTab.addEventListener("pointerup", onDragPointerUp);
-  dragTab.addEventListener("pointercancel", onDragPointerUp);
+  grip.addEventListener("pointerdown", onDragPointerDown);
+  grip.addEventListener("pointermove", onDragPointerMove);
+  grip.addEventListener("pointerup", onDragPointerUp);
+  grip.addEventListener("pointercancel", onDragPointerUp);
+  // A key press reaches the grip as a click with no pointer behind it.
+  grip.addEventListener("click", (e) => { if (e.detail === 0) setMinimized(true); });
 
-  // ----- Lasso flyout (hold-duration slider) ------------------------
+  // ----- Lasso options ----------------------------------------------
 
-  let lassoFlyoutOpen = false;
-  const lassoFlyout = h("div", {
-    style: {
-      position: "absolute", display: "none", minWidth: "220px",
-      padding: "12px 14px", borderRadius: "12px",
-      boxShadow: "0 4px 20px rgba(0,0,0,0.15)", zIndex: "200",
-      backdropFilter: "blur(8px)", userSelect: "none",
-    },
-  });
-  lassoFlyout.addEventListener("pointerdown", (e) => e.stopPropagation());
-
-  lassoFlyout.appendChild(h("div", {
-    text: "Hold to select",
-    style: { fontSize: "11px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.04em", opacity: "0.7", marginBottom: "6px" },
-  }));
-
-  const lassoSliderRow = h("div", {
-    style: { display: "grid", gridTemplateColumns: "1fr 48px", alignItems: "center", gap: "10px" },
-  });
-  const lassoSlider = h("input", {
-    attrs: { type: "range", min: "500", max: "2000", step: "50" },
-    style: { width: "100%" },
-  }) as HTMLInputElement;
-  lassoSlider.classList.add("notebook-flyout-slider");
-  lassoSlider.value = String(state.lassoHoldMs);
-  const lassoReadout = h("span", {
-    text: formatHoldMs(state.lassoHoldMs),
-    style: { fontSize: "11px", textAlign: "right", fontVariantNumeric: "tabular-nums", opacity: "0.7" },
-  });
-  lassoSlider.addEventListener("input", () => {
-    const ms = parseInt(lassoSlider.value, 10);
-    lassoReadout.textContent = formatHoldMs(ms);
-    state.setLassoHoldMs(ms);
-  });
-  lassoSliderRow.appendChild(lassoSlider);
-  lassoSliderRow.appendChild(lassoReadout);
-  lassoFlyout.appendChild(lassoSliderRow);
-
-  function formatHoldMs(ms: number): string {
-    const s = ms / 1000;
-    return (Math.round(s * 10) / 10).toFixed(s === Math.round(s) ? 0 : 1) + "s";
+  let lassoPopover: { close(): void } | null = null;
+  function openLassoOptions(): void {
+    const seconds = (ms: number) => `${+(ms / 1000).toFixed(2)}s`;
+    const el = document.createElement("div");
+    el.innerHTML = `<h4 class="ui-label">Lasso</h4>${row({
+      label: "Hold for",
+      control: slider({ id: "nb-lasso-hold", min: 500, max: 2000, step: 50, value: state.lassoHoldMs, text: seconds(state.lassoHoldMs) }),
+      help: "How long to hold still while drawing before it becomes a lasso.",
+      for: "nb-lasso-hold",
+      className: "is-form",
+    })}`;
+    installSliderFill(el);
+    el.querySelector("input")!.addEventListener("input", (e) => {
+      const input = e.target as HTMLInputElement;
+      state.setLassoHoldMs(+input.value);
+      input.nextElementSibling!.textContent = seconds(+input.value);
+    });
+    lassoPopover = openPopover(lassoBtn, el, {
+      align: "center", label: "Lasso", className: "nb-popover",
+      beside: state.drawingToolbarVertical ? bottomToolbar : undefined,
+      onClose: () => { lassoPopover = null; },
+    });
   }
-
-  function applyLassoFlyoutTheme(): void {
-    const theme = state.theme;
-    lassoFlyout.style.background = theme.uiBackground;
-    lassoFlyout.style.border = `1px solid ${theme.uiBorder}`;
-    lassoFlyout.style.color = theme.foreground;
-    applyFlyoutSliderTheme(lassoSlider, theme.accent, theme.variant);
-  }
-
-  function positionLassoFlyout(): void {
-    const parent = lassoFlyout.parentElement;
-    if (!parent) return;
-    const parentRect = parent.getBoundingClientRect();
-    const btnRect = lassoBtn.getBoundingClientRect();
-    lassoFlyout.style.left = "auto";
-    lassoFlyout.style.right = "auto";
-    lassoFlyout.style.top = "auto";
-    lassoFlyout.style.bottom = "auto";
-    if (state.drawingToolbarVertical) {
-      const centerY = btnRect.top + btnRect.height / 2 - parentRect.top;
-      lassoFlyout.style.top = `${centerY}px`;
-      lassoFlyout.style.transform = "translateY(-50%)";
-      const cx = btnRect.left + btnRect.width / 2;
-      if (cx < window.innerWidth / 2) {
-        lassoFlyout.style.left = `${btnRect.right - parentRect.left + 8}px`;
-      } else {
-        lassoFlyout.style.right = `${parentRect.right - btnRect.left + 8}px`;
-      }
-    } else {
-      const centerX = btnRect.left + btnRect.width / 2 - parentRect.left;
-      lassoFlyout.style.left = `${centerX}px`;
-      lassoFlyout.style.transform = "translateX(-50%)";
-      const cy = btnRect.top + btnRect.height / 2;
-      if (cy < window.innerHeight / 2) {
-        lassoFlyout.style.top = `${btnRect.bottom - parentRect.top + 8}px`;
-      } else {
-        lassoFlyout.style.bottom = `${parentRect.bottom - btnRect.top + 8}px`;
-      }
-    }
-  }
-
-  function openLassoFlyout(): void {
-    lassoFlyoutOpen = true;
-    lassoFlyout.style.display = "block";
-    applyLassoFlyoutTheme();
-    lassoSlider.value = String(state.lassoHoldMs);
-    lassoReadout.textContent = formatHoldMs(state.lassoHoldMs);
-    positionLassoFlyout();
-  }
-  function closeLassoFlyout(): void {
-    lassoFlyoutOpen = false;
-    lassoFlyout.style.display = "none";
-  }
-
-  document.addEventListener("keydown", (e) => {
-    if (lassoFlyoutOpen && e.key === "Escape") closeLassoFlyout();
-  });
-  document.addEventListener("pointerdown", (e) => {
-    if (!lassoFlyoutOpen) return;
-    const t = e.target as Node;
-    if (lassoFlyout.contains(t) || lassoBtn.contains(t)) return;
-    let el: HTMLElement | null = t as HTMLElement;
-    while (el && el !== document.body) {
-      const cls = el.classList;
-      if (cls && (cls.contains("notebook-toolbar") || cls.contains("notebook-tool-panel") ||
-                  cls.contains("status-bar") || cls.contains("shelf") ||
-                  cls.contains("selection-toolbar"))) return;
-      el = el.parentElement;
-    }
-    closeLassoFlyout();
-  });
 
   // ----- Active-state classes + layout ------------------------------
 
   function updateActiveClasses(): void {
-    const theme = state.theme;
-    const drawing = state.tool === "pen";
-    const lassoActive = drawing && state.drawingSubTool === "select";
-    lassoBtn.style.color = lassoActive ? theme.accent : theme.foreground;
-    lassoBtn.style.opacity = lassoActive ? "1" : "0.6";
-    lassoBtn.style.background = lassoActive ? "rgba(66, 133, 244, 0.08)" : "transparent";
-    for (const [id, btn] of subToolBtns) {
-      const active = drawing && state.drawingSubTool === id;
-      btn.style.color = active ? theme.accent : theme.foreground;
-      btn.style.opacity = active ? "1" : "0.6";
-      btn.style.background = active ? "rgba(66, 133, 244, 0.08)" : "transparent";
-    }
+    const active = (sub: DrawingSubTool) => String(state.tool === "pen" && state.drawingSubTool === sub);
+    lassoBtn.setAttribute("aria-pressed", active("select"));
+    for (const [id, btn] of subToolBtns) btn.setAttribute("aria-pressed", active(id));
   }
 
   function applyActiveSlot(): void {
@@ -484,33 +285,10 @@ export function createDrawingToolPanel(
     if (slot) drawingLayer.applySlot({ ...slot, blend: state.resolveSlotBlend(slot) });
   }
 
-  const DRAG_STRIP_THICKNESS = 14;
-  /** Main-axis length of the handle: the 36 px grip and a margin. */
-  const DRAG_HANDLE_LENGTH = 64;
-
-  function styleDragTab(vertical: boolean): void {
-    if (vertical) {
-      dragTab.style.width = `${DRAG_STRIP_THICKNESS}px`;
-      dragTab.style.height = "100%";
-      separator.style.width = "24px";
-      separator.style.height = "1px";
-      separator.style.margin = "4px 0";
-    } else {
-      dragTab.style.width = "100%";
-      dragTab.style.height = `${DRAG_STRIP_THICKNESS}px`;
-      separator.style.width = "1px";
-      separator.style.height = "24px";
-      separator.style.margin = "0 4px";
-    }
-    dragTab.dataset.vertical = vertical ? "1" : "0";
-  }
-
-  /** When the bar is collapsed, the toolbar element is display:none and
-   *  the drag handle is the only thing on screen. We park it 15 px in
-   *  from whichever edge the bar was sitting closest to, so a bar
-   *  docked at the bottom collapses *to* the bottom rather than springing
-   *  back to the top. The detection runs at minimize-time so the
-   *  decision survives even after display:none zeroes the bar's bbox. */
+  /** The bar put away is a pill, this far in from whichever edge the bar
+   *  was nearest, so one docked at the bottom goes *to* the bottom. Which
+   *  edge is read as it goes, while the bar still has a box. */
+  const PILL_THICKNESS = 14;
   const MINIMIZED_EDGE_OFFSET = 15;
   /** Inside a pane — whose edges are interior chrome, not the screen's —
    *  and against the bottom edge (where the safe tokens already model
@@ -568,7 +346,7 @@ export function createDrawingToolPanel(
       // can't strand the pill half outside its bounds.
       const maxTop = Math.max(0, parentRect.height - handleH);
       dragTab.style.top = `${Math.min(Math.max(0, minimizedAxisCenter - handleH / 2), maxTop)}px`;
-      dragTab.style.width = `${DRAG_STRIP_THICKNESS}px`;
+      dragTab.style.width = `${PILL_THICKNESS}px`;
       dragTab.style.height = `${handleH}px`;
       const edgeOff = state.paneHosted ? paneEdgeOff : MINIMIZED_EDGE_OFFSET;
       // Park at the visible canvas edge — clear of the sidebar, docks
@@ -593,7 +371,7 @@ export function createDrawingToolPanel(
       const axisCenter = parentRect.width && usableW ? ins.left + usableW / 2 + dx : minimizedAxisCenter;
       dragTab.style.left = `${Math.min(Math.max(0, axisCenter - handleW / 2), maxLeft)}px`;
       dragTab.style.width = `${handleW}px`;
-      dragTab.style.height = `${DRAG_STRIP_THICKNESS}px`;
+      dragTab.style.height = `${PILL_THICKNESS}px`;
       if (state.paneHosted) {
         // Pane edges are interior — park the pill tight against them.
         if (minimizedEdge === "bottom") dragTab.style.bottom = `${paneEdgeOff}px`;
@@ -612,52 +390,16 @@ export function createDrawingToolPanel(
   function applyLayout(): void {
     const parent = bottomToolbar.parentElement;
     if (!parent) return;
-    const vertical = state.drawingToolbarVertical;
-    styleDragTab(vertical);
-    const minimized = bottomToolbar.classList.contains("notebook-toolbar-minimized");
-
-    const place = () => {
-      if (minimized) { placeMinimizedDragTab(parent); return; }
-      const parentRect = parent.getBoundingClientRect();
-      const tbRect = bottomToolbar.getBoundingClientRect();
-      dragTab.style.left = "auto";
-      dragTab.style.right = "auto";
-      dragTab.style.top = "auto";
-      dragTab.style.bottom = "auto";
-      dragTab.style.transform = "none";
-      const tbLeft = tbRect.left - parentRect.left;
-      const tbTop = tbRect.top - parentRect.top;
-      const tbW = tbRect.width;
-      const tbH = tbRect.height;
-      const pos = state.drawingToolbarPosition;
-      if (vertical) {
-        // Vertical bar pinned to the left edge → handle on right edge.
-        const len = Math.min(DRAG_HANDLE_LENGTH, tbH);
-        dragTab.style.left = (tbLeft + tbW) + "px";
-        dragTab.style.top = (tbTop + (tbH - len) / 2) + "px";
-        dragTab.style.width = `${DRAG_STRIP_THICKNESS}px`;
-        dragTab.style.height = `${len}px`;
-      } else {
-        // Horizontal bar — handle on the canvas-facing edge.
-        // `top` and `custom` face the canvas downward; `bottom` upward.
-        const onBottomEdge = pos !== "bottom";
-        const len = Math.min(DRAG_HANDLE_LENGTH, tbW);
-        dragTab.style.left = (tbLeft + (tbW - len) / 2) + "px";
-        dragTab.style.width = `${len}px`;
-        dragTab.style.height = `${DRAG_STRIP_THICKNESS}px`;
-        dragTab.style.top = (onBottomEdge ? (tbTop + tbH) : (tbTop - DRAG_STRIP_THICKNESS)) + "px";
-      }
-    };
-    place();
+    if (isMinimized()) {
+      dragTab.classList.toggle("is-vertical", state.drawingToolbarVertical);
+      placeMinimizedDragTab(parent);
+      return;
+    }
     requestAnimationFrame(() => {
-      place();
       const cur = state.drawingToolbarOffset || { x: 0, y: 0 };
       const c = clampOffset(cur.x, cur.y);
-      if (c.x !== cur.x || c.y !== cur.y) {
-        state.setDrawingToolbarOffset(c.x, c.y);
-      }
+      if (c.x !== cur.x || c.y !== cur.y) state.setDrawingToolbarOffset(c.x, c.y);
     });
-    if (lassoFlyoutOpen) positionLassoFlyout();
   }
 
   state.addEventListener("change", ((e: CustomEvent) => {
@@ -670,11 +412,7 @@ export function createDrawingToolPanel(
     if (keys.includes("activeBrushSlot") || keys.includes("brushSlots")) {
       applyActiveSlot();
     }
-    if (lassoFlyoutOpen) {
-      const lassoLive = state.tool === "pen" && state.drawingSubTool === "select" &&
-        !state.drawingToolbarMinimized;
-      if (!lassoLive) closeLassoFlyout();
-    }
+    if (lassoPopover && !(state.tool === "pen" && state.drawingSubTool === "select" && !state.drawingToolbarMinimized)) lassoPopover.close();
     if (keys.includes("drawingToolbarMinimized")) applyMinimizedFromState();
     updateActiveClasses();
     applyLayout();
@@ -686,11 +424,6 @@ export function createDrawingToolPanel(
   applyActiveSlot();
   drawingLayer.setTool(state.drawingSubTool);
 
-  const flyoutGroup = h("div", { style: { position: "relative" } });
-  flyoutGroup.appendChild(slots.flyout);
-  flyoutGroup.appendChild(slots.miniPalette);
-  flyoutGroup.appendChild(lassoFlyout);
-  for (const z of snapZones.elements) flyoutGroup.appendChild(z);
-
-  return { dragTab, flyout: flyoutGroup, relayout: applyLayout };
+  const flyout = h("div", { children: [slots.miniPalette, ...snapZones.elements] });
+  return { dragTab, flyout, relayout: applyLayout };
 }

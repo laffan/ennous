@@ -69,7 +69,7 @@ export async function openApp({ width = 1300, height = 800, settings = {}, files
   }, { bodies: { slow: DOC, letters: '# Letters\n\nDear M.,\n\nThe garden is finished.', board: JSON.stringify({ version: 1, shapes: [], layers: [{ id: 'l1', name: 'Layer 1', visible: true, locked: false }], camera: { x: 0, y: 0, zoom: 1 } }), ...files }, tree, settings, file });
   if (init) await page.addInitScript(init);
   await page.goto('http://localhost:5173/');
-  await page.waitForSelector(file ? '.cm-content, canvas' : '#app');
+  await page.waitForSelector(file ? '.cm-content:visible, canvas:visible' : '#app');
   await page.waitForTimeout(1200);
   return page;
 }

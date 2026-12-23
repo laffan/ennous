@@ -66,14 +66,13 @@ export interface DrawingLayer {
    *  (or mouse) can start a stroke; finger touches fall through to the
    *  notebook canvas. Wired by the iOS pencil bridge. */
   setPencilOnly(on: boolean): void;
-  /** Render a swatch preview of a slot into a target canvas, using
-   *  the engine's atlas. */
-  renderSwatch(canvas: HTMLCanvasElement, slot: DrawingSlot): void;
   /** Render a horizontal demo stroke for the slot, walking stamps from
    *  the canvas's left edge to its right edge so thickness, color, and
    *  spacing all read at a glance. The flyout uses this in place of a
    *  static "Pen" header. */
-  renderDemoStroke(canvas: HTMLCanvasElement, slot: DrawingSlot): void;
+  renderDemoStroke(canvas: HTMLCanvasElement, slot: DrawingSlot, opts?: { wave?: boolean; inset?: number }): void;
+  /** Drop the stroke in flight, if there is one, without committing it. */
+  cancelStroke(): void;
   /** Call `fn` whenever a brush PNG finishes loading — every preview
    *  drawn before then was drawn without it. Returns an unsubscribe. */
   onBrushAtlasLoaded(fn: () => void): () => void;

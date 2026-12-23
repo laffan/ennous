@@ -6,6 +6,8 @@
  *
  * `openPopover(anchor, content)` returns its handle, or null when the
  * press closed this anchor's own popover (so a button can simply call it).
+ * `onEscape` returning true keeps it open (a name being edited in it).
+ * `onClose(press)` gets the pointerdown outside that closed it, if one did.
  */
 import { onScreenChange } from "./keep-on-screen.js";
 
@@ -44,6 +46,13 @@ export function popoverSpot(anchor, size, view, align = "end") {
   };
 }
 
+/** `from`, as tall as the bar the anchor is in, so that a popover hangs
+ *  from the bar and not over its edge. */
+function clearOfBar(anchor, from) {
+  const bar = anchor.closest?.(".ui-bar")?.getBoundingClientRect();
+  return bar ? { left: from.left, right: from.right, width: from.width, top: bar.top, bottom: bar.bottom } : from;
+}
+
 /** Is `anchor` in something stacked as high as a popover (a modal)? */
 function isRaised(anchor, el) {
   let top = anchor;
@@ -55,7 +64,7 @@ export function closePopover() {
   current?.close();
 }
 
-export function openPopover(anchor, content, { align = "end", label, className = "", onClose, within, beside } = {}) {
+export function openPopover(anchor, content, { align = "end", label, className = "", onClose, onEscape, within, beside } = {}) {
   const again = current?.anchor === anchor;
   current?.close();
   if (again) return null;
@@ -75,7 +84,7 @@ export function openPopover(anchor, content, { align = "end", label, className =
     const from = anchor.getBoundingClientRect();
     const size = { width: el.offsetWidth, height: el.scrollHeight };
     const view = { width: window.innerWidth, height: window.innerHeight };
-    const spot = (beside && besideSpot(from, beside.getBoundingClientRect(), size, view)) || popoverSpot(from, size, view, align);
+    const spot = (beside && besideSpot(from, beside.getBoundingClientRect(), size, view)) || popoverSpot(clearOfBar(anchor, from), size, view, align);
     el.style.left = `${spot.left}px`;
     el.style.top = `${spot.top}px`;
     el.style.maxHeight = `${spot.maxHeight}px`;
@@ -83,17 +92,18 @@ export function openPopover(anchor, content, { align = "end", label, className =
   // `within(target)` lets a caller claim a press elsewhere as its own — a
   // colour picker opened from in here, say, which lives on the body.
   const isInside = (t) => el.contains(t) || anchor.contains(t) || !!within?.(t);
-  const onPress = (e) => { if (!isInside(e.target)) close(); };
+  const onPress = (e) => { if (!isInside(e.target)) close(e); };
   const onKey = (e) => {
     if (e.key !== "Escape") return;
     e.preventDefault();
     e.stopPropagation();
+    if (onEscape?.()) return;
     close();
     anchor.focus?.();
   };
   const stopWatching = onScreenChange(place);
 
-  function close() {
+  function close(press) {
     if (current !== handle) return;
     current = null;
     document.removeEventListener("pointerdown", onPress, true);
@@ -101,7 +111,7 @@ export function openPopover(anchor, content, { align = "end", label, className =
     stopWatching();
     el.remove();
     anchor.setAttribute("aria-expanded", "false");
-    onClose?.();
+    onClose?.(press);
   }
 
   const handle = { el, anchor, close, place };

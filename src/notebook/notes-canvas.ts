@@ -627,18 +627,6 @@ export class NotesCanvas {
       }
     }) as EventListener);
 
-    // Top tool panel + brush-slot flyout. The panel is a pill; the
-    // flyout is wider and mounts alongside so it isn't clipped by
-    // the pill's overflow. Both live inside `container`. The drawing
-    // pill anchors itself to the right edge of the bottom toolbar at
-    // layout time; the dragTab (gray hamburger) is appended further
-    // below alongside the rest of the bottom-bar UI.
-    // The drawing-tools controller appends its buttons (divider,
-    // brush slots, slice / erase, lasso) directly to the bottom
-    // toolbar so the bar reads as one continuous strip — no
-    // inter-pill shadow seam. The end-cap tabs (drag, rotate,
-    // bg-settings) are returned separately and mounted alongside.
-    // Bottom toolbar must already exist before we get here.
     container.appendChild(createSelectionToolbar(this.state, {
       getImageCache: () => this._imageCache,
       getDrawingLayer: () => this._drawingLayer,
@@ -661,9 +649,7 @@ export class NotesCanvas {
     const drawingChrome = createDrawingToolPanel(this.state, this._drawingLayer, bottomToolbar);
     container.appendChild(drawingChrome.flyout);
     container.appendChild(drawingChrome.dragTab);
-    const bgFixed = createBgSettingsFixedButton(this.state);
-    container.appendChild(bgFixed.button);
-    container.appendChild(bgFixed.popup);
+    container.appendChild(createBgSettingsFixedButton(this.state));
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(() => drawingChrome.relayout());
       ro.observe(bottomToolbar);

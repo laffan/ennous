@@ -53,6 +53,65 @@ export function installSliderFill(root) {
   });
 }
 
+/** An amount where a full slider doesn't fit: no knob, and the whole cell
+ *  is the target. Drag anywhere on it, and on past its end — a unit every
+ *  2px, so a short track still sets it finely; a click goes to that point;
+ *  the arrow keys work. Give the label to `bindThinSlider`. */
+export function thinSlider({ min, max, value, label }) {
+  return `<label class="ui-thin"><input type="range"${attrs({ min, max, value, "aria-label": label })} style="--p:${fillOf(min, max, value).toFixed(1)}%" /><output>${escAttr(value)}</output></label>`;
+}
+
+/** `onInput(value)` as it moves, `onEnd()` once it is let go. The slider
+ *  runs upwards while `isVertical()`. */
+export function bindThinSlider(el, { onInput, onEnd, isVertical = () => false }) {
+  const input = el.querySelector("input");
+  const [min, max] = [+input.min, +input.max];
+  const apply = (v) => {
+    const next = Math.max(min, Math.min(max, Math.round(v)));
+    if (next === +el.dataset.at) return;
+    el.dataset.at = next;
+    syncThinSlider(el, next);
+    onInput(next);
+  };
+  input.addEventListener("input", () => apply(+input.value));
+  input.addEventListener("change", () => onEnd?.());
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    input.focus({ preventScroll: true, focusVisible: false });
+    const along = (ev) => (isVertical() ? -ev.clientY : ev.clientX);
+    const [from, start] = [along(e), +input.value];
+    let moved = false;
+    el.dataset.at = start;
+    el.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      moved ||= Math.abs(along(ev) - from) > 2;
+      if (moved) apply(start + (along(ev) - from) / 2);
+    };
+    const up = (ev) => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      const box = input.getBoundingClientRect();
+      const at = isVertical() ? (box.bottom + from) / box.height : (from - box.left) / box.width;
+      if (!moved && ev.type === "pointerup" && at <= 1) apply(min + at * (max - min));
+      onEnd?.();
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  });
+  el.addEventListener("click", (e) => e.preventDefault());
+}
+
+export function syncThinSlider(el, value) {
+  const input = el.querySelector("input");
+  input.value = value;
+  el.dataset.at = value;
+  syncSlider(input);
+  el.querySelector("output").textContent = value;
+}
+
 /** One of several, in a menu. `options` is `[[value, label], …]`. */
 export function select(id, options, value, extra) {
   return `<select${attrs({ id, ...extra })}>${options.map(([v, label]) =>
