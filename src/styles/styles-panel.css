@@ -200,25 +200,11 @@
   padding: 3px;
 }
 
-.style-editor-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  outline: 2px solid transparent;
-  transition: outline 0.15s;
-  font-size: 13px;
-  position: relative;
-}
-
 /* ---- The list: a card per style (sidebar/style-rail-cards.js) ----
    Its name, then the style in light and in dark — each the card's full
    width and 50 px high, lorem ipsum in the style's font and colours
    with its caret in the first line, clipped at the box. The chosen
-   style's card is outlined. (The plain `.style-editor-row` rule above is
-   the settings form's row now; the list used it too until the cards.) */
+   style's card is outlined. */
 .style-card {
   flex: 0 0 auto;
   display: flex;
@@ -941,12 +927,17 @@
 }
 
 /* ===== Shared form elements (used inside modal) ===== */
+/* The settings form's row. Same label column and gap as
+   .style-editor-color-row, so labels and controls line up across both. */
 .style-editor-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 8px;
+  padding: 8px 0;
   min-height: 26px;
+  font-size: 13px;
+  position: relative;
 }
 
 .style-editor-row:last-child {
@@ -957,7 +948,7 @@
   font-size: 12px;
   color: var(--sidebar-fg);
   flex-shrink: 0;
-  width: 88px;
+  width: 96px;
 }
 
 .style-editor-row select { flex: 1; }
