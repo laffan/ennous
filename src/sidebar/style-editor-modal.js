@@ -1,14 +1,14 @@
 /**
- * Edit Styles modal — three columns. Left rail lists every style and
- * lets the user create / duplicate / delete; middle column is the
- * settings form; right column is the live preview. Selecting a row in
- * the left rail flushes any pending edit and remounts the editor for
- * the new target via `openStyleModal({ host })`.
- *
- * Split from style-modal.js so that file stays under the 700-line cap.
+ * The style editor — three columns: every style, as cards
+ * (style-rail-cards.js); the chosen one's settings; a live preview. The
+ * last two are style-modal.js, mounted afresh for each style, which
+ * flushes what was pending on the one before. Choosing a style here also
+ * makes it the one in use.
  */
 import { openStyleModal } from "./style-modal.js";
 import { styleCardHtml, paintStyleCards } from "./style-rail-cards.js";
+import { button, installSliderFill, segmented } from "../ui/controls.js";
+import { ICON_CLOSE, iconButton } from "../ui/icons.js";
 import appearanceLightRaw from "./sidebar_icons/appearance-light.svg?raw";
 import appearanceDarkRaw from "./sidebar_icons/appearance-dark.svg?raw";
 import appearanceAutoRaw from "./sidebar_icons/appearance-auto.svg?raw";
@@ -16,32 +16,23 @@ import { isMidnightActive } from "../midnight/midnight-mode.js";
 import { setMidnightMode, chooseAppearance, currentAppearanceChoice } from "../midnight/midnight-controller.js";
 import { MIDNIGHT_ICON } from "../midnight/midnight-icon.js";
 
-const APPEARANCE_ICONS = {
-  light: appearanceLightRaw,
-  dark: appearanceDarkRaw,
-  auto: appearanceAutoRaw,
-  midnight: MIDNIGHT_ICON,
-};
-const APPEARANCE_LABELS = { light: "Light", dark: "Dark", auto: "System", midnight: "Midnight mode" };
+const APPEARANCES = [["light", appearanceLightRaw, "Light"], ["dark", appearanceDarkRaw, "Dark"], ["auto", appearanceAutoRaw, "System"], ["midnight", MIDNIGHT_ICON, "Midnight"]];
 
 export function openStyleEditorModal(state) {
   const backdrop = document.createElement("div");
   backdrop.className = "style-editor-backdrop";
   backdrop.innerHTML = `
-    <div class="style-editor-modal">
-      <button class="style-editor-close" aria-label="Close">&times;</button>
-      <div class="style-editor-body">
-        <div class="style-editor-rail">
-          <div class="style-editor-rail-title">Styles</div>
-          <div class="style-editor-rail-midnight"></div>
-          <div class="style-editor-rail-list"></div>
-          <button class="style-editor-rail-new" type="button">+ New Style</button>
-          <button class="style-editor-rail-import" type="button">Import styles…</button>
-          <div class="style-editor-rail-appearance" role="group" aria-label="Appearance"></div>
-        </div>
-        <div class="style-editor-pane"></div>
+    <div class="style-editor-modal ui" role="dialog" aria-label="Styles">
+      <div class="style-editor-rail">
+        <div class="style-editor-rail-midnight"></div>
+        <div class="style-editor-rail-list"></div>
+        <div class="style-editor-rail-add">${button("New style", { attrs: { "data-rail": "new" } })}${button("Import", { kind: "quiet", attrs: { "data-rail": "import" } })}</div>
+        <div class="style-editor-rail-appearance"><span class="ui-help">App appearance</span><div></div></div>
       </div>
+      <div class="style-editor-pane"></div>
+      ${iconButton(ICON_CLOSE, "Close", { className: "style-editor-close" })}
     </div>`;
+  installSliderFill(backdrop);
   document.body.appendChild(backdrop);
 
   const pane = backdrop.querySelector(".style-editor-pane");
@@ -90,28 +81,48 @@ export function openStyleEditorModal(state) {
     // wonder why picking a style changes nothing on the page.
     const midnightEl = backdrop.querySelector(".style-editor-rail-midnight");
     midnightEl.innerHTML = isMidnightActive(state.settings)
-      ? `<div class="midnight-reminder">${MIDNIGHT_ICON}<span class="midnight-reminder-text">Midnight mode is on</span><button type="button" data-action="midnight-off">Turn off</button></div>`
+      ? `<div class="midnight-reminder ui-help">Midnight mode is on. ${button("Turn off", { attrs: { "data-action": "midnight-off" } })}</div>`
       : "";
 
-    const appEl = backdrop.querySelector(".style-editor-rail-appearance");
-    appEl.innerHTML = ["light", "dark", "auto", "midnight"].map((mode) => {
-      const active = appearance === mode ? " active" : "";
-      return `<button type="button" class="style-appearance-btn${active}" data-appearance="${mode}" aria-pressed="${appearance === mode}" data-tooltip="${APPEARANCE_LABELS[mode]}">${APPEARANCE_ICONS[mode]}</button>`;
-    }).join("");
+    backdrop.querySelector(".style-editor-rail-appearance div").innerHTML = segmented({
+      options: APPEARANCES.map(([mode, svg, name]) => [mode, `<span title="${name}" aria-label="${name}">${svg}</span>`]),
+      value: appearance,
+      label: "App appearance",
+    });
   }
 
-  function mountEditor() {
-    if (activeHandle) activeHandle.flush();
+  /** `target`: a style, "__default__", or null for a new one. */
+  function mountEditor(target = targetFromId(selectedId)) {
+    activeHandle?.flush();
     pane.innerHTML = "";
-    activeHandle = openStyleModal(state, targetFromId(selectedId), () => {
-      // After a save commits, re-render the rail so style names + swatch
-      // colours stay in lockstep with the edits.
+    activeHandle = openStyleModal(state, target, () => {
+      // A new style gets its id with its first edit.
+      if (!target) selectedId = (state.settings.styles || []).at(-1)?.id || selectedId;
+      // The cards keep up with the edits.
       renderRail();
-    }, { host: pane, onDelete: () => deleteStyleById(selectedId) });
+    }, { host: pane, onDelete: deleteStyleById, onDuplicate: duplicate });
   }
 
-  /** Drop a style and reselect Default. Driven by the Delete button at the
-   *  bottom of the settings pane (the confirmation lives there). */
+  function duplicate(style) {
+    const copy = { ...JSON.parse(JSON.stringify(style)), id: `style_${Date.now()}`, name: `${style.name} copy` };
+    delete copy._migrated;
+    state.updateSettings({ styles: [...(state.settings.styles || []), copy] });
+    choose(copy.id);
+  }
+
+  /** Make a style the one in use, and edit it. */
+  function choose(id) {
+    selectedId = id;
+    const activeId = id === "__default__" ? null : id;
+    state.setDeskGlobalStyleId(activeId);
+    state.updateSettings({ activeStyleId: activeId });
+    state.emit("style-changed");
+    renderRail();
+    mountEditor();
+  }
+
+  /** Drop a style and go back to the Default. (The style's own menu asks
+   *  first.) */
   function deleteStyleById(id) {
     if (!id || id === "__default__") return;
     const styles = (state.settings.styles || []).filter((st) => st.id !== id);
@@ -140,35 +151,10 @@ export function openStyleEditorModal(state) {
   backdrop.querySelector(".style-editor-close").addEventListener("click", close);
   backdrop.addEventListener("mousedown", (e) => { if (e.target === backdrop) close(); });
 
-  // Rail click handler — row selection + per-row actions.
   backdrop.querySelector(".style-editor-rail-list").addEventListener("click", (e) => {
-    const actionBtn = e.target.closest("button[data-action]");
-    if (actionBtn) {
-      e.stopPropagation();
-      const id = actionBtn.dataset.id;
-      if (actionBtn.dataset.action === "duplicate") {
-        const styles = state.settings.styles || [];
-        const src = styles.find((s) => s.id === id);
-        if (!src) return;
-        const copy = { ...JSON.parse(JSON.stringify(src)), id: "style_" + Date.now(), name: src.name + " copy" };
-        state.updateSettings({ styles: [...styles, copy] });
-        selectedId = copy.id;
-        renderRail();
-        mountEditor();
-      }
-      return;
-    }
-    const row = e.target.closest(".style-card");
-    if (!row) return;
-    const id = row.dataset.id;
-    if (id === selectedId) return;
-    selectedId = id;
-    const activeId = id === "__default__" ? null : id;
-    state.setDeskGlobalStyleId(activeId);
-    state.updateSettings({ activeStyleId: activeId });
-    state.emit("style-changed");
-    renderRail();
-    mountEditor();
+    const id = e.target.closest(".style-card")?.dataset.id;
+    // (A new style is edited before it is in use, so its card still counts.)
+    if (id && (id !== selectedId || id !== (state.settings.activeStyleId || "__default__"))) choose(id);
   });
 
   // A card is a button to the keyboard too.
@@ -179,30 +165,20 @@ export function openStyleEditorModal(state) {
   });
 
   backdrop.querySelector(".style-editor-rail-midnight").addEventListener("click", async (e) => {
-    if (!e.target.closest("button[data-action=\"midnight-off\"]")) return;
+    if (!e.target.closest('[data-action="midnight-off"]')) return;
     await setMidnightMode(state, false);
     renderRail();
   });
 
-  backdrop.querySelector(".style-editor-rail-new").addEventListener("click", () => {
-    if (activeHandle) activeHandle.flush();
-    pane.innerHTML = "";
-    activeHandle = openStyleModal(state, null, () => {
-      // After first edit, the new style materialises with a real id; pick
-      // it up so the rail row matches.
-      const styles = state.settings.styles || [];
-      const created = styles[styles.length - 1];
-      if (created) selectedId = created.id;
-      renderRail();
-    }, { host: pane });
-    renderRail();
+  backdrop.querySelector('[data-rail="new"]').addEventListener("click", () => {
+    mountEditor(null);
+    for (const card of backdrop.querySelectorAll(".style-card")) card.setAttribute("aria-current", "false");
+    pane.querySelector("#style-name").focus();
   });
 
   backdrop.querySelector(".style-editor-rail-appearance").addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-appearance]");
-    if (!btn) return;
-    const mode = btn.dataset.appearance;
-    if (currentAppearanceChoice(state.settings) === mode) return;
+    const mode = e.target.closest("[data-value]")?.dataset.value;
+    if (!mode || currentAppearanceChoice(state.settings) === mode) return;
     // Light, Dark and System end midnight mode (it never sits under a
     // light appearance); Midnight starts it. Same path as the palette.
     await chooseAppearance(state, mode);
@@ -253,7 +229,7 @@ export function openStyleEditorModal(state) {
     reader.onload = () => { importStylesFromText(String(reader.result || "")); importInput.value = ""; };
     reader.readAsText(file);
   });
-  backdrop.querySelector(".style-editor-rail-import").addEventListener("click", () => importInput.click());
+  backdrop.querySelector('[data-rail="import"]').addEventListener("click", () => importInput.click());
 
   renderRail();
   mountEditor();

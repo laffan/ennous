@@ -1,765 +1,127 @@
-/* ===== Styles Panel (Sidebar) ===== */
-.style-list-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.style-sidebar-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: outline 0.15s;
-  outline: 2px solid transparent;
-  font-family: system-ui, sans-serif;
-}
-
-.style-sidebar-item.active {
-  outline-color: var(--fg);
-}
-
-.style-sidebar-item:hover .style-sidebar-actions {
-  opacity: 1;
-}
-
-.style-sidebar-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
-}
-
-.style-sidebar-actions {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  gap: 2px;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-.style-sidebar-actions button {
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  border-radius: 3px;
-  font-size: 11px;
-  line-height: 1;
-  opacity: 0.5;
-}
-
-.style-sidebar-actions button:hover {
-  opacity: 1;
-}
-
-.style-sidebar-actions svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Styles panel layout — list takes available space, footer pinned bottom. */
-.styles-panel-root {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  padding-top: 5px;
-}
-
-.styles-panel-root .style-list-sidebar {
-  flex: 1;
-}
-
-.styles-panel-footer {
-  margin-top: auto;
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* New style button */
-.new-style-sidebar-btn {
-  display: block;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-  transition: background 0.15s;
-}
-
-.new-style-sidebar-btn:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
-
-/* ===== Edit Styles modal (three-column shell) ===== */
+/* ===== The style editor (sidebar/style-editor-modal.js) =====
+   Three columns: the styles, as cards; the chosen one's form, in the
+   shared controls (ui.css); its live preview. In a narrow window the
+   preview is above the form, with a bar between them that drags. */
 .style-editor-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
   z-index: var(--z-modal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
 }
-
 .style-editor-modal {
   position: relative;
-  width: 94%;
-  max-width: 1180px;
-  height: 86%;
-  max-height: 720px;
-  background: var(--panel-bg, var(--bg));
-  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  width: min(1200px, 94%);
+  height: min(780px, 90%);
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  display: flex;
-  flex-direction: column;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-dialog);
+  box-shadow: var(--ui-shadow-dialog);
 }
+.style-editor-close.ui-icon-button { position: absolute; top: 12px; right: 12px; }
 
-.style-editor-close {
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  z-index: var(--z-modal-content);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  font-size: 20px;
-  opacity: 0.5;
-  border-radius: 6px;
-}
-
-.style-editor-close:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.15);
-}
-
-.style-editor-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.style-editor-rail {
-  width: 240px;
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  padding: 22px 16px 16px;
-  border-right: 1px solid var(--panel-border);
-  font-family: system-ui, sans-serif;
-  gap: 8px;
-  overflow: hidden;
-}
-
-.style-editor-rail-title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--sidebar-fg);
-  opacity: 0.75;
-  padding-left: 4px;
-}
-
-.style-editor-rail-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  /* Room for the chosen card's outline (2 px, 1 px off its edge). */
-  padding: 3px;
-}
-
-/* ---- The list: a card per style (sidebar/style-rail-cards.js) ----
-   Its name, then the style in light and in dark — each the card's full
-   width and 50 px high, lorem ipsum in the style's font and colours
-   with its caret in the first line, clipped at the box. The chosen
-   style's card is outlined. */
-.style-card {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 7px 7px 8px;
-  border-radius: 9px;
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.25));
-  cursor: pointer;
-  outline: 2px solid transparent;
-  outline-offset: 1px;
-  transition: outline-color 0.15s, background 0.15s;
-}
-.style-card:hover { background: rgba(128, 128, 128, 0.07); }
-.style-card.active { outline-color: var(--fg); }
-.style-card:focus-visible { outline-color: color-mix(in srgb, var(--fg) 45%, transparent); }
-.style-card-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 20px;
-  padding: 0 2px 0 3px;
-}
-.style-card-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--fg);
-}
+/* ---- The styles (style-rail-cards.js) ----
+   A card each: the style in light and in dark, lorem ipsum in its font
+   and colours with its caret in the first line, clipped at the box. */
+.style-editor-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px; border-right: 1px solid var(--ui-line); }
+.style-editor-rail-midnight:empty { display: none; }
+.style-editor-rail-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.style-card { display: grid; gap: 4px; padding: 6px; border-radius: var(--ui-radius-float); cursor: pointer; }
+.style-card:hover { background: var(--ui-hover); }
+.style-card[aria-current="true"] { background: var(--ui-selected); }
+.style-card:focus-visible { outline-offset: -2px; }
+.style-card-name { overflow: hidden; padding: 0 2px; text-overflow: ellipsis; white-space: nowrap; }
+.style-card[aria-current="true"] .style-card-name { font-weight: 600; }
 .style-card-preview {
-  position: relative;
-  box-sizing: border-box;
-  width: 100%;
   height: 50px;
   overflow: hidden;
   padding: 8px 10px;
-  border-radius: 5px;
-  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: var(--ui-radius);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
   font-size: 13px;
   /* Long words break rather than run out sideways under the clip. */
   overflow-wrap: anywhere;
 }
-/* A static caret: the pane beside the list shows the idle animation. */
+/* A static caret: the preview shows the idle animation. */
 .style-card-caret { animation: none; }
-.style-card-actions {
-  display: flex;
-  gap: 2px;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-.style-card:hover .style-card-actions,
-.style-card:focus-within .style-card-actions { opacity: 1; }
-.style-card-actions button {
-  width: 20px;
-  height: 20px;
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  opacity: 0.55;
-  border-radius: 3px;
-  font-size: 13px;
-  line-height: 1;
-}
-.style-card-actions button:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.18);
-}
+.style-editor-rail-add { display: flex; gap: 4px; }
+.style-editor-rail-appearance { display: grid; gap: 6px; }
+.style-editor-rail-appearance .ui-segmented { display: flex; }
+.style-editor-rail-appearance .ui-segmented button { padding: 0; }
+.style-editor-rail-appearance svg { stroke: currentColor; }
 
-.style-editor-rail-new {
-  padding: 8px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-}
+/* ---- The form (style-modal.js, style-form.js) ---- */
+.style-editor-pane { display: grid; grid-template-columns: 408px minmax(0, 1fr); min-width: 0; min-height: 0; }
+.style-form { min-height: 0; overflow-y: auto; padding: 12px 20px 20px; }
+.style-form-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.style-form-head > .ui-title { flex: 1; min-width: 0; }
+.style-form-head > input { height: 28px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: var(--ui-radius); background: none; }
+.style-form-head > input:is(:hover, :focus) { background: var(--ui-field); outline: none; }
+.style-form-head > input::placeholder { color: var(--ui-ink-2); opacity: 1; }
+.style-section { padding: 12px 0; }
+.style-section + .style-section { border-top: 1px solid var(--ui-line); }
+.style-section > .ui-label { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.style-section > .ui-label > span { flex: 1; }
+.style-menu-field { display: flex; align-items: center; gap: 4px; padding-right: 4px; text-align: left; }
+.style-menu-field > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.style-menu-field svg { width: 14px; height: 14px; color: var(--ui-ink-2); }
 
-.style-editor-rail-new:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
+/* What a style keeps for each appearance: a Light and a Dark column. */
+.style-table { display: grid; grid-template-columns: var(--ui-form-label, 96px) minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 12px; }
+.style-table > * { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--ui-row-height); }
+.style-table > .ui-help { min-height: 24px; }
+.style-table .ui-swatch { width: 28px; }
+.style-table code { font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ui-ink-2); }
+.style-table .ui-icon-button { width: 20px; height: 20px; margin: 0 -8px 0 auto; }
+.style-table .ui-icon-button svg { width: 14px; height: 14px; }
 
-/* Import styles button — matches the New Style button below the list. */
-.style-editor-rail-import {
-  margin-top: 6px;
-  padding: 8px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-}
-.style-editor-rail-import:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
+/* ---- Effects and Background layers (style-layer-ui.js) ---- */
+.style-layer { border-radius: var(--ui-radius); }
+.style-layer:has(> .style-layer-options) { margin: 2px -8px; padding: 0 8px; background: var(--ui-fill); }
+.style-layer-row { display: flex; align-items: center; gap: 4px; min-height: var(--ui-row-height); }
+.style-layer-row > .ui-slider { flex: 1.4; width: auto; margin-right: 4px; }
+.style-layer-row > .ui-icon-button { width: 24px; height: 24px; }
+.style-layer-row > .ui-icon-button svg { width: 16px; height: 16px; }
+.style-layer-grip { flex: none; margin-left: -4px; color: var(--ui-ink-3); cursor: grab; touch-action: none; }
+.style-layer-grip svg { width: 18px; height: 24px; }
+.style-layer-name { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; height: 24px; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; }
+.style-layer-name span { overflow: hidden; text-overflow: ellipsis; }
+.style-layer-name i { flex: none; width: 22px; height: 16px; border-radius: 3px; background: center / cover; }
+.style-layer.is-off :is(.style-layer-name, .ui-slider) { opacity: 0.45; }
+.style-layer.dragging { background: var(--ui-selected); }
+.style-layer-options { --ui-form-label: 86px; padding: 0 0 8px 18px; }
+.style-image-preview { display: block; max-width: 100%; max-height: 120px; margin: 4px 0; border-radius: var(--ui-radius); }
 
-/* Footer action row at the very bottom of the settings column — Export
-   and Delete side by side, set off from the sections above by extra
-   breathing room. */
-.style-modal-footer-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 26px;
-}
-
-.style-modal-export {
-  flex: 1;
-  padding: 8px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-}
-.style-modal-export:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
-
-/* Delete-style button — tinted red so it reads as destructive. */
-.style-modal-delete {
-  flex: 1;
-  padding: 8px;
-  border: 1px solid color-mix(in srgb, #e5484d 45%, transparent);
-  background: transparent;
-  color: #e5484d;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-}
-.style-modal-delete:hover {
-  background: color-mix(in srgb, #e5484d 14%, transparent);
-}
-
-/* Background-image controls. */
-.style-bg-image-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.style-bg-choose,
-.style-bg-clear {
-  padding: 4px 10px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 12px;
-}
-.style-bg-choose:hover,
-.style-bg-clear:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
-.style-bg-preview {
-  margin: 6px 0;
-}
-.style-bg-preview img {
-  max-width: 100%;
-  max-height: 90px;
-  border-radius: 6px;
-  border: 1px solid var(--panel-border);
-  display: block;
-}
-.style-bg-fields select {
-  flex: 1;
-}
-
-/* ===== Layer stacks (Background + Post Processing) ===== */
-.style-layer-list {
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-
-.style-layer-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 6px;
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--fg);
-  border-bottom: 1px solid rgba(128, 128, 128, 0.12);
-  user-select: none;
-  background: var(--panel-bg, var(--bg));
-}
-.style-layer-row:last-child { border-bottom: none; }
-.style-layer-row:hover { background: rgba(128, 128, 128, 0.08); }
-.style-layer-row.selected { background: rgba(128, 128, 128, 0.16); }
-.style-layer-row.layer-off .style-layer-label,
-.style-layer-row.layer-off .style-layer-badge,
-.style-layer-row.layer-off .style-layer-thumb { opacity: 0.4; }
-
-/* The row being dragged rides above its siblings so the reorder reads
-   clearly as the rows shuffle underneath it. */
-.style-layer-row.dragging {
-  opacity: 0.9;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-  position: relative;
-  z-index: 2;
-}
-.style-layer-list.dragging-active .style-layer-row:not(.dragging) {
-  transition: transform 0.12s ease;
-}
-
-.style-layer-eye,
-.style-layer-grip,
-.style-layer-trash {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--fg);
-  cursor: pointer;
-  border-radius: 4px;
-  opacity: 0.8;
-  flex: none;
-}
-.style-layer-eye:hover,
-.style-layer-trash:hover { background: rgba(128, 128, 128, 0.18); opacity: 1; }
-.style-layer-eye svg,
-.style-layer-grip svg,
-.style-layer-trash svg { width: 13px; height: 13px; }
-.style-layer-row.layer-off .style-layer-eye { opacity: 0.35; }
-.style-layer-trash:hover { color: #e5484d; }
-
-.style-layer-grip {
-  cursor: grab;
-  opacity: 0.45;
-  touch-action: none;
-  width: 16px;
-}
-.style-layer-grip:hover { opacity: 0.85; }
-.style-layer-grip:active { cursor: grabbing; }
-
-.style-layer-thumb {
-  width: 22px;
-  height: 15px;
-  border-radius: 3px;
-  border: 1px solid var(--panel-border);
-  background-size: cover;
-  background-position: center;
-  flex: none;
-}
-
-.style-layer-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.style-layer-badge {
-  font-size: 10px;
-  opacity: 0.55;
-  text-transform: capitalize;
-}
-
-.style-layer-empty {
-  font-size: 12px;
-  color: var(--sidebar-fg);
-  opacity: 0.6;
-  padding: 4px 2px 8px;
-}
-
-.style-layer-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-.style-layer-add button {
-  flex: 1 1 auto;
-  min-width: 60px;
-  padding: 4px 2px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 11px;
-  white-space: nowrap;
-}
-.style-layer-add button:hover { background: rgba(128, 128, 128, 0.15); }
-
-.style-editor-hint {
-  font-size: 11px;
-  color: var(--sidebar-fg);
-  opacity: 0.55;
-  margin: 6px 0 0;
-}
-
-.style-layer-options {
-  border-top: 1px solid rgba(128, 128, 128, 0.15);
-  padding-top: 8px;
-}
-
-.style-modal-subsection-title {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--sidebar-fg);
-  opacity: 0.55;
-  margin: 10px 0 6px;
-  padding: 0;
-}
-
-/* Gradient pad — the draggable RGB node field. */
+/* The gradient's colours, each a dot to drag. */
 .style-grad-pad {
   position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  margin-bottom: 8px;
+  aspect-ratio: 5 / 2;
+  margin: 4px 0;
   overflow: hidden;
   touch-action: none;
-  background-color: rgba(128, 128, 128, 0.08);
+  border-radius: var(--ui-radius);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
 }
-
 .style-grad-node {
   position: absolute;
   width: 14px;
   height: 14px;
   padding: 0;
+  border: 2px solid #fff;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.9);
   background: var(--node-color, #888);
   transform: translate(-50%, -50%);
-  cursor: grab;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
 }
-.style-grad-node.selected {
-  width: 18px;
-  height: 18px;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
-}
-.style-grad-node:active { cursor: grabbing; }
+.style-editor-modal .style-grad-node { cursor: grab; }
+.style-grad-node.selected { width: 18px; height: 18px; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55); }
 
-.style-grad-node-btns {
-  display: flex;
-  gap: 6px;
-}
-.style-grad-node-btns button {
-  padding: 4px 10px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 12px;
-}
-.style-grad-node-btns button:hover:not(:disabled) { background: rgba(128, 128, 128, 0.15); }
-.style-grad-node-btns button:disabled { opacity: 0.4; cursor: default; }
-
-.style-editor-rail-appearance {
-  display: flex;
-  gap: 4px;
-}
-
-.style-editor-pane {
-  flex: 1;
-  min-width: 0;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-}
-
-/* In-host mode the inner .style-modal fills its parent pane rather than
-   sitting centred inside its own backdrop. */
-.style-modal.in-host {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-@media (max-width: 700px) {
-  .style-editor-modal {
-    width: 96%;
-    height: 92%;
-  }
-  .style-editor-body {
-    flex-direction: column;
-  }
-  .style-editor-rail {
-    width: 100%;
-    min-width: 0;
-    border-right: none;
-    border-bottom: 1px solid var(--panel-border);
-    flex: 0 0 auto;
-    max-height: 38%;
-  }
-}
-
-/* ===== Style Editor Modal ===== */
-.style-modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.55);
-  z-index: var(--z-modal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.style-modal {
-  position: relative;
-  width: 92%;
-  max-width: 920px;
-  height: 82%;
-  max-height: 600px;
-  background: var(--panel-bg, var(--bg));
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-}
-
-.style-modal-close {
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  z-index: var(--z-modal-content);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  font-size: 20px;
-  opacity: 0.5;
-  border-radius: 6px;
-}
-
-.style-modal-close:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.15);
-}
-
-.style-modal-body {
-  display: flex;
-  height: 100%;
-}
-
-.style-modal-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0 0 20px;
-  color: var(--fg);
-  font-family: system-ui, sans-serif;
-  letter-spacing: -0.01em;
-}
-
-/* The style name occupies the title slot as an inline-editable field —
-   styled to read as the heading until focused, when a subtle underline
-   signals it's editable. */
-.style-modal-title-input {
-  display: block;
-  width: 100%;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid transparent;
-  padding: 0 0 2px;
-  outline: none;
-}
-.style-modal-title-input:hover {
-  border-bottom-color: rgba(128, 128, 128, 0.3);
-}
-.style-modal-title-input:focus {
-  border-bottom-color: var(--fg);
-}
-
-/* Left column: settings */
-.style-modal-settings {
-  width: 380px;
-  min-width: 360px;
-  padding: 22px 26px;
-  overflow-y: auto;
-  border-right: 1px solid var(--panel-border);
-  font-family: system-ui, sans-serif;
-  font-size: 13px;
-}
-
-/* Section group — tighter than before so the settings column doesn't
-   feel quite so loose. Sections still divide on a thin border but the
-   whitespace around the title and inside the rows shrinks. */
-.style-modal-section {
-  margin-bottom: 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.15);
-}
-
-.style-modal-section:last-of-type {
-  border-bottom: none;
-  padding-bottom: 4px;
-}
-
-.style-modal-section-title {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--sidebar-fg);
-  opacity: 0.6;
-  margin: 0 0 8px;
-  padding: 0;
-}
-
-/* Section title + its on/off switch on one line, checkbox flush right —
-   used by the Background Layers and Post Processing sections, both of
-   which can be switched off wholesale. */
-.style-modal-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.style-modal-section-header .style-modal-section-title {
-  margin-bottom: 8px;
-}
-.style-modal-section-header input[type="checkbox"] {
-  margin: 0 0 8px;
-  flex: none;
-}
-
-/* Hides the header-scale slider row when "suppress size" is checked */
-.style-row-hidden {
-  display: none !important;
-}
-
-/* Narrow-window stack layout lives at the bottom of this file —
-   keeping the overrides there so the cascade works without needing
-   !important on every flex property. */
-
-/* Right column: preview */
+/* ---- The preview (style-modal-preview.js) ---- */
+.style-preview { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 12px; background: var(--ui-fill); border-left: 1px solid var(--ui-line); }
+.style-preview > header { display: flex; align-items: center; gap: 12px; min-height: 28px; padding: 0 36px 0 4px; }
 /* Full-width underline / highlight in the preview: the demo line
    reaches out through the pane's side padding, as the editor's reaches
    the scroller's edges. */
@@ -769,67 +131,17 @@
 }
 .style-modal-preview {
   flex: 1;
+  min-height: 0;
   padding: 32px 36px;
   overflow-y: auto;
+  border-radius: var(--ui-radius-float);
   transition: background 0.15s, color 0.15s;
-  border-radius: 0 12px 12px 0;
-  /* Lets the layer hosts / post-processing slots (position: absolute;
-     inset: 0) scope themselves to the preview pane instead of the
-     viewport. `isolation` makes the pane both a blend root and a
-     backdrop root, so a previewed blend mode or backdrop-filter samples
-     the preview's own content rather than reaching out into the modal
-     behind it. */
+  /* The layer hosts and effect slots (position: absolute; inset: 0) are
+     scoped to the pane rather than the window. `isolation` makes it both
+     a blend root and a backdrop root, so a previewed blend mode or
+     backdrop-filter samples the preview's own content. */
   position: relative;
   isolation: isolate;
-}
-
-/* Light / dark switch for the preview, pinned to the modal's top-right
-   just left of the close button (which sits at right: 12px, 28px wide,
-   in both the standalone and in-host shells). Anchored to .style-modal
-   rather than to the preview pane so it never scrolls away — and the
-   preview pane's right edge is the modal's right edge in both the
-   side-by-side and the narrow stacked layout, so this is the preview's
-   corner either way. */
-.style-preview-appearance {
-  position: absolute;
-  top: 9px;
-  right: 48px;
-  z-index: var(--z-modal-content);
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 7px;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-
-.style-preview-appearance-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.4;
-  transition: opacity 0.15s, background 0.15s;
-}
-
-.style-preview-appearance-btn:hover { opacity: 0.75; }
-
-.style-preview-appearance-btn.active {
-  opacity: 1;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-}
-
-.style-preview-appearance-btn svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  fill: none;
 }
 
 .style-preview-content {
@@ -926,432 +238,27 @@
   padding: 1px 0;
 }
 
-/* ===== Shared form elements (used inside modal) ===== */
-/* The settings form's row. Same label column and gap as
-   .style-editor-color-row, so labels and controls line up across both. */
-.style-editor-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-  padding: 8px 0;
-  min-height: 26px;
-  font-size: 13px;
-  position: relative;
+.style-divider { display: none; }
+@media (max-width: 1000px) {
+  .style-editor-modal { grid-template-columns: 168px minmax(0, 1fr); width: 98%; }
+  .style-editor-pane { grid-template-columns: minmax(340px, 1.1fr) minmax(0, 1fr); }
+  .style-form { padding-inline: 14px; }
 }
-
-.style-editor-row:last-child {
-  margin-bottom: 0;
-}
-
-.style-editor-row label {
-  font-size: 12px;
-  color: var(--sidebar-fg);
-  flex-shrink: 0;
-  width: 96px;
-}
-
-.style-editor-row select { flex: 1; }
-.style-editor-row input[type="text"] {
-  flex: 1;
-  background: rgba(128, 128, 128, 0.1);
-  border: 1px solid rgba(128, 128, 128, 0.2);
-  color: var(--fg);
-  padding: 6px 10px;
-  border-radius: 4px;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-  outline: none;
-}
-
-.style-editor-row input[type="text"]:focus {
-  border-color: rgba(128, 128, 128, 0.5);
-}
-
-.style-slider-group {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.style-slider-group input[type="range"] {
-  flex: 1;
-}
-
-.style-slider-value {
-  font-size: 12px;
-  color: var(--sidebar-fg);
-  min-width: 36px;
-  text-align: right;
-}
-
-/* Block cursor checkbox */
-.style-checkbox-group {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.style-checkbox-group input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-}
-
-.style-checkbox-label {
-  font-size: 12px;
-  color: var(--sidebar-fg);
-}
-
-/* Cursor-mode dropdown (system / block / underline) — sized to mirror
-   the slider and color groups so the right column stays in a single
-   visual track instead of three competing widths. */
-/* Glow — one row, Light and Dark as two columns of switch + faint label. */
-.style-glow-pair {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-}
-.style-editor-row .style-glow-option {
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-/* Same 16px box as `.style-checkbox-group` — the unstyled default is
-   smaller and read as a different control beside the others. */
-.style-glow-option input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  cursor: pointer;
-}
-/* Both faint labels name their colour: the modal sets no foreground of
-   its own, so an uncoloured span inherits the document's default black
-   and stays black in a dark appearance. */
-.style-glow-option span {
-  font-size: 11px;
-  opacity: 0.55;
-  color: var(--sidebar-fg);
-}
-/* Per-appearance swatches: the Cursor section's, in the same two
-   columns as the Glow switches so the Light and Dark halves line up down
-   the section, and the line indicator's, beside its Custom color box. */
-.style-appearance-swatch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.style-appearance-swatch-label {
-  font-size: 11px;
-  opacity: 0.55;
-  color: var(--sidebar-fg);
-}
-.style-line-ind-color {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.style-line-ind-color input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  flex: 0 0 auto;
-  cursor: pointer;
-}
-
-.style-select-group {
-  flex: 1;
-  display: flex;
-  align-items: center;
-}
-.style-native-select {
-  width: 100%;
-}
-
-/* Light / Dark color tabs */
-.style-color-tabs {
-  display: flex;
-  gap: 0;
-  margin: 0 0 14px;
-  border: 1px solid rgba(128, 128, 128, 0.2);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.style-color-tab {
-  flex: 1;
-  padding: 6px 0;
-  border: none;
-  background: transparent;
-  color: var(--sidebar-fg);
-  font-size: 12px;
-  font-family: system-ui, sans-serif;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: background 0.12s, color 0.12s;
-}
-
-.style-color-tab.active {
-  background: rgba(128, 128, 128, 0.18);
-  color: var(--fg);
-}
-
-.style-color-tab:hover:not(.active) {
-  background: rgba(128, 128, 128, 0.08);
-}
-
-/* Color rows — same label column width as regular rows so everything aligns */
-.style-editor-color-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-  min-height: 28px;
-}
-
-.style-editor-color-row label {
-  font-size: 12px;
-  color: var(--sidebar-fg);
-  flex-shrink: 0;
-  width: 96px;
-}
-
-.style-color-group {
-  flex: 1;
-}
-
-.style-color-group {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.style-color-group input[type="color"] {
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  border-radius: 4px;
-  cursor: pointer;
-  background: none;
-  padding: 1px;
-}
-
-.style-reset-color {
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  font-size: 14px;
-  opacity: 0.5;
-  padding: 0 2px;
-}
-
-.style-reset-color:hover {
-  opacity: 1;
-}
-
-/* Action buttons */
-.style-editor-btns {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.style-editor-btns button {
-  flex: 1;
-  padding: 7px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-}
-
-.style-editor-btns button:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
-
-.style-save-btn {
-  background: rgba(128, 128, 128, 0.15) !important;
-}
-
-/* Custom dropdown (for theme/font selection) */
-.custom-dropdown {
-  flex: 1;
-  position: relative;
-}
-
-.custom-dropdown-selected {
-  background: rgba(128, 128, 128, 0.1);
-  border: 1px solid rgba(128, 128, 128, 0.2);
-  color: var(--fg);
-  padding: 5px 8px;
-  border-radius: 4px;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.custom-dropdown.open .custom-dropdown-selected {
-  border-color: rgba(128, 128, 128, 0.5);
-}
-
-.custom-dropdown-options {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  max-height: 200px;
-  overflow-y: auto;
-  background: var(--panel-bg, var(--bg));
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  margin-top: 2px;
-  z-index: 600;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-}
-
-.custom-dropdown.open .custom-dropdown-options {
-  display: block;
-}
-
-.custom-dropdown-option {
-  padding: 5px 8px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-  color: var(--fg);
-  transition: background 0.1s;
-}
-
-.custom-dropdown-option:hover {
-  background: rgba(128, 128, 128, 0.2);
-}
-
-.custom-dropdown-option.selected {
-  background: rgba(128, 128, 128, 0.15);
-}
-
-.custom-dropdown-group-label {
-  padding: 5px 8px 2px;
-  font-size: 11px;
-  color: var(--sidebar-fg);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* Appearance segmented control — pinned at the top of the styles panel
-   so light / dark / auto is always one click away. */
-.style-appearance-toggle {
-  display: flex;
-  gap: 4px;
-}
-
-.style-appearance-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--sidebar-fg);
-  cursor: pointer;
-  opacity: 0.35;
-  transition: opacity 0.15s;
-}
-
-.style-appearance-btn:hover,
-.style-appearance-btn.active {
-  opacity: 1;
-}
-
-.style-appearance-btn svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  fill: none;
-}
-
-/* ===== Narrow-window modal layout =====
-   Stacks preview (top, half-height by default) above settings (bottom,
-   remaining height) with a draggable divider. `order` flips the DOM
-   sequence without column-reverse's scroll quirks. Each pane owns its
-   own scroll. Lives at the end of the file so flex overrides win the
-   cascade against the wide-mode rules above. */
-.style-modal-divider {
-  display: none;
-}
-
 @media (max-width: 700px) {
-  .style-modal {
-    width: 96%;
-    height: 92%;
-    max-height: 800px;
-  }
-  .style-modal-body {
-    flex-direction: column;
-  }
-  .style-modal-preview {
-    order: 0;
-    flex: 0 0 50%;
-    height: auto;
-    overflow-y: auto;
-    border-radius: 0;
-    padding: 20px 24px;
-  }
-  .style-modal-preview.line-ind-full .preview-active-line {
-    margin-inline: -24px;
-    padding-inline: 24px;
-  }
-  .style-modal-divider {
-    order: 1;
-    display: block;
-    flex: 0 0 6px;
-    height: 6px;
-    background: rgba(128, 128, 128, 0.18);
-    cursor: row-resize;
-    position: relative;
-    user-select: none;
-    touch-action: none;
-  }
-  .style-modal-divider::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 40px;
-    height: 2px;
-    background: rgba(128, 128, 128, 0.5);
-    border-radius: 1px;
-  }
-  .style-modal-divider:hover,
-  .style-modal-divider.dragging {
-    background: rgba(128, 128, 128, 0.28);
-  }
-  .style-modal-settings {
-    order: 2;
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-    flex: 1 1 0;
-    border-right: none;
-    overflow-y: auto;
-  }
+  .style-editor-modal { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); width: 96%; height: 94%; }
+  .style-editor-rail { position: relative; border-right: 0; border-bottom: 1px solid var(--ui-line); padding: 10px 10px 8px; }
+  .style-editor-rail-list { margin-right: 32px; }
+  .style-editor-rail-list { display: flex; overflow: auto hidden; }
+  .style-card { flex: 0 0 128px; }
+  .style-card-preview { height: 30px; padding: 5px 8px; font-size: 11px; }
+  .style-editor-rail-appearance { position: absolute; right: 10px; bottom: 11px; width: 160px; }
+  .style-editor-rail-appearance > .ui-help { display: none; }
+  .style-editor-rail-add { min-height: 28px; align-items: center; }
+  .style-editor-pane { display: flex; flex-direction: column; }
+  .style-preview { order: -2; flex: 0 1 40%; border: 0; }
+  .style-preview > header { padding-right: 4px; justify-content: space-between; }
+  .style-modal-preview { padding: 20px 24px; }
+  .style-modal-preview.line-ind-full .preview-active-line { margin-inline: -24px; padding-inline: 24px; }
+  .style-divider { order: -1; display: block; flex: 0 0 9px; background: linear-gradient(var(--ui-ink-3), var(--ui-ink-3)) center / 40px 2px no-repeat; border-bottom: 1px solid var(--ui-line); cursor: row-resize; touch-action: none; }
+  .style-form { flex: 1; }
 }

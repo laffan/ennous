@@ -1,241 +1,173 @@
 /**
- * The layer-stack UI shared by the style editor's two stacked sections —
- * Background and Post Processing.
+ * The style editor's two stacks of layers — Effects over the page and
+ * Background layers behind it. Both are the same: an ordered list (index
+ * 0 = back, painted first), shown front-most first, a row each, with a
+ * grip to reorder, the layer's name, the one amount it is mostly about,
+ * an eye and a remove button. Its name opens the rest of its settings
+ * under the row. The section's title has the on/off switch for the whole
+ * stack and an Add menu.
  *
- * Both sections are the same interaction: an ordered list of layers
- * (index 0 = back, painted first), rendered front-most-at-top like
- * Photoshop, each row with a drag grip, a visibility eye, and a delete
- * button; selecting a row reveals that layer's options underneath; a row
- * of "+ Type" buttons appends new layers to the front of the stack.
- *
- * Only the per-type option blocks differ, so everything above lives here
- * and each section supplies:
- *   - `describe(layer)` → `{ title, badge?, thumb? }` for the row
- *   - `makeLayer(type)` → a fresh layer object
- *   - its own options markup + bindings
- *
- * This module is markup + events only; it never touches a runtime.
+ * A section is `layerSection(config)`; what differs is the config:
+ *   - `id`, `title`, `listKey` / `enabledKey` (where it is on the draft)
+ *   - `kinds`: `[{ type, label }]`, for Add
+ *   - `layersOf(draft)` → the array, made if missing
+ *   - `makeLayer(type)` → a fresh layer
+ *   - `describe(layer)` → `{ title, badge?, thumb?, main? }`; `main` is
+ *     the row's own control, as markup
+ *   - `options(layer)` → the markup under an open row
+ *   - `bindMain(row, layer, commit)`, `bindOptions(el, layer, { preview,
+ *     commit, rerender })`
+ *   - `preview(draft)` → push the stack to the preview pane
  */
 import { escAttr, escHtml } from "./styles-panel-shared.js";
+import { select, slider, switchBox } from "../ui/controls.js";
+import { ICON_CLOSE, ICON_EYE, ICON_EYE_OFF, ICON_GRIP, ICON_PLUS, iconButton } from "../ui/icons.js";
+import { openMenu } from "../ui/menu.js";
+import { percent, selectField } from "./style-form.js";
 
-export const BLEND_MODES = [
-  "normal", "multiply", "screen", "overlay", "darken", "lighten",
-  "color-dodge", "color-burn", "hard-light", "soft-light",
-  "difference", "exclusion", "hue", "saturation", "color", "luminosity",
-];
+const cap = (s) => s.replace("-", " ").replace(/^\w/, (c) => c.toUpperCase());
+const BLENDS = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light",
+  "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"].map((b) => [b, cap(b)]);
 
-export function opt(value, label, selected) {
-  return `<option value="${escAttr(value)}"${value === selected ? " selected" : ""}>${escHtml(label)}</option>`;
-}
+export const newLayerId = () => `layer_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
-export function cap(s) {
-  return String(s).replace(/(^|[-\s])(\w)/g, (_, p, c) => (p === "-" ? " " : p) + c.toUpperCase());
-}
+/** One blend mode for the layer (`data-layer-field`, bound by
+ *  `bindFields` with everything else that is a plain field). */
+export const blendField = (layer) => selectField(`style-blend-${layer.id}`, "Blend", BLENDS, layer.blend || "normal")
+  .replace("<select", '<select data-layer-field="blend"');
+export const blendSelect = (field, value, label) => select(null, BLENDS, value, { "data-layer-field": field, "aria-label": label });
+export const fieldSwitch = (field, checked, label) => switchBox(null, checked, { "data-layer-field": field, "aria-label": label });
 
-export function newLayerId() {
-  return "layer_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-}
-
-/** A blend-mode `<select>` row. `id` is the element id the caller binds. */
-export function blendRowHtml(id, value, label = "Blend") {
-  return `
-    <div class="style-editor-row">
-      <label>${escHtml(label)}</label>
-      <select id="${escAttr(id)}">${BLEND_MODES.map(b => opt(b, cap(b), value || "normal")).join("")}</select>
-    </div>`;
-}
-
-const EYE_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>`;
-const EYE_OFF_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/></svg>`;
-const GRIP_SVG = `<svg viewBox="0 0 16 16" fill="currentColor" stroke="none"><circle cx="6" cy="4" r="1.15"/><circle cx="10" cy="4" r="1.15"/><circle cx="6" cy="8" r="1.15"/><circle cx="10" cy="8" r="1.15"/><circle cx="6" cy="12" r="1.15"/><circle cx="10" cy="12" r="1.15"/></svg>`;
-const TRASH_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 4 4 4 14 4"/><path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M12 4v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4"/></svg>`;
-
-function rowHtml(layer, info, selected) {
-  const off = layer.enabled === false;
-  const thumb = info.thumb
-    ? `<span class="style-layer-thumb" style="background-image:url('${escAttr(info.thumb)}')"></span>`
-    : "";
-  return `
-    <div class="style-layer-row${selected ? " selected" : ""}${off ? " layer-off" : ""}" data-layer-id="${escAttr(layer.id)}">
-      <button type="button" class="style-layer-grip" data-layer-grip="${escAttr(layer.id)}" title="Drag to reorder" aria-label="Drag to reorder">${GRIP_SVG}</button>
-      <button type="button" class="style-layer-eye" data-layer-eye="${escAttr(layer.id)}" title="${off ? "Show layer" : "Hide layer"}">${off ? EYE_OFF_SVG : EYE_SVG}</button>
-      ${thumb}
-      <span class="style-layer-label">${escHtml(info.title)}</span>
-      ${info.badge ? `<span class="style-layer-badge">${escHtml(info.badge)}</span>` : ""}
-      <button type="button" class="style-layer-trash" data-layer-trash="${escAttr(layer.id)}" title="Delete layer" aria-label="Delete layer">${TRASH_SVG}</button>
-    </div>`;
-}
-
-/** The stack, front-most (highest index) at the top of the list. */
-export function renderLayerList(layers, selectedId, describe) {
-  if (!layers.length) return `<div class="style-layer-empty">No layers — add one below.</div>`;
-  const rows = layers.slice().reverse()
-    .map(l => rowHtml(l, describe(l) || { title: "Layer" }, l.id === selectedId))
-    .join("");
-  return `<div class="style-layer-list">${rows}</div>`;
-}
-
-/** `kinds`: `[{ type, label }]`. */
-export function renderAddRow(kinds) {
-  const buttons = kinds
-    .map(k => `<button type="button" data-add-layer="${escAttr(k.type)}">+ ${escHtml(k.label)}</button>`)
-    .join("");
-  return `<div class="style-layer-add">${buttons}</div>`;
-}
-
-/** The per-appearance opacity pair carried by every layer type that
- *  composites as an element (image / gradient / caret). `opacity` is the
- *  pre-split single value and seeds both halves. */
-export function renderOpacityRows(layer) {
-  const legacy = layer.opacity != null ? layer.opacity : 1;
-  const light = layer.lightOpacity != null ? layer.lightOpacity : legacy;
-  const dark = layer.darkOpacity != null ? layer.darkOpacity : legacy;
-  const row = (id, label, v) => `
-    <div class="style-editor-row">
-      <label>${label}</label>
-      <div class="style-slider-group">
-        <input type="range" id="${id}" min="0" max="1" step="0.05" value="${v}" />
-        <span class="style-slider-value">${Math.round(v * 100)}%</span>
-      </div>
-    </div>`;
-  return row("style-layer-opacity-light", "Opacity (Light)", light)
-    + row("style-layer-opacity-dark", "Opacity (Dark)", dark);
-}
-
-export function bindOpacityRows(root, layer, onCommit) {
-  const bind = (sel, field) => {
-    const el = root.querySelector(sel);
-    if (!el) return;
-    el.addEventListener("input", () => {
-      const v = parseFloat(el.value);
-      layer[field] = v;
-      if (el.nextElementSibling) el.nextElementSibling.textContent = Math.round(v * 100) + "%";
-      onCommit();
-    });
+/** The opacity row of a layer's Light / Dark table. `opacity` is the
+ *  single value from before the split and seeds both halves. */
+export function opacityRow(layer) {
+  const cell = (tab) => {
+    const v = layer[`${tab}Opacity`] ?? layer.opacity ?? 1;
+    return slider({ min: 0, max: 1, step: 0.05, value: v, text: percent(v), attrs: { "data-layer-field": `${tab}Opacity`, "aria-label": `Opacity, ${tab}` } });
   };
-  bind("#style-layer-opacity-light", "lightOpacity");
-  bind("#style-layer-opacity-dark", "darkOpacity");
+  return ["Opacity", cell("light"), cell("dark")];
+}
+
+/** Every `data-layer-field` control writes its value straight onto the
+ *  layer; `onField(name)` hears about each. */
+export function bindFields(el, layer, onField) {
+  for (const input of el.querySelectorAll("[data-layer-field]")) {
+    const range = input.type === "range";
+    input.addEventListener(range ? "input" : "change", () => {
+      layer[input.dataset.layerField] = range ? parseFloat(input.value) : input.type === "checkbox" ? input.checked : input.value;
+      if (range) input.nextElementSibling.textContent = percent(parseFloat(input.value));
+      onField(input.dataset.layerField);
+    });
+  }
+}
+
+export function layerSection(config) {
+  const { id, title, enabledKey, layersOf, describe } = config;
+  let openId = null; // the row whose settings show
+
+  const rowHtml = (layer) => {
+    const { title: name, badge, thumb, main = "" } = describe(layer);
+    const off = layer.enabled === false;
+    const isOpen = layer.id === openId;
+    return `<div class="style-layer${off ? " is-off" : ""}" data-layer-id="${escAttr(layer.id)}">
+      <div class="style-layer-row">
+        <span class="style-layer-grip" title="Drag to reorder" aria-hidden="true">${ICON_GRIP}</span>
+        <button type="button" class="style-layer-name" aria-expanded="${isOpen}">${
+          thumb ? `<i style="background-image:url('${escAttr(thumb)}')"></i>` : ""}<span>${escHtml(name)}</span>${badge ? `<small class="ui-help">${escHtml(cap(badge))}</small>` : ""}</button>
+        ${main}
+        ${iconButton(off ? ICON_EYE_OFF : ICON_EYE, off ? "Show layer" : "Hide layer", { attrs: "data-layer-eye" })}
+        ${iconButton(ICON_CLOSE, `Remove ${escAttr(name)}`, { attrs: "data-layer-remove" })}
+      </div>
+      ${isOpen ? `<div class="style-layer-options">${config.options(layer)}</div>` : ""}
+    </div>`;
+  };
+
+  const innerHtml = (draft) => {
+    const layers = layersOf(draft);
+    const on = draft[enabledKey] !== false; // absent = on
+    return `<h3 class="ui-label"><span>${title}</span>${iconButton(ICON_PLUS, `Add to ${title.toLowerCase()}`, { attrs: 'data-layer-add aria-haspopup="menu"' })}${
+      switchBox(`${id}-on`, on, { "aria-label": title })}</h3>
+      ${!on ? "" : layers.length ? `<div class="style-layer-list">${layers.slice().reverse().map(rowHtml).join("")}</div>` : `<p class="ui-help">None yet.</p>`}`;
+  };
+
+  function bind(root, draft, scheduleSave) {
+    const el = root.querySelector(`#${id}`);
+    const layers = () => layersOf(draft);
+    const preview = () => config.preview(draft, root);
+    const commit = () => { preview(); scheduleSave(); };
+    const rerender = () => { el.innerHTML = innerHtml(draft); bindSection(); };
+    const change = () => { rerender(); commit(); };
+    const showOpen = () => el.querySelector(".style-layer-options")?.parentElement.scrollIntoView({ block: "nearest" });
+
+    function bindSection() {
+      el.querySelector(`#${id}-on`).addEventListener("change", (e) => { draft[enabledKey] = e.target.checked; change(); });
+      const add = el.querySelector("[data-layer-add]");
+      add.addEventListener("click", () => openMenu(add, config.kinds.map((k) => ({
+        label: k.label,
+        onPick: () => {
+          const layer = config.makeLayer(k.type);
+          layers().push(layer); // front-most
+          openId = layer.id;
+          draft[enabledKey] = true; // else it would land somewhere invisible
+          change();
+          showOpen();
+        },
+      })), { label: `Add to ${title.toLowerCase()}` }));
+
+      for (const row of el.querySelectorAll(".style-layer")) {
+        const layer = layers().find((l) => l.id === row.dataset.layerId);
+        row.querySelector(".style-layer-name").addEventListener("click", () => { openId = openId === layer.id ? null : layer.id; rerender(); showOpen(); });
+        row.querySelector("[data-layer-eye]").addEventListener("click", () => { layer.enabled = layer.enabled === false; change(); });
+        row.querySelector("[data-layer-remove]").addEventListener("click", () => { layers().splice(layers().indexOf(layer), 1); change(); });
+        config.bindMain?.(row.querySelector(".style-layer-row"), layer, commit);
+        const options = row.querySelector(".style-layer-options");
+        if (options) config.bindOptions(options, layer, { preview, commit, rerender });
+      }
+      bindDrag(el, layers, change);
+    }
+    bindSection();
+    return preview;
+  }
+
+  return { render: (draft) => `<section class="style-section" id="${id}">${innerHtml(draft)}</section>`, bind };
 }
 
 /**
- * Wire the list chrome: row selection, eye, delete, drag-reorder, and the
- * add buttons. `layers` is mutated in place.
- *
- * Callbacks:
- *   - `setSelected(id)` — record the selection (no re-render)
- *   - `rerender()`      — repaint the section and re-bind
- *   - `commit()`        — push a live preview + schedule the save
- *   - `makeLayer(type)` — build a fresh layer for an add button
- *   - `onAdd()`         — optional, called before the add re-renders
+ * Drag to reorder. The dragged layer moves among its siblings live, so
+ * the drop position is the DOM order at release, and what is seen and
+ * what is saved can't disagree. The move listeners are on `document`, not
+ * on the grip under a pointer capture: moving the row mid-drag re-inserts
+ * it, which drops the capture, and the release would never arrive.
  */
-export function bindLayerSection(sectionEl, layers, { setSelected, rerender, commit, makeLayer, onAdd }) {
-  sectionEl.querySelectorAll(".style-layer-row").forEach(row => {
-    row.addEventListener("click", (e) => {
-      if (e.target.closest("[data-layer-eye],[data-layer-trash],[data-layer-grip]")) return;
-      setSelected(row.dataset.layerId);
-      rerender();
-    });
-  });
-
-  sectionEl.querySelectorAll("[data-layer-eye]").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const layer = layers.find(l => l.id === btn.dataset.layerEye);
-      if (!layer) return;
-      layer.enabled = layer.enabled === false;
-      rerender();
-      commit();
-    });
-  });
-
-  sectionEl.querySelectorAll("[data-layer-trash]").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const idx = layers.findIndex(l => l.id === btn.dataset.layerTrash);
-      if (idx < 0) return;
-      layers.splice(idx, 1);
-      const neighbor = layers[Math.min(idx, layers.length - 1)];
-      setSelected(neighbor ? neighbor.id : null);
-      rerender();
-      commit();
-    });
-  });
-
-  bindRowDrag(sectionEl, layers, (orderedIds) => {
-    // The list paints front-most first, so the DOM order is the reverse
-    // of the array's back-to-front paint order.
-    const byId = new Map(layers.map(l => [l.id, l]));
-    const next = orderedIds.map(id => byId.get(id)).filter(Boolean).reverse();
-    if (next.length === layers.length) layers.splice(0, layers.length, ...next);
-    rerender();
-    commit();
-  });
-
-  sectionEl.querySelectorAll("[data-add-layer]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const layer = makeLayer(btn.dataset.addLayer);
-      if (!layer) return;
-      layers.push(layer); // top of the stack (front-most)
-      setSelected(layer.id);
-      if (typeof onAdd === "function") onAdd();
-      rerender();
-      commit();
-    });
-  });
-}
-
-/**
- * Drag-to-reorder for the layer rows. The dragged row moves among its
- * siblings live, so the drop position is just the DOM order at pointer
- * release — no index arithmetic during the drag, and the visual and the
- * committed result can't disagree.
- *
- * The move listeners live on `document`, deliberately not on the grip
- * under a `setPointerCapture`: relocating the row mid-drag counts as a
- * remove-and-reinsert, which drops the capture, and the pointerup that
- * commits the reorder would never arrive.
- */
-function bindRowDrag(sectionEl, layers, onDrop) {
-  const list = sectionEl.querySelector(".style-layer-list");
-  if (!list) return;
-
-  sectionEl.querySelectorAll("[data-layer-grip]").forEach(grip => {
-    grip.addEventListener("pointerdown", (e) => {
-      if (layers.length < 2) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const row = grip.closest(".style-layer-row");
-      if (!row) return;
-      row.classList.add("dragging");
-      list.classList.add("dragging-active");
-      let moved = false;
-
-      const onMove = (me) => {
-        moved = true;
-        const siblings = [...list.querySelectorAll(".style-layer-row")].filter(r => r !== row);
-        for (const other of siblings) {
-          const r = other.getBoundingClientRect();
-          if (me.clientY < r.top || me.clientY > r.bottom) continue;
-          const before = me.clientY < r.top + r.height / 2;
-          // Only actually move when the row would land somewhere new, so
-          // hovering the same gap doesn't thrash the DOM.
-          if (before && other.previousElementSibling !== row) list.insertBefore(row, other);
-          else if (!before && other.nextElementSibling !== row) list.insertBefore(row, other.nextSibling);
-          break;
-        }
-      };
-      const onUp = () => {
-        document.removeEventListener("pointermove", onMove, true);
-        document.removeEventListener("pointerup", onUp, true);
-        document.removeEventListener("pointercancel", onUp, true);
-        row.classList.remove("dragging");
-        list.classList.remove("dragging-active");
-        if (!moved) return;
-        onDrop([...list.querySelectorAll(".style-layer-row")].map(r => r.dataset.layerId));
-      };
-      document.addEventListener("pointermove", onMove, true);
-      document.addEventListener("pointerup", onUp, true);
-      document.addEventListener("pointercancel", onUp, true);
-    });
+function bindDrag(el, layers, onDrop) {
+  const list = el.querySelector(".style-layer-list");
+  list?.addEventListener("pointerdown", (e) => {
+    const row = e.target.closest(".style-layer-grip")?.closest(".style-layer");
+    if (!row || layers().length < 2) return;
+    e.preventDefault();
+    row.classList.add("dragging");
+    let moved = false;
+    const onMove = ({ clientY }) => {
+      const over = [...list.children].find((r) => {
+        const box = r.getBoundingClientRect();
+        return r !== row && clientY >= box.top && clientY <= box.bottom;
+      });
+      if (!over) return;
+      const box = over.getBoundingClientRect();
+      const before = clientY < box.top + box.height / 2;
+      if (before ? over.previousElementSibling === row : over.nextElementSibling === row) return;
+      over[before ? "before" : "after"](row);
+      moved = true;
+    };
+    const onUp = () => {
+      for (const [ev, fn] of [["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp]]) document.removeEventListener(ev, fn, true);
+      row.classList.remove("dragging");
+      if (!moved) return;
+      // The list is front-most first; the array is back to front.
+      const ids = [...list.children].map((r) => r.dataset.layerId).reverse();
+      layers().sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      onDrop();
+    };
+    for (const [ev, fn] of [["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp]]) document.addEventListener(ev, fn, true);
   });
 }

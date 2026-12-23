@@ -62,6 +62,8 @@
   padding: 12px;
   overflow-y: auto;
 }
+.ui-popover.ui-menu { width: max-content; min-width: 160px; max-width: 280px; padding: 4px; }
+.ui-popover.ui-menu > .ui-list { max-height: 320px; overflow-y: auto; }
 .ui-dialog { padding: 20px; background: var(--ui-surface); border-radius: var(--ui-radius-dialog); box-shadow: var(--ui-shadow-dialog); }
 
 /* A row of tools. Its dividers run the bar's full height. */
@@ -85,6 +87,9 @@
 }
 .ui-row > .ui-row-control { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .ui-row > .ui-help { grid-column: 1; padding-bottom: 10px; }
+.ui-row.is-form { grid-template-columns: var(--ui-form-label, 96px) minmax(0, 1fr); }
+.ui-row.is-form > .ui-row-control { justify-content: flex-start; }
+.ui-row.is-form > .ui-help { grid-column: 2; }
 .ui-row.is-sub { padding-left: 16px; }
 .ui-row.is-off { color: var(--ui-ink-3); }
 
@@ -260,7 +265,7 @@ textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertic
   .ui-dots i { width: 18px; height: 18px; }
 }
 
-/* ---- List: navigation, files, outline ---- */
+/* ---- List: navigation, files, outline, menus (ui/menu.js) ---- */
 
 .ui-list { display: grid; gap: 1px; align-content: start; }
 .ui-list > button {
@@ -277,6 +282,9 @@ textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertic
 }
 .ui-list > button:hover { background: var(--ui-hover); }
 .ui-list > [aria-current="true"] { background: var(--ui-selected); font-weight: 600; }
+.ui-list > button:focus-visible { outline-offset: -2px; }
+.ui-list > .danger { color: var(--ui-danger, #c4262e); }
+.ui-list > p { padding: 8px 8px 2px; }
 .ui-list svg { width: 16px; height: 16px; color: var(--ui-ink-2); }
 .ui-list > [aria-current="true"] svg { color: inherit; }
 @media (pointer: coarse) {

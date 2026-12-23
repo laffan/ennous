@@ -44,6 +44,13 @@ export function popoverSpot(anchor, size, view, align = "end") {
   };
 }
 
+/** Is `anchor` in something stacked as high as a popover (a modal)? */
+function isRaised(anchor, el) {
+  let top = anchor;
+  while (top.parentElement && top.parentElement !== document.body) top = top.parentElement;
+  return Number(getComputedStyle(top).zIndex) >= Number(getComputedStyle(el).zIndex);
+}
+
 export function closePopover() {
   current?.close();
 }
@@ -60,6 +67,7 @@ export function openPopover(anchor, content, { align = "end", label, className =
   if (typeof content === "string") el.innerHTML = content;
   else el.append(content);
   document.body.appendChild(el);
+  if (isRaised(anchor, el)) el.style.zIndex = "var(--z-modal-top)";
 
   const place = () => {
     if (!anchor.isConnected) { close(); return; }

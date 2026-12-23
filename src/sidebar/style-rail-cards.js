@@ -59,11 +59,8 @@ export function styleCardHtml(state, id, name, isActive, style) {
   const lh = Math.min(2, Math.max(1.2, Number(style?.lineHeight || state.settings.lineHeight) || 1.6));
   const light = appearanceOf(style, "light", state.settings);
   const dark = appearanceOf(style, "dark", state.settings);
-  const actions = id === "__default__"
-    ? ""
-    : `<span class="style-card-actions"><button type="button" data-action="duplicate" data-id="${escAttr(id)}" title="Duplicate" aria-label="Duplicate">&plus;</button></span>`;
-  return `<div class="style-card${isActive ? " active" : ""}" data-id="${escAttr(id)}" role="button" tabindex="0" aria-pressed="${isActive}">
-    <div class="style-card-head"><span class="style-card-name">${escHtml(name)}</span>${actions}</div>
+  return `<div class="style-card" data-id="${escAttr(id)}" role="button" tabindex="0" aria-current="${isActive}">
+    <span class="style-card-name">${escHtml(name)}</span>
     ${previewHtml("light", light, fontCss, lh)}
     ${previewHtml("dark", dark, fontCss, lh)}
   </div>`;

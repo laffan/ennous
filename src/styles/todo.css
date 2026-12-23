@@ -238,8 +238,8 @@
   .todo-field .tree-row-menu-colors.ui-dots button { flex: none; }
 }
 
-/* The file picker (todo-search.js): over the Desk Dashboard too. */
-.ui-popover.todo-file-picker { z-index: var(--z-modal-top); width: 264px; max-height: 340px; padding: 8px; }
+/* The file picker (todo-search.js). */
+.ui-popover.todo-file-picker { width: 264px; max-height: 340px; padding: 8px; }
 .todo-file-picker .ui-field { position: sticky; top: 0; margin-bottom: 6px; background: color-mix(in srgb, var(--fg) 7%, var(--ui-surface)); }
 .todo-file-picker svg { stroke: currentColor; stroke-width: 1.3; }
 .todo-file-picker .todo-file-name { flex: 1; }

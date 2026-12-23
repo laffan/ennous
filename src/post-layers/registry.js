@@ -27,7 +27,7 @@ export const POST_EFFECTS = [
     settings: [
       { id: "strength", label: "Darkness", type: "range", min: 0, max: 1, step: 0.01, default: 0.5 },
       { id: "spread", label: "Spread", type: "range", min: 0, max: 1, step: 0.01, default: 0.45 },
-      { id: "color", label: "Color", type: "color", default: "#000000" },
+      { id: "color", label: "Colour", type: "color", default: "#000000" },
     ],
   },
   {
@@ -37,8 +37,8 @@ export const POST_EFFECTS = [
     blendable: false,
     hint: "Puts a phosphor halo on the text itself, not on an overlay.",
     settings: [
-      { id: "glow", label: "Text glow (sharp)", type: "range", min: 0, max: 1, step: 0.01, default: 0.4 },
-      { id: "halo", label: "Text halo (soft)", type: "range", min: 0, max: 1, step: 0.01, default: 0.6 },
+      { id: "glow", label: "Sharp glow", type: "range", min: 0, max: 1, step: 0.01, default: 0.4 },
+      { id: "halo", label: "Soft halo", type: "range", min: 0, max: 1, step: 0.01, default: 0.6 },
     ],
   },
   {
@@ -49,7 +49,7 @@ export const POST_EFFECTS = [
     settings: [
       { id: "opacity", label: "Line opacity", type: "range", min: 0, max: 1, step: 0.01, default: 0.15 },
       { id: "spacing", label: "Line spacing", type: "range", min: 2, max: 10, step: 1, unit: "px", default: 2 },
-      { id: "color", label: "Line color", type: "color", default: "#000000" },
+      { id: "color", label: "Line colour", type: "color", default: "#000000" },
     ],
   },
   {
@@ -58,7 +58,7 @@ export const POST_EFFECTS = [
     blend: "color",
     blendable: true,
     settings: [
-      { id: "color", label: "Tint color", type: "color", default: "#f0a860" },
+      { id: "color", label: "Tint", type: "color", default: "#f0a860" },
       { id: "amount", label: "Amount", type: "range", min: 0, max: 1, step: 0.01, default: 0.35 },
     ],
   },

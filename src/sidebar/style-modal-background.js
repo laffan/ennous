@@ -1,31 +1,29 @@
 /**
- * Background section + JSON export row for the style editor.
+ * Style editor — Background layers, and exporting a style as JSON.
  *
  * A style's `backgroundLayers` is an ordered array (index 0 = back) of
  * layer objects, each `{ id, type: "image" | "gradient" | "webgl" |
  * "caret", enabled, blend, ...type-specific }`:
  *   - image:    { src, fit, repeat, lightOpacity, darkOpacity,
- *                 lightInvert, darkInvert } — the old single
- *                 "Background Image" section, now one layer among many
+ *                 lightInvert, darkInvert }
  *   - gradient: { nodes: [{x, y, color}], animate, light/darkOpacity }
  *   - webgl:    { effectId, intensity, options }
  *   - caret:    { preset, light/darkColor, light/darkBlend,
  *                 light/darkOpacity } — follows the text cursor
  * `backgroundLayersEnabled === false` switches the whole stack off
- * without discarding it (the checkbox in the section header).
+ * without discarding it.
  *
- * The list chrome — rows, drag-reorder, eye, delete, add — is shared with
- * Post Processing and lives in style-layer-ui.js. Per-type option blocks
- * live in style-modal-gradient.js / style-modal-webgl.js (700-line cap).
+ * The list is shared with Effects (style-layer-ui.js). The gradient's and
+ * the shader layers' settings are in style-modal-gradient.js and
+ * style-modal-webgl.js.
  */
-import { escAttr, escHtml } from "./styles-panel-shared.js";
+import { escAttr } from "./styles-panel-shared.js";
+import { button, slider } from "../ui/controls.js";
 import { WEBGL_BG_EFFECTS, CARET_PRESETS, defaultGradientNodes } from "../background-layers/effects-registry.js";
 import { renderGradientOptions, bindGradientOptions } from "./style-modal-gradient.js";
 import { renderWebglOptions, bindWebglOptions, renderCaretOptions, bindCaretOptions } from "./style-modal-webgl.js";
-import {
-  blendRowHtml, newLayerId, opt, renderLayerList, renderAddRow,
-  renderOpacityRows, bindOpacityRows, bindLayerSection,
-} from "./style-layer-ui.js";
+import { appearanceTable, field, onSlider, percent, selectField } from "./style-form.js";
+import { bindFields, blendField, fieldSwitch, layerSection, newLayerId, opacityRow } from "./style-layer-ui.js";
 
 // ── runtime preview plumbing ─────────────────────────────────────────────
 let _bgModulePromise = null;
@@ -38,9 +36,11 @@ function loadRuntime() {
 }
 
 let _previewing = false;
-function pushLayersPreview(draft, previewPane, appearance) {
+let _appearance = () => "light"; // which half the preview shows
+function pushLayersPreview(draft, root) {
+  const previewPane = root.querySelector("#style-preview-pane");
   if (!previewPane) return;
-  const layers = layersEnabled(draft)
+  const layers = draft.backgroundLayersEnabled !== false
     ? (draft.backgroundLayers || []).filter(l => l && l.enabled !== false)
     : [];
   loadRuntime().then(m => {
@@ -48,7 +48,7 @@ function pushLayersPreview(draft, previewPane, appearance) {
     _previewing = true;
     m.applyBackgroundLayers({
       layers,
-      appearance,
+      appearance: _appearance(),
       container: previewPane,
       // The pane's own painted colour is what the blend modes composite
       // against — read live so a theme / colour edit re-bases them.
@@ -75,133 +75,45 @@ export function endBackgroundPreview() {
   _previewing = false;
 }
 
-// ── section rendering ────────────────────────────────────────────────────
-let _selectedLayerId = null;
+// ── the section ──────────────────────────────────────────────────────────
 
-function ensureLayers(draft) {
-  if (!Array.isArray(draft.backgroundLayers)) draft.backgroundLayers = [];
-  return draft.backgroundLayers;
-}
-
-/** Absent = on, so styles saved before the switch existed keep theirs. */
-function layersEnabled(draft) {
-  return draft.backgroundLayersEnabled !== false;
-}
-
-function selectedLayer(draft) {
-  return ensureLayers(draft).find(l => l.id === _selectedLayerId) || null;
-}
-
-function layerTitle(layer) {
-  if (layer.type === "image") return "Image";
-  if (layer.type === "gradient") return "Gradient";
-  if (layer.type === "caret") {
-    const p = CARET_PRESETS.find(c => c.id === layer.preset);
-    return "Caret" + (p ? ` — ${p.name}` : "");
-  }
-  if (layer.type === "webgl") {
-    const reg = WEBGL_BG_EFFECTS.find(e => e.id === layer.effectId);
-    return "WebGL" + (reg ? ` — ${reg.name}` : "");
-  }
-  return "Layer";
-}
+const nameOf = (list, id) => list.find((x) => x.id === id)?.name;
 
 function describe(layer) {
+  const badge = layer.type !== "caret" && layer.blend && layer.blend !== "normal" ? layer.blend : "";
+  if (layer.type === "image") return { title: "Image", badge, thumb: layer.src };
+  if (layer.type === "gradient") return { title: "Gradient", badge };
+  if (layer.type === "caret") return { title: "Caret", badge: nameOf(CARET_PRESETS, layer.preset) };
+  const v = layer.intensity ?? 0.5;
   return {
-    title: layerTitle(layer),
-    // Caret layers blend per appearance, so there's no single mode to
-    // badge them with.
-    badge: layer.type !== "caret" && layer.blend && layer.blend !== "normal" ? layer.blend : "",
-    thumb: layer.type === "image" && layer.src ? layer.src : "",
+    title: nameOf(WEBGL_BG_EFFECTS, layer.effectId) || "WebGL",
+    main: slider({ min: 0, max: 1, step: 0.01, value: v, text: percent(v), attrs: { "data-intensity": true, "aria-label": "Strength" } }),
   };
 }
 
-function imageOptionsHtml(layer) {
-  const fit = layer.fit || "cover";
-  const repeat = layer.repeat || "no-repeat";
-  const hasSrc = !!layer.src;
-  return `
-    <div class="style-editor-row">
-      <label>Image</label>
-      <div class="style-bg-image-group">
-        <button type="button" class="style-bg-choose">${hasSrc ? "Replace…" : "Choose…"}</button>
-        ${hasSrc ? `<button type="button" class="style-bg-clear" title="Remove">&times;</button>` : ""}
-        <input type="file" id="style-bg-file" accept="image/*" style="display:none" />
-      </div>
-    </div>
-    ${hasSrc ? `<div class="style-bg-preview"><img src="${escAttr(layer.src)}" alt="" /></div>` : ""}
-    <div class="style-editor-row">
-      <label>Display</label>
-      <select id="style-bg-fit">${opt("cover", "Cover", fit)}${opt("contain", "Contain", fit)}${opt("100% 100%", "Stretch", fit)}${opt("auto", "Original", fit)}</select>
-    </div>
-    <div class="style-editor-row">
-      <label>Repeat</label>
-      <select id="style-bg-repeat">${opt("no-repeat", "No repeat", repeat)}${opt("repeat", "Tile", repeat)}${opt("repeat-x", "Tile X", repeat)}${opt("repeat-y", "Tile Y", repeat)}</select>
-    </div>
-    <div class="style-editor-row">
-      <label>Invert (Light)</label>
-      <div class="style-checkbox-group">
-        <input type="checkbox" id="style-bg-invert-light" ${layer.lightInvert ? "checked" : ""} />
-      </div>
-    </div>
-    <div class="style-editor-row">
-      <label>Invert (Dark)</label>
-      <div class="style-checkbox-group">
-        <input type="checkbox" id="style-bg-invert-dark" ${layer.darkInvert ? "checked" : ""} />
-      </div>
-    </div>`;
+function imageOptions(layer) {
+  return field("Image", `${button(layer.src ? "Replace" : "Choose", { attrs: { "data-image": "choose" } })}${
+      layer.src ? button("Remove", { kind: "quiet", attrs: { "data-image": "clear" } }) : ""}<input type="file" accept="image/*" hidden />`)
+    + (layer.src ? `<img class="style-image-preview" src="${escAttr(layer.src)}" alt="" />` : "")
+    + selectField("style-image-fit", "Display", [["cover", "Cover"], ["contain", "Contain"], ["100% 100%", "Stretch"], ["auto", "Original size"]], layer.fit || "cover")
+      .replace("<select", '<select data-layer-field="fit"')
+    + selectField("style-image-repeat", "Repeat", [["no-repeat", "Don’t repeat"], ["repeat", "Tile"], ["repeat-x", "Tile across"], ["repeat-y", "Tile down"]], layer.repeat || "no-repeat")
+      .replace("<select", '<select data-layer-field="repeat"')
+    + blendField(layer)
+    + appearanceTable([opacityRow(layer),
+      ["Invert", fieldSwitch("lightInvert", layer.lightInvert, "Invert, light"), fieldSwitch("darkInvert", layer.darkInvert, "Invert, dark")]]);
 }
 
-const ADD_KINDS = [
-  { type: "image", label: "Image" },
-  { type: "gradient", label: "Gradient" },
-  { type: "webgl", label: "WebGL" },
-  { type: "caret", label: "Caret" },
-];
-
-function sectionInnerHtml(draft) {
-  const layers = ensureLayers(draft);
-  const on = layersEnabled(draft);
-  if (_selectedLayerId && !layers.some(l => l.id === _selectedLayerId)) _selectedLayerId = null;
-  if (!_selectedLayerId && layers.length) _selectedLayerId = layers[layers.length - 1].id;
-  const sel = selectedLayer(draft);
-
-  let options = "";
-  if (sel) {
-    // Caret layers carry their blend per appearance (inside their own
-    // Color block), so they skip the shared single-blend row.
-    const blend = sel.type === "caret" ? "" : blendRowHtml("style-layer-blend", sel.blend);
-    const body = sel.type === "image" ? imageOptionsHtml(sel) + renderOpacityRows(sel)
-      : sel.type === "gradient" ? renderGradientOptions(sel) + renderOpacityRows(sel)
-      : sel.type === "webgl" ? renderWebglOptions(sel)
-      : sel.type === "caret" ? renderCaretOptions(sel)
-      : "";
-    options = `<div class="style-layer-options" data-layer-id="${escAttr(sel.id)}">${blend}${body}</div>`;
-  }
-
-  return `
-    <div class="style-modal-section-header">
-      <h3 class="style-modal-section-title">Background</h3>
-      <input type="checkbox" id="style-bg-layers-enable" aria-label="Enable background layers" ${on ? "checked" : ""} />
-    </div>
-    <div class="style-bg-layers-body${on ? "" : " style-row-hidden"}">
-      ${renderLayerList(layers, _selectedLayerId, describe)}
-      ${renderAddRow(ADD_KINDS)}
-      ${options}
-    </div>`;
-}
-
-/** Background section HTML + the footer action row — Export and (when
- *  the caller allows deleting this style) Delete side by side. The
- *  Delete button's click handler lives with the modal, which owns the
- *  confirm flow and the onDelete callback. */
-export function renderStyleExtras(draft, showDelete) {
-  return `
-    <div class="style-modal-section" id="style-bg-layers-section">${sectionInnerHtml(draft)}</div>
-    <div class="style-modal-section style-modal-footer-actions">
-      <button type="button" class="style-modal-export">Export Style</button>
-      ${showDelete ? `<button type="button" class="style-modal-delete">Delete Style</button>` : ""}
-    </div>`;
+function bindImage(el, layer, { commit, rerender }) {
+  const file = el.querySelector('input[type="file"]');
+  el.querySelector('[data-image="choose"]').addEventListener("click", () => file.click());
+  file.addEventListener("change", () => {
+    if (!file.files?.[0]) return;
+    const reader = new FileReader();
+    reader.onload = () => { layer.src = String(reader.result || ""); rerender(); commit(); };
+    reader.readAsDataURL(file.files[0]);
+  });
+  el.querySelector('[data-image="clear"]')?.addEventListener("click", () => { delete layer.src; rerender(); commit(); });
 }
 
 function defaultLayer(type) {
@@ -232,121 +144,46 @@ function defaultLayer(type) {
   };
 }
 
-/** Wire the Background section + Export button. `flushSave` (optional)
- *  commits any pending debounced edit before exporting so the download
- *  captures the latest draft. `appearance` is "light" | "dark" —
- *  whichever half the preview's own switch is showing. */
-export function bindStyleExtras(backdrop, draft, scheduleSave, render, flushSave, state, appearance) {
-  const sectionEl = backdrop.querySelector("#style-bg-layers-section");
-  const previewPane = backdrop.querySelector("#style-preview-pane");
-
-  const preview = () => pushLayersPreview(draft, previewPane, appearance);
-  const commit = () => { preview(); scheduleSave(); };
-
-  function rerenderSection() {
-    if (!sectionEl) return;
-    sectionEl.innerHTML = sectionInnerHtml(draft);
-    bindSection();
-  }
-
-  function bindSection() {
-    if (!sectionEl) return;
-    const layers = ensureLayers(draft);
-
-    const enableEl = sectionEl.querySelector("#style-bg-layers-enable");
-    if (enableEl) enableEl.addEventListener("change", () => {
-      draft.backgroundLayersEnabled = enableEl.checked;
-      rerenderSection();
-      commit();
+const section = layerSection({
+  id: "style-backgrounds",
+  title: "Background layers",
+  enabledKey: "backgroundLayersEnabled",
+  kinds: [{ type: "image", label: "Image" }, { type: "gradient", label: "Gradient" }, { type: "webgl", label: "WebGL" }, { type: "caret", label: "Caret" }],
+  layersOf(draft) {
+    if (!Array.isArray(draft.backgroundLayers)) draft.backgroundLayers = [];
+    return draft.backgroundLayers;
+  },
+  makeLayer: defaultLayer,
+  describe,
+  options: (layer) => (layer.type === "image" ? imageOptions(layer)
+    : layer.type === "gradient" ? renderGradientOptions(layer) + blendField(layer) + appearanceTable([opacityRow(layer)])
+      : layer.type === "caret" ? renderCaretOptions(layer)
+        : renderWebglOptions(layer) + blendField(layer)),
+  bindMain: (row, layer, commit) => onSlider(row, "[data-intensity]", percent, (v) => { layer.intensity = v; commit(); }),
+  bindOptions(el, layer, ctx) {
+    bindFields(el, layer, (name) => {
+      if (name === "blend") ctx.rerender(); // the row says which
+      if (name.endsWith("Blend")) delete layer.blend; // the single one from before the split
+      ctx.commit();
     });
+    const bind = { image: bindImage, gradient: bindGradientOptions, caret: bindCaretOptions }[layer.type] || bindWebglOptions;
+    bind(el, layer, ctx);
+  },
+  preview: pushLayersPreview,
+});
 
-    bindLayerSection(sectionEl, layers, {
-      setSelected: (id) => { _selectedLayerId = id; },
-      rerender: rerenderSection,
-      commit,
-      makeLayer: defaultLayer,
-      // Adding a layer while the section is switched off would file it
-      // somewhere invisible — turn the section back on instead.
-      onAdd: () => { draft.backgroundLayersEnabled = true; },
-    });
+export const renderBackgroundSection = section.render;
 
-    const sel = selectedLayer(draft);
-    if (!sel) return;
-
-    const blendEl = sectionEl.querySelector("#style-layer-blend");
-    if (blendEl) blendEl.addEventListener("change", () => {
-      sel.blend = blendEl.value;
-      rerenderSection(); // the row badge shows the blend too
-      commit();
-    });
-
-    bindOpacityRows(sectionEl, sel, commit);
-
-    if (sel.type === "image") bindImageOptions(sel);
-    if (sel.type === "gradient") {
-      bindGradientOptions(sectionEl, sel, { onPreview: preview, onCommit: commit, rerender: rerenderSection });
-    }
-    if (sel.type === "webgl") {
-      bindWebglOptions(sectionEl, sel, { onCommit: commit, rerender: rerenderSection });
-    }
-    if (sel.type === "caret") {
-      bindCaretOptions(sectionEl, sel, { onCommit: commit, rerender: rerenderSection });
-    }
-  }
-
-  function bindImageOptions(layer) {
-    const chooseBtn = sectionEl.querySelector(".style-bg-choose");
-    const fileEl = sectionEl.querySelector("#style-bg-file");
-    if (chooseBtn && fileEl) {
-      chooseBtn.addEventListener("click", () => fileEl.click());
-      fileEl.addEventListener("change", () => {
-        const file = fileEl.files && fileEl.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          layer.src = String(reader.result || "");
-          rerenderSection();
-          commit();
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-    const clearBtn = sectionEl.querySelector(".style-bg-clear");
-    if (clearBtn) clearBtn.addEventListener("click", () => {
-      delete layer.src;
-      rerenderSection();
-      commit();
-    });
-    const fitEl = sectionEl.querySelector("#style-bg-fit");
-    if (fitEl) fitEl.addEventListener("change", () => { layer.fit = fitEl.value; commit(); });
-    const repeatEl = sectionEl.querySelector("#style-bg-repeat");
-    if (repeatEl) repeatEl.addEventListener("change", () => { layer.repeat = repeatEl.value; commit(); });
-    const bindInvert = (elSel, field) => {
-      const el = sectionEl.querySelector(elSel);
-      if (!el) return;
-      el.addEventListener("change", () => { layer[field] = el.checked; commit(); });
-    };
-    bindInvert("#style-bg-invert-light", "lightInvert");
-    bindInvert("#style-bg-invert-dark", "darkInvert");
-  }
-
-  bindSection();
-
-  // Seed the preview with the draft's current layers so opening a style
-  // that already has them shows the composite immediately. When this
-  // draft has none but the runtime is already loaded, push the empty
-  // set anyway — swapping styles in the Edit Styles shell must clear
-  // the previous draft's preview (and stop its animation loops).
-  if ((draft.backgroundLayers || []).some(l => l && l.enabled !== false)) preview();
-  else if (_bgModulePromise) preview();
-
-  const exportBtn = backdrop.querySelector(".style-modal-export");
-  if (exportBtn) exportBtn.addEventListener("click", () => {
-    // Commit any in-flight debounced edit first so the export reflects the
-    // current draft (e.g. an image chosen a moment ago).
-    if (typeof flushSave === "function") flushSave();
-    downloadStyleJson(draft);
-  });
+/** `appearance()` is the half of the style the preview shows. Returns the
+ *  function that pushes the layers to it. */
+export function bindBackgroundSection(root, draft, scheduleSave, appearance) {
+  _appearance = appearance;
+  const preview = section.bind(root, draft, scheduleSave);
+  // A style that already has layers shows them at once. One that has
+  // none pushes the empty set only if the runtime is loaded: that clears
+  // the style shown before it, and stops its animation.
+  if ((draft.backgroundLayers || []).some((l) => l && l.enabled !== false) || _bgModulePromise) preview();
+  return preview;
 }
 
 /** Serialize a style draft to a JSON file download (drops the id so an

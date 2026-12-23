@@ -466,9 +466,7 @@ function enhance(input) {
   hit.className = "ennous-color-well-hit";
   hit.setAttribute("role", "button");
   hit.tabIndex = 0;
-  const label = input.closest(".style-editor-color-row, .style-editor-row")
-    ?.querySelector("label")?.textContent?.trim();
-  hit.setAttribute("aria-label", label ? `${label} colour` : "Choose colour");
+  hit.setAttribute("aria-label", input.getAttribute("aria-label") || "Choose colour");
   // The native input keeps painting the swatch but is out of the tab
   // order — focusing it would let a keyboard user open the platform
   // panel we just routed around.

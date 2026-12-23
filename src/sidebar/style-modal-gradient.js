@@ -10,7 +10,9 @@
  * pane / editor via the WebGL runtime).
  */
 import { escAttr } from "./styles-panel-shared.js";
-import { splitAlphaColor, joinAlphaColor } from "../ui/color-picker.js";
+import { button } from "../ui/controls.js";
+import { splitAlphaColor } from "../ui/color-picker.js";
+import { colorWell, field, onColor, onSwitch, switchField } from "./style-form.js";
 
 const MAX_NODES = 8;
 
@@ -30,42 +32,21 @@ export function renderGradientOptions(layer) {
   if (_selLayerId !== layer.id) { _selLayerId = layer.id; _selIdx = 0; }
   if (_selIdx >= nodes.length) _selIdx = Math.max(0, nodes.length - 1);
   const sel = nodes[_selIdx] || null;
-  // The node colour carries its own opacity (`#rrggbbaa`), through the
-  // picker's slider — `data-alpha` opts the well in.
-  const selColor = splitAlphaColor(sel ? sel.color : "#888888");
-  return `
-    <div class="style-grad-pad" style="background:${escAttr(padBackground(nodes))}">
+  return `<div class="style-grad-pad" style="background:${escAttr(padBackground(nodes))}">
       ${nodes.map((n, i) => `
-        <button type="button" class="style-grad-node${i === _selIdx ? " selected" : ""}"
-                data-node-idx="${i}"
+        <button type="button" class="style-grad-node${i === _selIdx ? " selected" : ""}" data-node-idx="${i}" aria-label="Colour ${i + 1}"
                 style="left:${n.x * 100}%;top:${n.y * 100}%;--node-color:${escAttr(n.color)}"></button>`).join("")}
     </div>
-    <div class="style-editor-row">
-      <label>Node color</label>
-      <div class="style-color-group">
-        <input type="color" id="style-grad-node-color" value="${escAttr(selColor.hex)}" data-alpha="${selColor.alpha}" ${sel ? "" : "disabled"} />
-      </div>
-    </div>
-    <div class="style-editor-row">
-      <label>Nodes</label>
-      <div class="style-grad-node-btns">
-        <button type="button" id="style-grad-add" ${nodes.length >= MAX_NODES ? "disabled" : ""}>Add</button>
-        <button type="button" id="style-grad-remove" ${nodes.length <= 2 ? "disabled" : ""}>Remove</button>
-      </div>
-    </div>
-    <div class="style-editor-row">
-      <label>Animate gradient</label>
-      <div class="style-checkbox-group">
-        <input type="checkbox" id="style-grad-animate" ${layer.animate ? "checked" : ""} />
-      </div>
-    </div>`;
+    ${field("Colour", `${colorWell(sel?.color || "#888888", `aria-label="Chosen colour"${sel ? "" : " disabled"}`)}
+      ${button("Add", { attrs: { "data-node": "add", disabled: nodes.length >= MAX_NODES } })}${button("Remove", { kind: "quiet", attrs: { "data-node": "remove", disabled: nodes.length <= 2 } })}`)}
+    ${switchField("style-grad-animate", "Animate", layer.animate)}`;
 }
 
-/** Wire the pad + node controls. `onPreview` pushes the live preview
- *  (no save), `onCommit` previews + schedules a save, `rerender`
+/** Wire the pad + node controls. `preview` pushes the live preview
+ *  (no save), `commit` previews + schedules a save, `rerender`
  *  redraws the options block (used after add / remove / select where
  *  the DOM structure changes). */
-export function bindGradientOptions(container, layer, { onPreview, onCommit, rerender }) {
+export function bindGradientOptions(container, layer, { preview: onPreview, commit: onCommit, rerender }) {
   const pad = container.querySelector(".style-grad-pad");
   if (!pad) return;
   const nodes = layer.nodes || (layer.nodes = []);
@@ -83,7 +64,7 @@ export function bindGradientOptions(container, layer, { onPreview, onCommit, rer
         _selIdx = idx;
         container.querySelectorAll(".style-grad-node").forEach((d) => d.classList.remove("selected"));
         dot.classList.add("selected");
-        const colorInput = container.querySelector("#style-grad-node-color");
+        const colorInput = container.querySelector('input[type="color"]');
         if (colorInput && nodes[idx]) {
           const { hex, alpha } = splitAlphaColor(nodes[idx].color);
           colorInput.value = hex;
@@ -118,22 +99,15 @@ export function bindGradientOptions(container, layer, { onPreview, onCommit, rer
     });
   });
 
-  const colorEl = container.querySelector("#style-grad-node-color");
-  if (colorEl) {
-    const handler = () => {
-      if (!nodes[_selIdx]) return;
-      const color = joinAlphaColor(colorEl.value, colorEl.dataset.alpha);
-      nodes[_selIdx].color = color;
-      refreshPad();
-      const dot = container.querySelector(`.style-grad-node[data-node-idx="${_selIdx}"]`);
-      if (dot) dot.style.setProperty("--node-color", color);
-      onCommit();
-    };
-    colorEl.addEventListener("input", handler);
-    colorEl.addEventListener("change", handler);
-  }
+  onColor(container.querySelector('input[type="color"]'), (color) => {
+    if (!nodes[_selIdx]) return;
+    nodes[_selIdx].color = color;
+    refreshPad();
+    container.querySelector(`.style-grad-node[data-node-idx="${_selIdx}"]`)?.style.setProperty("--node-color", color);
+    onCommit();
+  });
 
-  const addBtn = container.querySelector("#style-grad-add");
+  const addBtn = container.querySelector('[data-node="add"]');
   if (addBtn) addBtn.addEventListener("click", () => {
     if (nodes.length >= MAX_NODES) return;
     // New nodes land slightly off-centre so consecutive adds don't stack.
@@ -144,7 +118,7 @@ export function bindGradientOptions(container, layer, { onPreview, onCommit, rer
     onCommit();
   });
 
-  const removeBtn = container.querySelector("#style-grad-remove");
+  const removeBtn = container.querySelector('[data-node="remove"]');
   if (removeBtn) removeBtn.addEventListener("click", () => {
     if (nodes.length <= 2) return;
     nodes.splice(_selIdx, 1);
@@ -153,9 +127,5 @@ export function bindGradientOptions(container, layer, { onPreview, onCommit, rer
     onCommit();
   });
 
-  const animEl = container.querySelector("#style-grad-animate");
-  if (animEl) animEl.addEventListener("change", () => {
-    layer.animate = animEl.checked;
-    onCommit();
-  });
+  onSwitch(container, "#style-grad-animate", (on) => { layer.animate = on; onCommit(); });
 }

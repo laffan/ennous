@@ -1,79 +1,120 @@
 /**
- * Style modal — the per-appearance colour rows.
+ * Style editor — the colours, one table with a Light and a Dark column:
+ * the theme, the five colours a style may override, the caret's, and the
+ * caret's glow. Overrides live in the draft's `lightColors` /
+ * `darkColors`; anything unset shows what is actually drawn, so a first
+ * drag starts from the colour on screen.
  *
- * Split out of `style-modal.js` for the 700-line cap. Owns which rows
- * the Colors section shows, their markup, and the read/write path
- * between a swatch and the draft's `lightColors` / `darkColors` map.
+ * The line indicator's colour is beside the indicator itself
+ * (style-modal-line-indicator.js): one set to "None" has no colour.
  *
- * ## Opacity
- *
- * The swatch is an `input[type="color"]`, whose value can only ever be
- * `#rrggbb` — there is nowhere in it to put an alpha channel. So the
- * picker publishes opacity beside the value, on `dataset.alpha`, and
- * this module is what folds the two back into the one string the rest of
- * the app reads: `#rrggbb` at full opacity, `#rrggbbaa` below it. Both
- * are ordinary CSS colours, and both are what a canvas `fillStyle`
- * takes, so nothing downstream has to learn about the split.
+ * The glow's rows exist only for a custom caret (the system's wears
+ * none), and its colour only while that appearance glows. The draft
+ * keeps the retired single `cursorGlow` in lockstep (on when either
+ * appearance glows), for older clients reading the same JSON.
  */
+import { getThemeById, themeList } from "../themes/index.js";
+import { switchBox } from "../ui/controls.js";
+import { openMenu } from "../ui/menu.js";
+import { glowForAppearance } from "../editor/cursor-options.js";
+import { resolveCursorMode } from "./styles-panel-shared.js";
+import { themeColorFor, seedColorsFromTheme } from "./style-modal-preview.js";
+import { appearanceTable, colorCell, menuField, onColor } from "./style-form.js";
 
-import { themeColorFor } from "./style-modal-preview.js";
-import { splitAlphaColor, joinAlphaColor } from "../ui/color-picker.js";
+const COLORS = [["bg", "Background"], ["fg", "Text"], ["header", "Headings"], ["links", "Links"], ["selection", "Selection"]];
 
-// Three per-appearance overrides live outside this list, each beside
-// the control it colours, with both appearances editable there at once:
-// the line indicator's in Editing (behind its "Custom color" checkbox —
-// an indicator set to "none" has no colour to pick), and the caret's and
-// its glow's in the Cursor section (style-modal-cursor.js).
-const COLOR_KEYS = [
-  { key: "bg", label: "Background" }, { key: "fg", label: "Text" },
-  { key: "header", label: "Header" }, { key: "links", label: "Links" },
-  { key: "selection", label: "Selection" },
-];
+const mapFor = (draft, tab) => (tab === "light" ? (draft.lightColors ||= {}) : (draft.darkColors ||= {}));
+const themeIdFor = (draft, tab) => (tab === "light" ? draft.lightThemeId : draft.darkThemeId);
 
-/**
- * The Colors section's rows for one appearance. `activeColors` is the
- * draft's override map for that appearance; `themeId` supplies the
- * fallback each unset row opens on.
- */
-export function renderColorRows(draft, activeColors, colorTab, themeId) {
-  return COLOR_KEYS.map((ck) => {
-    const overrideVal = activeColors[ck.key];
-    const { hex, alpha } = splitAlphaColor(overrideVal || themeColorFor(ck.key, themeId, colorTab));
-    return `<div class="style-editor-color-row">
-      <label>${ck.label}</label>
-      <div class="style-color-group">
-        <input type="color" data-color-key="${ck.key}" value="${hex}" data-alpha="${alpha}" />
-        ${overrideVal ? `<button class="style-reset-color" data-color-key="${ck.key}" title="Reset">&times;</button>` : ''}
-      </div>
-    </div>`;
-  }).join("");
+/** What is drawn when a colour has no override. A custom caret takes the
+ *  theme's heading colour (block-cursor.js#resolveCursorPaint); the glow
+ *  takes the caret's. */
+function defaultColor(draft, key, tab, mode) {
+  const themeId = themeIdFor(draft, tab);
+  if (key === "cursorGlow" && mapFor(draft, tab).cursor) return mapFor(draft, tab).cursor;
+  if (key.startsWith("cursor") && mode !== "system") {
+    const heading = getThemeById(themeId)?.headingColor;
+    if (heading) return heading;
+  }
+  return themeColorFor(key, themeId, tab);
+}
+
+export function renderColorTable(draft, settings) {
+  const mode = resolveCursorMode(draft, settings);
+  const cell = (key, name, tab) => {
+    const set = mapFor(draft, tab)[key];
+    const unset = defaultColor(draft, key, tab, mode);
+    return colorCell(set || unset, {
+      label: `${name}, ${tab}`,
+      attrs: `data-color-key="${key}"`,
+      reset: !!set && set.toLowerCase() !== unset.toLowerCase(),
+    });
+  };
+  const colorRow = ([key, name]) => [name, cell(key, name, "light"), cell(key, name, "dark")];
+  const theme = (tab) => menuField(`style-theme-${tab}`, getThemeById(themeIdFor(draft, tab))?.name || "Choose", { label: `Theme, ${tab}` });
+  const rows = [["Theme", theme("light"), theme("dark")], ...COLORS.map(colorRow), colorRow(["cursor", "Caret"])];
+  if (mode !== "system") {
+    const glows = (tab) => glowForAppearance(draft, tab);
+    const glow = (tab) => switchBox(`style-cursor-glow-${tab}`, glows(tab), { "aria-label": `Caret glow, ${tab}` });
+    const glowColor = (tab) => (glows(tab) ? cell("cursorGlow", "Glow", tab) : "");
+    rows.push(["Caret glow", glow("light"), glow("dark")]);
+    if (glows("light") || glows("dark")) rows.push(["Glow colour", glowColor("light"), glowColor("dark")]);
+  }
+  return appearanceTable(rows);
 }
 
 /**
- * Wire the rendered rows. `ctx` carries what the handlers need from the
- * modal's closure: the draft, which appearance is on show, and the three
- * callbacks (`updatePreview`, `scheduleSave`, `render`).
+ * `showAppearance(tab)` turns the preview to the column being edited;
+ * `hoverTheme(id | null)` tries a theme on it; `render` rebuilds the form.
  */
-export function bindColorRows(backdrop, ctx) {
-  const { draft, colorTab, updatePreview, scheduleSave, render } = ctx;
-  const mapFor = () => (colorTab === "light" ? draft.lightColors : draft.darkColors);
+export function bindColorTable(root, { draft, showAppearance, hoverTheme, updatePreview, scheduleSave, render }) {
+  const table = root.querySelector(".style-table");
+  const tabOf = (el) => el.closest("[data-appearance]").dataset.appearance;
 
-  backdrop.querySelectorAll(".style-editor-color-row input[type='color'][data-color-key]").forEach((input) => {
-    input.addEventListener("input", () => {
-      // `dataset.alpha` is the picker's other half — see the module
-      // header. Absent means the platform panel wrote the value (or
-      // nothing has touched it yet), which is always fully opaque.
-      mapFor()[input.dataset.colorKey] = joinAlphaColor(input.value, input.dataset.alpha);
+  for (const input of table.querySelectorAll("input[data-color-key]")) {
+    onColor(input, (value) => {
+      mapFor(draft, tabOf(input))[input.dataset.colorKey] = value;
+      showAppearance(tabOf(input));
       updatePreview();
       scheduleSave();
     });
-  });
-
-  backdrop.querySelectorAll(".style-reset-color[data-color-key]").forEach((btn) => {
+  }
+  for (const btn of table.querySelectorAll("[data-reset]")) {
     btn.addEventListener("click", () => {
-      delete mapFor()[btn.dataset.colorKey];
+      delete mapFor(draft, tabOf(btn))[btn.dataset.colorKey];
+      showAppearance(tabOf(btn));
       render();
       scheduleSave();
     });
-  });
+  }
+  for (const tab of ["light", "dark"]) {
+    const btn = table.querySelector(`#style-theme-${tab}`);
+    btn.addEventListener("click", () => {
+      showAppearance(tab);
+      // Its own kind first; the rest are there for anyone who wants a
+      // light page at night.
+      const other = tab === "light" ? "dark" : "light";
+      const items = [tab, other].flatMap((type) => themeList.filter((t) => t.type === type).map((t) => ({
+        label: t.name, value: t.id, group: type === "light" ? "Light" : "Dark", current: t.id === themeIdFor(draft, tab),
+        onPick: () => {
+          draft[`${tab}ThemeId`] = t.id;
+          seedColorsFromTheme(draft, tab, t.id);
+          render();
+          scheduleSave();
+        },
+      })));
+      openMenu(btn, items, { align: "start", label: "Theme", onHover: (it) => hoverTheme(it?.value ?? null) });
+    });
+    table.querySelector(`#style-cursor-glow-${tab}`)?.addEventListener("change", () => {
+      // Both halves are written once either is touched, so the legacy
+      // single flag stops standing in for the other appearance.
+      const on = (t) => !!table.querySelector(`#style-cursor-glow-${t}`).checked;
+      draft.cursorGlowLight = on("light");
+      draft.cursorGlowDark = on("dark");
+      draft.cursorGlow = draft.cursorGlowLight || draft.cursorGlowDark;
+      showAppearance(tab);
+      render();
+      scheduleSave();
+    });
+  }
 }

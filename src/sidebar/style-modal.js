@@ -1,41 +1,30 @@
 /**
- * Two-column style editor modal — settings left, live preview right.
- * Edits autosave on a short debounce; close = flush. Embeddable inside
- * a host element via `options.host` (used by the Edit Styles modal).
+ * The style editor's form (left) and live preview (right), mounted by
+ * style-editor-modal.js into its pane for whichever style is chosen.
+ * Edits save themselves on a short debounce.
+ *
+ * The form is one column of labels and one of controls (style-form.js);
+ * whatever a style keeps separately for each appearance has a Light and a
+ * Dark column. The preview shows one of the two — its own switch says
+ * which, and editing a colour in either column turns it to that one.
  */
-import { themeList, getThemeById } from "../themes/index.js";
-import {
-  escAttr,
-  escHtml,
-  migrateStyle,
-} from "./styles-panel-shared.js";
+import { escAttr, migrateStyle } from "./styles-panel-shared.js";
+import { renderColorTable, bindColorTable } from "./style-modal-colors.js";
 import { renderCursorSection, bindCursorSection } from "./style-modal-cursor.js";
 import { renderPostSection, bindPostSection, endPostPreview } from "./style-modal-post.js";
-import {
-  renderLineIndicatorColorRows,
-  bindLineIndicatorColorRows,
-} from "./style-modal-line-indicator.js";
-import { renderStyleExtras, bindStyleExtras, endBackgroundPreview } from "./style-modal-background.js";
+import { renderLineIndicatorRows, bindLineIndicatorRows } from "./style-modal-line-indicator.js";
+import { renderBackgroundSection, bindBackgroundSection, downloadStyleJson, endBackgroundPreview } from "./style-modal-background.js";
+import { field, menuField, onSlider, onSwitch, sliderField, switchField } from "./style-form.js";
 import { applyActiveStyle } from "../style-application.js";
-import { bindCustomDropdown } from "./custom-dropdown.js";
+import { segmented } from "../ui/controls.js";
+import { ICON_MORE, iconButton } from "../ui/icons.js";
+import { openMenu } from "../ui/menu.js";
 import { installColorPickers } from "../ui/color-picker.js";
-import { renderColorRows, bindColorRows } from "./style-modal-colors.js";
-import {
-  PREVIEW_MD,
-  fontFallback,
-  themeColorFor,
-  seedColorsFromTheme,
-  formatPreviewHtml,
-  updatePreview as renderPreview,
-} from "./style-modal-preview.js";
+import { PREVIEW_MD, fontFallback, formatPreviewHtml, updatePreview as renderPreview } from "./style-modal-preview.js";
 import {
   resolveHeadingSize, legacyHeaderScale, HEADING_SIZE_MIN, HEADING_SIZE_MAX,
 } from "../editor/markdown-highlight.js";
-import appearanceLightRaw from "./sidebar_icons/appearance-light.svg?raw";
-import appearanceDarkRaw from "./sidebar_icons/appearance-dark.svg?raw";
 
-const lightThemes = themeList.filter(t => t.type === "light");
-const darkThemes = themeList.filter(t => t.type === "dark");
 const builtInFonts = ["Source Sans Pro", "Source Serif Pro", "Libre Franklin", "Libre Baskerville", "Karla", "Lora", "EB Garamond", "Inter", "Fira Code", "iA Writer Duo", "iA Writer Mono", "iA Writer Quattro"];
 const systemFonts = [
   "Arial", "Avenir", "Avenir Next", "Baskerville", "Courier New",
@@ -43,6 +32,7 @@ const systemFonts = [
   "Helvetica Neue", "Lucida Grande", "Menlo", "Monaco", "Optima",
   "Palatino", "SF Mono", "SF Pro", "Times New Roman", "Verdana",
 ];
+
 /** Build a Style-shaped draft from global AppSettings — used when editing the Default style. */
 function buildDefaultDraftFromSettings(state) {
   const s = state.settings;
@@ -91,22 +81,18 @@ function buildDefaultDraftFromSettings(state) {
   };
 }
 
-const LINE_INDICATOR_OPTIONS = [
-  { value: "none", label: "None" },
-  { value: "left-arrow", label: "Left Arrow" },
-  { value: "double-arrow", label: "Double Arrow" },
-  { value: "left-border", label: "Left Border" },
-  { value: "border", label: "Border" },
-  { value: "underline", label: "Underline" },
-  { value: "highlight", label: "Highlight" },
-];
-
-export function openStyleModal(state, existingStyle, onDone, options = {}) {
-  // existingStyle === null → create a new user style
-  // existingStyle === "__default__" → edit the Default (global settings)
-  // options.host (optional) → render into this element instead of a fresh
-  //   .style-modal-backdrop. The caller owns the close button and the
-  //   surrounding chrome. Used by the three-column Edit Styles modal.
+/**
+ * @param {object} state
+ * @param {object|"__default__"|null} existingStyle  A style, the Default
+ *   (the global settings), or null for a new one.
+ * @param {() => void} onDone  After each save.
+ * @param {object} options
+ * @param {HTMLElement} options.host
+ * @param {(id: string) => void} options.onDuplicate  Copy this style.
+ * @param {(id: string) => void} options.onDelete  Drop it (confirmed).
+ * @returns {{ close(): void, flush(): void }}
+ */
+export function openStyleModal(state, existingStyle, onDone, { host: root, onDuplicate, onDelete }) {
   const isDefault = existingStyle === "__default__";
   const isNew = !existingStyle;
   const draft = isDefault
@@ -124,39 +110,19 @@ export function openStyleModal(state, existingStyle, onDone, options = {}) {
           backgroundLayers: [],
         };
 
-  // Pre-select the tab that matches the current appearance so editors
-  // land on the colour set they're actually looking at. "auto" resolves
-  // through the system preference, sepia falls back to light for tab
-  // purposes.
-  function resolveInitialColorTab() {
-    const appearance = state.settings.appearance || "dark";
-    if (appearance === "dark") return "dark";
-    if (appearance === "light" || appearance === "sepia") return "light";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  let colorTab = resolveInitialColorTab();
-  // Hover-preview overrides for the theme + font dropdowns — non-null
-  // wins over the draft inside `updatePreview`, mirroring the Styles
-  // sidebar's hover-preview. Cleared on render() and on dropdown close.
-  let previewThemeId = null;
-  let previewFontFamily = null; // "" = the "Default" entry; null = no hover
+  // The half of the style the preview shows, starting with the one on
+  // screen now.
+  const { appearance } = state.settings;
+  let shown = appearance === "light" || appearance === "sepia" ? "light"
+    : appearance === "auto" && !window.matchMedia("(prefers-color-scheme: dark)").matches ? "light" : "dark";
+  // A theme or font under the pointer in its menu wins over the draft in
+  // the preview (null: nothing hovered; "" is the default font).
+  let hoveredTheme = null;
+  let hoveredFont = null;
 
-  // ── build the backdrop ───────────────────────────────────────────────────
-  // Host mode lets a parent modal (the three-column Edit Styles shell)
-  // render the editor body into its own pane instead of spawning a fresh
-  // fullscreen backdrop. `ownsBackdrop` controls whether close() tears
-  // the whole element down or just clears the contents.
-  const ownsBackdrop = !options.host;
-  const backdrop = options.host || document.createElement("div");
-  if (ownsBackdrop) {
-    backdrop.className = "style-modal-backdrop";
-    document.body.appendChild(backdrop);
-  }
-  // Every colour swatch in here — theme colours, gradient nodes, caret
-  // and post-layer options — opens the in-app picker instead of the
-  // platform colour panel. Installed on the root so re-rendered
-  // sections are picked up without each one re-wiring anything.
-  const disposeColorPickers = installColorPickers(backdrop);
+  // Every colour in here opens the in-app picker instead of the
+  // platform's colour panel; re-rendered sections are picked up.
+  const disposeColorPickers = installColorPickers(root);
 
   // ── autosave ────────────────────────────────────────────────────────────
   // Edits flush to settings on a short debounce — there are no Save /
@@ -304,8 +270,7 @@ export function openStyleModal(state, existingStyle, onDone, options = {}) {
   function close() {
     flushSave();
     disposeColorPickers();
-    if (ownsBackdrop) backdrop.remove();
-    else backdrop.innerHTML = "";
+    root.innerHTML = "";
     // Drop both modal-driven previews, then re-apply the active style
     // so its own layers take the screen back. Background first: each
     // releases its scoped-preview lock synchronously, so the
@@ -314,378 +279,166 @@ export function openStyleModal(state, existingStyle, onDone, options = {}) {
     endPostPreview(applyActiveStyle, state);
   }
 
-  // Backdrop-click closes only when this function owns the backdrop —
-  // a host-mode mount lives inside a parent modal that owns dismissal.
-  if (ownsBackdrop) {
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
+  const save = () => { updatePreview(); scheduleSave(); };
+  const defaultFont = state.settings.fontFamily || "EB Garamond";
+  const px = (v) => `${v}px`;
+  const times = (v) => `${v.toFixed(2)}×`;
+  const lines = (v) => v.toFixed(2);
+
+  function formHtml() {
+    const font = draft.fontFamily;
+    const size = draft.fontSize || state.settings.fontSize || 20;
+    const lineHeight = draft.lineHeight || state.settings.lineHeight || 1.6;
+    const heading = resolveHeadingSize(draft) ?? 1;
+    const title = isDefault ? `<h2 class="ui-title">Default</h2>`
+      : `<input type="text" id="style-name" class="ui-title" value="${escAttr(draft.name)}" placeholder="${isNew ? "New style" : "Untitled"}" spellcheck="false" aria-label="Style name" />`;
+    return `<header class="style-form-head">${title}${iconButton(ICON_MORE, "Style actions", { attrs: 'id="style-actions" aria-haspopup="menu"' })}</header>
+      <section class="style-section">${renderColorTable(draft, state.settings)}</section>
+      <section class="style-section">
+        <h3 class="ui-label">Text</h3>
+        ${field("Font", menuField("style-font", font || `Default (${defaultFont})`, { style: `font-family: ${fontFallback(font || defaultFont)}` }), { id: "style-font" })}
+        ${sliderField("style-font-size", "Size", { min: 12, max: 36, step: 1, value: size, text: px(size) })}
+        ${sliderField("style-line-height", "Line height", { min: 1, max: 2.5, step: 0.05, value: lineHeight, text: lines(+lineHeight) })}
+        ${renderLineIndicatorRows(draft)}
+      </section>
+      <section class="style-section">
+        <h3 class="ui-label">Headings</h3>
+        ${switchField("style-heading-color", "Use the heading colour", !draft.suppressHeaderColor)}
+        ${switchField("style-underline-headers", "Underline", draft.underlineHeaders)}
+        ${switchField("style-heading-sizes", "Larger by level", !draft.suppressHeaderSize)}
+        ${draft.suppressHeaderSize ? "" : sliderField("style-header-scale", "Scale", {
+          min: HEADING_SIZE_MIN, max: HEADING_SIZE_MAX, step: 0.05, value: heading, text: times(heading) })}
+      </section>
+      ${renderCursorSection(draft, state.settings)}
+      ${renderPostSection(draft)}
+      ${renderBackgroundSection(draft)}`;
   }
 
-  function render() {
-    previewThemeId = null;
-    previewFontFamily = null;
-    const prevSettingsScroll = backdrop.querySelector(".style-modal-settings")?.scrollTop ?? 0;
-    const prevBodyScroll = backdrop.querySelector(".style-modal-body")?.scrollTop ?? 0;
-    const selectedFont = draft.fontFamily || "";
-    const selectedFontLabel = selectedFont || `Default (${state.settings.fontFamily || "EB Garamond"})`;
-    const ltId = draft.lightThemeId || "";
-    const dtId = draft.darkThemeId || "";
-    const ltObj = getThemeById(ltId);
-    const dtObj = getThemeById(dtId);
-    const ltLabel = ltObj ? ltObj.name : "Select theme";
-    const dtLabel = dtObj ? dtObj.name : "Select theme";
-
-    const activeColors = colorTab === "light" ? (draft.lightColors || {}) : (draft.darkColors || {});
-
-    const headingSize = resolveHeadingSize(draft) ?? 1;
-    // The Default style isn't renameable, so it keeps a static heading. Every
-    // other style turns the heading slot itself into the editable name field —
-    // there's no separate "Name" section, the title *is* the name.
-    const titleHtml = isDefault
-      ? `<h2 class="style-modal-title">Edit Default Style</h2>`
-      : `<input type="text" id="style-name" class="style-modal-title style-modal-title-input" value="${escAttr(draft.name)}" placeholder="${isNew ? "New style name" : "Style name"}" aria-label="Style name" />`;
-
-    backdrop.innerHTML = `
-      <div class="style-modal${ownsBackdrop ? "" : " in-host"}">
-        ${ownsBackdrop ? '<button class="style-modal-close">&times;</button>' : ""}
-        <!-- Light / dark switch for the preview, pinned to the modal's
-             top-right beside the close button. It lives out here rather
-             than inside the preview pane because that pane is its own
-             scroll container, and a control inside it would scroll away.
-             It drives the same colorTab state as the Colors tabs in the
-             settings column, so the two always agree on which half of
-             the style is on show; updatePreview paints it with the
-             preview's own text colour so it reads in either half. -->
-        <div class="style-preview-appearance" role="group" aria-label="Preview appearance">
-          <button type="button" class="style-preview-appearance-btn${colorTab === 'light' ? ' active' : ''}" data-preview-mode="light" title="Light" aria-label="Preview light mode" aria-pressed="${colorTab === 'light'}">${appearanceLightRaw}</button>
-          <button type="button" class="style-preview-appearance-btn${colorTab === 'dark' ? ' active' : ''}" data-preview-mode="dark" title="Dark" aria-label="Preview dark mode" aria-pressed="${colorTab === 'dark'}">${appearanceDarkRaw}</button>
+  root.innerHTML = `<div class="style-form"></div>
+    <div class="style-divider" role="separator" aria-orientation="horizontal"></div>
+    <div class="style-preview">
+      <header><h3 class="ui-label">Preview</h3>${segmented({ options: [["light", "Light"], ["dark", "Dark"]], value: shown, label: "Preview" })}</header>
+      <div class="style-modal-preview" id="style-preview-pane">
+        <div class="style-preview-content">${formatPreviewHtml(PREVIEW_MD)}</div>
+        <div class="style-preview-cursor-demo preview-active-line">
+          <span class="preview-selected">clarity</span><span class="preview-cursor"></span> is.
         </div>
-        <div class="style-modal-body">
-
-          <!-- LEFT: settings column -->
-          <div class="style-modal-settings">
-            ${titleHtml}
-
-            <div class="style-modal-section">
-              <h3 class="style-modal-section-title">Colors</h3>
-              <div class="style-color-tabs">
-                <button class="style-color-tab${colorTab === 'light' ? ' active' : ''}" data-mode="light">Light</button>
-                <button class="style-color-tab${colorTab === 'dark' ? ' active' : ''}" data-mode="dark">Dark</button>
-              </div>
-              <div class="style-editor-row">
-                <label>Theme</label>
-                <div class="custom-dropdown" id="style-theme-dropdown" data-value="${escAttr(colorTab === 'light' ? ltId : dtId)}">
-                  <div class="custom-dropdown-selected">${escHtml(colorTab === 'light' ? ltLabel : dtLabel)}</div>
-                  <div class="custom-dropdown-options">
-                    ${(() => {
-                      const selId = colorTab === 'light' ? ltId : dtId;
-                      const opt = (t) => `<div class="custom-dropdown-option${t.id === selId ? ' selected' : ''}" data-value="${t.id}">${escHtml(t.name)}</div>`;
-                      const section = (label, themes) => themes.length
-                        ? `<div class="custom-dropdown-group-label">${label}</div>${themes.map(opt).join('')}`
-                        : '';
-                      return section('Light', lightThemes) + section('Dark', darkThemes);
-                    })()}
-                  </div>
-                </div>
-              </div>
-              ${renderColorRows(draft, activeColors, colorTab, colorTab === 'light' ? ltId : dtId)}
-            </div>
-
-            <div class="style-modal-section">
-              <h3 class="style-modal-section-title">Editing</h3>
-              <div class="style-editor-row">
-                <label>Font</label>
-                <div class="custom-dropdown" id="style-font-dropdown" data-value="${escAttr(selectedFont)}">
-                  <div class="custom-dropdown-selected" style="font-family: ${fontFallback(selectedFont || state.settings.fontFamily || "EB Garamond")};">${escHtml(selectedFontLabel)}</div>
-                  <div class="custom-dropdown-options">
-                    <div class="custom-dropdown-option${!selectedFont ? ' selected' : ''}" data-value="" style="font-family: ${fontFallback(state.settings.fontFamily || "EB Garamond")};">Default (${escHtml(state.settings.fontFamily || "EB Garamond")})</div>
-                    <div class="custom-dropdown-group-label">Built-in</div>
-                    ${builtInFonts.map(f => `<div class="custom-dropdown-option${draft.fontFamily === f ? ' selected' : ''}" data-value="${f}" style="font-family: ${fontFallback(f)};">${escHtml(f)}</div>`).join('')}
-                    <div class="custom-dropdown-group-label">System</div>
-                    ${systemFonts.map(f => `<div class="custom-dropdown-option${draft.fontFamily === f ? ' selected' : ''}" data-value="${f}" style="font-family: ${fontFallback(f)};">${escHtml(f)}</div>`).join('')}
-                  </div>
-                </div>
-              </div>
-              <div class="style-editor-row">
-                <label>Size</label>
-                <div class="style-slider-group">
-                  <input type="range" id="style-font-size" min="12" max="36" step="1" value="${draft.fontSize || state.settings.fontSize || 20}" />
-                  <span class="style-slider-value">${draft.fontSize || state.settings.fontSize || 20}px</span>
-                </div>
-              </div>
-              <div class="style-editor-row">
-                <label>Line height</label>
-                <div class="style-slider-group">
-                  <input type="range" id="style-line-height" min="1.0" max="2.5" step="0.1" value="${draft.lineHeight || state.settings.lineHeight || 1.6}" />
-                  <span class="style-slider-value">${draft.lineHeight || state.settings.lineHeight || 1.6}</span>
-                </div>
-              </div>
-              <div class="style-editor-row">
-                <label>Line Indicator</label>
-                <div class="style-select-group">
-                  <select id="style-line-indicator" class="style-native-select">
-                    ${LINE_INDICATOR_OPTIONS.map(o => `<option value="${o.value}"${(draft.lineIndicator || "none") === o.value ? ' selected' : ''}>${o.label}</option>`).join("")}
-                  </select>
-                </div>
-              </div>
-              ${renderLineIndicatorColorRows(draft)}
-            </div>
-
-            ${renderCursorSection(draft, state.settings)}
-
-            <div class="style-modal-section">
-              <h3 class="style-modal-section-title">Headers</h3>
-              <div class="style-editor-row">
-                <label>Suppress color</label>
-                <div class="style-checkbox-group">
-                  <input type="checkbox" id="style-suppress-header-color" ${draft.suppressHeaderColor ? 'checked' : ''} />
-                </div>
-              </div>
-              <div class="style-editor-row">
-                <label>Suppress size</label>
-                <div class="style-checkbox-group">
-                  <input type="checkbox" id="style-suppress-header-size" ${draft.suppressHeaderSize ? 'checked' : ''} />
-                </div>
-              </div>
-              <div class="style-editor-row">
-                <label>Underline</label>
-                <div class="style-checkbox-group">
-                  <input type="checkbox" id="style-underline-headers" ${draft.underlineHeaders ? 'checked' : ''} />
-                </div>
-              </div>
-              <div class="style-editor-row${draft.suppressHeaderSize ? ' style-row-hidden' : ''}" id="header-scale-row">
-                <label>Size</label>
-                <div class="style-slider-group">
-                  <input type="range" id="style-header-scale" min="${HEADING_SIZE_MIN}" max="${HEADING_SIZE_MAX}" step="0.05" value="${headingSize}" />
-                  <span class="style-slider-value">${headingSize.toFixed(2)}x</span>
-                </div>
-              </div>
-            </div>
-
-            ${renderPostSection(draft)}
-            ${renderStyleExtras(draft, !isDefault && !isNew && typeof options.onDelete === "function")}
-          </div>
-
-          <!-- Draggable divider — only visible in narrow-window stack layout -->
-          <div class="style-modal-divider" role="separator" aria-orientation="horizontal"></div>
-
-          <!-- RIGHT: preview pane (sits on top in narrow-window stack mode) -->
-          <div class="style-modal-preview" id="style-preview-pane">
-            <div class="style-preview-content">${formatPreviewHtml(PREVIEW_MD)}</div>
-            <div class="style-preview-cursor-demo preview-active-line">
-              <span class="preview-selected">clarity</span><span class="preview-cursor"></span> is.
-            </div>
-          </div>
-
-        </div>
-      </div>`;
-    bind();
-    updatePreview();
-    const settings = backdrop.querySelector(".style-modal-settings");
-    if (settings) settings.scrollTop = prevSettingsScroll;
-    const body = backdrop.querySelector(".style-modal-body");
-    if (body) body.scrollTop = prevBodyScroll;
-  }
+      </div>
+    </div>`;
+  const form = root.querySelector(".style-form");
+  let previewLayers = null; // pushes the background layers for `shown`
 
   function updatePreview() {
-    renderPreview(state, backdrop, draft, colorTab, {
-      themeId: previewThemeId,
-      fontFamily: previewFontFamily,
-    });
+    renderPreview(state, root, draft, shown, { themeId: hoveredTheme, fontFamily: hoveredFont });
   }
 
-  // ── event bindings ───────────────────────────────────────────────────────
+  function showAppearance(tab) {
+    if (tab === shown) return;
+    shown = tab;
+    for (const b of root.querySelectorAll(".style-preview header [data-value]")) b.setAttribute("aria-pressed", String(b.dataset.value === tab));
+    updatePreview();
+    previewLayers?.();
+  }
+  root.querySelector(".style-preview header").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-value]");
+    if (b) showAppearance(b.dataset.value);
+  });
+  bindDivider(root);
+
+  /** Rebuild the form, keeping its scroll and the control in use. */
+  function render() {
+    const { scrollTop } = form;
+    const at = form.contains(document.activeElement) ? document.activeElement.id : "";
+    hoveredTheme = null;
+    hoveredFont = null;
+    form.innerHTML = formHtml();
+    bind();
+    updatePreview();
+    form.scrollTop = scrollTop;
+    if (at) document.getElementById(at)?.focus({ preventScroll: true });
+  }
+
   function bind() {
-    const closeBtn = backdrop.querySelector(".style-modal-close");
-    if (closeBtn) closeBtn.addEventListener("click", close);
+    form.querySelector("#style-name")?.addEventListener("input", (e) => { draft.name = e.target.value; scheduleSave(); });
+    const actions = form.querySelector("#style-actions");
+    actions.addEventListener("click", () => openMenu(actions, styleActions(), { label: "Style actions" }));
 
-    const divider = backdrop.querySelector(".style-modal-divider");
-    const previewPane = backdrop.querySelector(".style-modal-preview");
-    const modalBody = backdrop.querySelector(".style-modal-body");
-    if (divider && previewPane && modalBody) {
-      divider.addEventListener("pointerdown", (e) => {
-        if (window.innerWidth > 700) return;
-        e.preventDefault();
-        const bodyRect = modalBody.getBoundingClientRect();
-        const startY = e.clientY;
-        const startH = previewPane.getBoundingClientRect().height;
-        divider.setPointerCapture(e.pointerId);
-        divider.classList.add("dragging");
-        const onMove = (me) => {
-          const bodyH = bodyRect.height;
-          const newH = Math.max(80, Math.min(bodyH - 120, startH + (me.clientY - startY)));
-          previewPane.style.flex = `0 0 ${newH}px`;
-        };
-        const onUp = () => {
-          divider.classList.remove("dragging");
-          divider.removeEventListener("pointermove", onMove);
-          divider.removeEventListener("pointerup", onUp);
-          divider.removeEventListener("pointercancel", onUp);
-        };
-        divider.addEventListener("pointermove", onMove);
-        divider.addEventListener("pointerup", onUp);
-        divider.addEventListener("pointercancel", onUp);
-      });
-    }
+    const fontBtn = form.querySelector("#style-font");
+    fontBtn.addEventListener("click", () => openMenu(fontBtn, [["", defaultFont], ...builtInFonts.map((f) => [f, f, "Built in"]), ...systemFonts.map((f) => [f, f, "System"])]
+      .map(([value, face, group]) => ({
+        value, group, label: value || `Default (${face})`, style: `font-family: ${fontFallback(face)}`, current: (draft.fontFamily || "") === value,
+        onPick: () => { draft.fontFamily = value || null; render(); scheduleSave(); },
+      })), { align: "start", label: "Font", onHover: (it) => { hoveredFont = it ? it.value : null; updatePreview(); } }));
 
-    backdrop.querySelectorAll(".style-color-tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        colorTab = btn.dataset.mode;
-        render();
-      });
-    });
-
-    // The preview pane's own light / dark switch — same state as the
-    // Colors tabs above, so flipping either moves both.
-    backdrop.querySelectorAll("[data-preview-mode]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (colorTab === btn.dataset.previewMode) return;
-        colorTab = btn.dataset.previewMode;
-        render();
-      });
-    });
-
-    // Hover-preview hooks: onHover fires with the option's value (null
-    // when the cursor leaves the option list); onClose fires when the
-    // dropdown collapses without a click. Both reset the preview var
-    // and re-run updatePreview so the pane snaps to the committed draft.
-    bindCustomDropdown(backdrop.querySelector("#style-font-dropdown"), (val) => {
-      draft.fontFamily = val || null;
-      updatePreview();
-      scheduleSave();
-    }, {
-      onHover: (val) => { previewFontFamily = val; updatePreview(); },
-      onClose: () => {
-        if (previewFontFamily !== null) { previewFontFamily = null; updatePreview(); }
-      },
-    });
-
-    bindCustomDropdown(backdrop.querySelector("#style-theme-dropdown"), (val) => {
-      if (colorTab === "light") draft.lightThemeId = val;
-      else draft.darkThemeId = val;
-      seedColorsFromTheme(draft, colorTab, val);
-      render();
-      scheduleSave();
-    }, {
-      onHover: (val) => { previewThemeId = val || null; updatePreview(); },
-      onClose: () => {
-        if (previewThemeId !== null) { previewThemeId = null; updatePreview(); }
-      },
-    });
-
-    const fsEl = backdrop.querySelector("#style-font-size");
-    if (fsEl) fsEl.addEventListener("input", () => {
-      fsEl.nextElementSibling.textContent = fsEl.value + "px";
-      draft.fontSize = parseFloat(fsEl.value);
-      updatePreview();
-      scheduleSave();
-    });
-    const lhEl = backdrop.querySelector("#style-line-height");
-    if (lhEl) lhEl.addEventListener("input", () => {
-      lhEl.nextElementSibling.textContent = lhEl.value;
-      draft.lineHeight = parseFloat(lhEl.value);
-      updatePreview();
-      scheduleSave();
-    });
-
-    const nameEl = backdrop.querySelector("#style-name");
-    if (nameEl) nameEl.addEventListener("input", () => {
-      draft.name = nameEl.value;
-      scheduleSave();
-    });
-
-    const shsEl = backdrop.querySelector("#style-suppress-header-size");
-    if (shsEl) shsEl.addEventListener("change", () => {
-      draft.suppressHeaderSize = shsEl.checked;
-      const row = backdrop.querySelector("#header-scale-row");
-      if (row) row.classList.toggle("style-row-hidden", shsEl.checked);
-      updatePreview();
-      scheduleSave();
-    });
-    const shcEl = backdrop.querySelector("#style-suppress-header-color");
-    if (shcEl) shcEl.addEventListener("change", () => {
-      draft.suppressHeaderColor = shcEl.checked;
-      updatePreview();
-      scheduleSave();
-    });
-    const uhEl = backdrop.querySelector("#style-underline-headers");
-    if (uhEl) uhEl.addEventListener("change", () => {
-      draft.underlineHeaders = uhEl.checked;
-      updatePreview();
-      scheduleSave();
-    });
-
+    onSlider(form, "#style-font-size", px, (v) => { draft.fontSize = v; save(); });
+    onSlider(form, "#style-line-height", lines, (v) => { draft.lineHeight = v; save(); });
+    onSwitch(form, "#style-heading-color", (on) => { draft.suppressHeaderColor = !on; save(); });
+    onSwitch(form, "#style-underline-headers", (on) => { draft.underlineHeaders = on; save(); });
+    onSwitch(form, "#style-heading-sizes", (on) => { draft.suppressHeaderSize = !on; render(); scheduleSave(); });
     // Heading size: 0 is the body size, 1 the default progression. The
     // preview follows every tick; the app-wide restyle (every editor's
     // highlight rebuilt) waits for the slider to rest, since running it
     // per tick is what made the drag stutter.
-    const hsEl = backdrop.querySelector("#style-header-scale");
-    if (hsEl) {
-      const setSize = () => {
-        const v = parseFloat(hsEl.value);
-        if (!Number.isFinite(v)) return;
-        hsEl.nextElementSibling.textContent = v.toFixed(2) + "x";
-        draft.headingSize = v;
-        draft.headerScale = legacyHeaderScale(v);
-        updatePreview();
-      };
-      hsEl.addEventListener("input", () => { setSize(); scheduleSaveIdle(); });
-      hsEl.addEventListener("change", () => { setSize(); flushSaveIdle(); });
-    }
-
-    bindCursorSection(backdrop, draft, {
-      render,
-      scheduleSave,
-      onLive: () => { updatePreview(); scheduleSave(); },
-    });
-
-    const lineIndEl = backdrop.querySelector("#style-line-indicator");
-    if (lineIndEl) lineIndEl.addEventListener("change", () => {
-      draft.lineIndicator = lineIndEl.value || "none";
-      // The colour rows only exist while an indicator is picked, so a
-      // change here adds or removes them.
-      render();
-      scheduleSave();
-    });
-    bindLineIndicatorColorRows(backdrop, draft, render, () => {
+    onSlider(form, "#style-header-scale", times, (v) => {
+      draft.headingSize = v;
+      draft.headerScale = legacyHeaderScale(v);
       updatePreview();
-      scheduleSave();
+      scheduleSaveIdle();
     });
+    form.querySelector("#style-header-scale")?.addEventListener("change", flushSaveIdle);
 
-    bindPostSection(backdrop, draft, scheduleSave);
-    // `colorTab` is the preview's light / dark switch — layers resolve
-    // their per-appearance opacity and invert against it, so the preview
-    // shows the half the switch is on. Safe to pass by value: flipping
-    // the switch re-runs render(), which re-runs bind().
-    bindStyleExtras(backdrop, draft, scheduleSave, render, flushSave, state, colorTab);
+    const ctx = { draft, render, scheduleSave, showAppearance, updatePreview, onLive: save };
+    bindColorTable(form, { ...ctx, hoverTheme: (id) => { hoveredTheme = id; updatePreview(); } });
+    bindLineIndicatorRows(form, draft, ctx);
+    bindCursorSection(form, draft, ctx);
+    bindPostSection(root, draft, scheduleSave);
+    previewLayers = bindBackgroundSection(root, draft, scheduleSave, () => shown);
+  }
 
-    const deleteBtn = backdrop.querySelector(".style-modal-delete");
-    if (deleteBtn) deleteBtn.addEventListener("click", () => {
-      // Native window.confirm doesn't reliably block in the WebView (it
-      // returns immediately), which is why the style used to vanish before
-      // the user could answer. Route through the real confirm modal instead.
-      import("./files-panel-shared.js").then(({ showDeleteConfirmModal }) => {
-        showDeleteConfirmModal(
-          "Delete style",
-          `Delete the style "${draft.name || "Untitled"}"? This can't be undone.`,
-          () => {
-            // Stop this editor from re-saving the now-removed style, then
-            // hand off to the host to drop it and remount on Default.
-            deleted = true;
-            if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-            if (typeof options.onDelete === "function") options.onDelete(draft.id);
-          },
-        );
-      });
+  function styleActions() {
+    const exportIt = { label: "Export", onPick: () => { flushSave(); downloadStyleJson({ ...draft, name: draft.name || "Default" }); } };
+    const duplicate = { label: "Duplicate", onPick: () => { flushSave(); onDuplicate({ ...draft, name: draft.name || "Default" }); } };
+    if (isDefault) return [duplicate, exportIt];
+    const rename = { label: "Rename", onPick: () => form.querySelector("#style-name").select() };
+    return createdNewStyle ? [rename, duplicate, exportIt, { label: "Delete", danger: true, onPick: confirmDelete }] : [rename];
+  }
+
+  async function confirmDelete() {
+    const { showDeleteConfirmModal } = await import("./files-panel-shared.js");
+    showDeleteConfirmModal("Delete style", `Delete the style "${draft.name || "Untitled"}"? This can't be undone.`, () => {
+      // Stop this editor from saving the style back, then let the host
+      // drop it and mount the Default.
+      deleted = true;
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      onDelete(draft.id);
     });
-
-    bindColorRows(backdrop, { draft, colorTab, updatePreview, scheduleSave, render });
   }
 
   render();
-
-  // Host-mode callers (the Edit Styles shell) need to flush in-flight
-  // edits before swapping the editor target, so return a small handle.
   return { close, flush: flushSave };
+}
+
+/** In a narrow window the preview is above the form; the bar between them
+ *  drags. */
+function bindDivider(root) {
+  const divider = root.querySelector(".style-divider");
+  const preview = root.querySelector(".style-preview");
+  divider.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = preview.getBoundingClientRect().height;
+    const room = root.getBoundingClientRect().height;
+    divider.setPointerCapture(e.pointerId);
+    const onMove = (me) => { preview.style.flexBasis = `${Math.max(120, Math.min(room - 120, startH + me.clientY - startY))}px`; };
+    const onUp = () => {
+      divider.removeEventListener("pointermove", onMove);
+      divider.removeEventListener("pointerup", onUp);
+      divider.removeEventListener("pointercancel", onUp);
+    };
+    divider.addEventListener("pointermove", onMove);
+    divider.addEventListener("pointerup", onUp);
+    divider.addEventListener("pointercancel", onUp);
+  });
 }
 
 // The three-column Edit Styles entry point lives in `style-editor-modal.js`

@@ -1,25 +1,20 @@
 /**
- * Post Processing section of the style editor — the same layer-stack UI
- * as Background (see style-layer-ui.js), over the post-processing effect
- * registry instead of the background layer types.
+ * Style editor — Effects: the layers a style puts over the whole window
+ * (style-layer-ui.js has the list; post-layers/registry.js the effects).
  *
  * A style's `postLayers` is an ordered array (index 0 = back) of
- * `{ id, type, enabled, blend, ...knobs }`, where `type` is a
- * POST_EFFECTS id (vignette / glow / scanlines / opacity / tint /
- * grayscale / sepia) and the knobs live flat on the layer, keyed by the
- * registry's setting ids. `postProcessingEnabled === false` switches the
- * whole stack off without discarding it.
+ * `{ id, type, enabled, blend, ...settings }`, where `type` is a
+ * POST_EFFECTS id and the settings live flat on the layer, keyed by the
+ * registry's ids. `postProcessingEnabled === false` switches the whole
+ * stack off without discarding it.
  *
  * Live edits push a scoped preview into the modal's preview pane; the
  * runtime is `import()`ed on first use so opening the modal doesn't drag
  * the effect code in.
  */
-import { escAttr, escHtml } from "./styles-panel-shared.js";
-import { splitAlphaColor, joinAlphaColor } from "../ui/color-picker.js";
 import { POST_EFFECTS, findPostEffect, resolvePostOptions, defaultPostLayer } from "../post-layers/registry.js";
-import {
-  blendRowHtml, newLayerId, renderLayerList, renderAddRow, bindLayerSection,
-} from "./style-layer-ui.js";
+import { bindSettings, settingField, settingSlider } from "./style-form.js";
+import { bindFields, blendField, layerSection, newLayerId } from "./style-layer-ui.js";
 
 // ── runtime preview plumbing ─────────────────────────────────────────────
 let _modulePromise = null;
@@ -32,9 +27,10 @@ function loadRuntime() {
 }
 
 let _previewing = false;
-function pushPreview(draft, previewPane) {
+function pushPreview(draft, root) {
+  const previewPane = root.querySelector("#style-preview-pane");
   if (!previewPane) return;
-  const layers = sectionEnabled(draft)
+  const layers = draft.postProcessingEnabled !== false
     ? (draft.postLayers || []).filter(l => l && l.enabled !== false)
     : [];
   loadRuntime().then(m => {
@@ -63,174 +59,53 @@ export function endPostPreview(applyActiveStyle, state) {
   if (applyActiveStyle && state) applyActiveStyle(state);
 }
 
-// ── section rendering ────────────────────────────────────────────────────
-let _selectedLayerId = null;
+// ── the section ──────────────────────────────────────────────────────────
 
-function ensureLayers(draft) {
-  if (!Array.isArray(draft.postLayers)) draft.postLayers = [];
+function layersOf(draft) {
   // A layer of a removed effect (Window Opacity) would show as a blank
-  // "Effect" row with no knobs; saving the style drops it for good.
-  else if (draft.postLayers.some(l => !findPostEffect(l?.type))) {
-    draft.postLayers = draft.postLayers.filter(l => findPostEffect(l?.type));
-  }
+  // row; saving the style drops it for good.
+  if (!Array.isArray(draft.postLayers)) draft.postLayers = [];
+  else if (draft.postLayers.some((l) => !findPostEffect(l?.type))) draft.postLayers = draft.postLayers.filter((l) => findPostEffect(l?.type));
   return draft.postLayers;
 }
 
-/** Absent = on for a stack the user built; a style that has never had a
- *  post layer starts empty anyway, so the switch only matters once. */
-function sectionEnabled(draft) {
-  return draft.postProcessingEnabled !== false;
-}
+/** The effect's first amount is on its row; the rest open under it. */
+const mainOf = (effect) => effect.settings.find((s) => s.type === "range");
+const restOf = (effect) => effect.settings.filter((s) => s !== mainOf(effect));
 
-function describe(layer) {
-  const reg = findPostEffect(layer.type);
-  return {
-    title: reg ? reg.name : "Effect",
-    badge: reg && reg.blendable && layer.blend && layer.blend !== "normal" ? layer.blend : "",
-  };
-}
+const section = layerSection({
+  id: "style-effects",
+  title: "Effects",
+  enabledKey: "postProcessingEnabled",
+  kinds: POST_EFFECTS.map((e) => ({ type: e.id, label: e.name })),
+  layersOf,
+  makeLayer: (type) => defaultPostLayer(type, newLayerId()),
+  describe(layer) {
+    const effect = findPostEffect(layer.type);
+    return { title: effect.name, main: settingSlider(mainOf(effect), resolvePostOptions(layer)[mainOf(effect).id]) };
+  },
+  options(layer) {
+    const effect = findPostEffect(layer.type);
+    const values = resolvePostOptions(layer);
+    const hint = effect.hint || (effect.settings.length === 1 ? "No other settings." : "");
+    return restOf(effect).map((s) => settingField(s, values[s.id])).join("") + (effect.blendable ? blendField(layer) : "")
+      + (hint ? `<p class="ui-help">${hint}</p>` : "");
+  },
+  bindMain: (row, layer, commit) => bindSettings(row, [mainOf(findPostEffect(layer.type))], (id, v) => { layer[id] = v; commit(); }),
+  bindOptions(el, layer, { commit }) {
+    bindSettings(el, restOf(findPostEffect(layer.type)), (id, v) => { layer[id] = v; commit(); });
+    bindFields(el, layer, commit);
+  },
+  preview: pushPreview,
+});
 
-/** One input row per registry setting. Range steps of 1 or more read as
- *  plain numbers (with the setting's unit); anything finer reads as a
- *  percentage. */
-function knobHtml(s, v) {
-  if (s.type === "range") {
-    const step = s.step ?? 0.01;
-    const display = step >= 1 ? `${v}${s.unit || ""}` : `${Math.round(v * 100)}%`;
-    return `<div class="style-editor-row">
-      <label>${escHtml(s.label)}</label>
-      <div class="style-slider-group">
-        <input type="range" data-post-opt="${escAttr(s.id)}"
-               min="${s.min ?? 0}" max="${s.max ?? 1}" step="${step}" value="${v}" />
-        <span class="style-slider-value">${escHtml(display)}</span>
-      </div>
-    </div>`;
-  }
-  if (s.type === "color") {
-    // Opted into the picker's opacity slider (`data-alpha`); the colour
-    // is stored as `#rrggbbaa` and effects.js honours the alpha.
-    const { hex, alpha } = splitAlphaColor(v);
-    return `<div class="style-editor-color-row">
-      <label>${escHtml(s.label)}</label>
-      <div class="style-color-group">
-        <input type="color" data-post-opt="${escAttr(s.id)}" value="${escAttr(hex)}" data-alpha="${alpha}" />
-      </div>
-    </div>`;
-  }
-  return "";
-}
+export const renderPostSection = section.render;
 
-function optionsHtml(layer) {
-  const reg = findPostEffect(layer.type);
-  if (!reg) return "";
-  const resolved = resolvePostOptions(layer);
-  return `
-    <div class="style-layer-options" data-layer-id="${escAttr(layer.id)}">
-      ${reg.blendable ? blendRowHtml("style-post-blend", layer.blend) : ""}
-      ${reg.settings.map(s => knobHtml(s, resolved[s.id])).join("")}
-      ${reg.hint ? `<p class="style-editor-hint">${escHtml(reg.hint)}</p>` : ""}
-    </div>`;
-}
-
-function sectionInnerHtml(draft) {
-  const layers = ensureLayers(draft);
-  const on = sectionEnabled(draft);
-  if (_selectedLayerId && !layers.some(l => l.id === _selectedLayerId)) _selectedLayerId = null;
-  if (!_selectedLayerId && layers.length) _selectedLayerId = layers[layers.length - 1].id;
-  const sel = layers.find(l => l.id === _selectedLayerId) || null;
-
-  return `
-    <div class="style-modal-section-header">
-      <h3 class="style-modal-section-title">Post Processing</h3>
-      <input type="checkbox" id="style-post-enable" aria-label="Enable post processing" ${on ? "checked" : ""} />
-    </div>
-    <div class="style-post-layers-body${on ? "" : " style-row-hidden"}">
-      ${renderLayerList(layers, _selectedLayerId, describe)}
-      ${renderAddRow(POST_EFFECTS.map(e => ({ type: e.id, label: e.name })))}
-      ${sel ? optionsHtml(sel) : ""}
-    </div>`;
-}
-
-export function renderPostSection(draft) {
-  return `<div class="style-modal-section" id="style-post-section">${sectionInnerHtml(draft)}</div>`;
-}
-
-export function bindPostSection(backdrop, draft, scheduleSave) {
-  const sectionEl = backdrop.querySelector("#style-post-section");
-  const previewPane = backdrop.querySelector("#style-preview-pane");
-  if (!sectionEl) return;
-
-  const preview = () => pushPreview(draft, previewPane);
-  const commit = () => { preview(); scheduleSave(); };
-
-  function rerender() {
-    sectionEl.innerHTML = sectionInnerHtml(draft);
-    bindSection();
-  }
-
-  function bindSection() {
-    const layers = ensureLayers(draft);
-
-    const enableEl = sectionEl.querySelector("#style-post-enable");
-    if (enableEl) enableEl.addEventListener("change", () => {
-      draft.postProcessingEnabled = enableEl.checked;
-      rerender();
-      commit();
-    });
-
-    bindLayerSection(sectionEl, layers, {
-      setSelected: (id) => { _selectedLayerId = id; },
-      rerender,
-      commit,
-      makeLayer: (type) => defaultPostLayer(type, newLayerId()),
-      // Adding an effect while the section is switched off would file it
-      // somewhere invisible — turn the section back on instead.
-      onAdd: () => { draft.postProcessingEnabled = true; },
-    });
-
-    const sel = layers.find(l => l.id === _selectedLayerId);
-    if (!sel) return;
-
-    const blendEl = sectionEl.querySelector("#style-post-blend");
-    if (blendEl) blendEl.addEventListener("change", () => {
-      sel.blend = blendEl.value;
-      rerender(); // the row badge carries the blend too
-      commit();
-    });
-
-    sectionEl.querySelectorAll("[data-post-opt]").forEach(input => {
-      const key = input.dataset.postOpt;
-      const handler = () => {
-        if (input.type === "range") {
-          const v = parseFloat(input.value);
-          sel[key] = v;
-          const display = input.nextElementSibling;
-          if (display) {
-            const step = parseFloat(input.step);
-            const unit = findPostEffect(sel.type)?.settings.find(s => s.id === key)?.unit || "";
-            display.textContent = step >= 1 ? `${v}${unit}` : `${Math.round(v * 100)}%`;
-          }
-        } else if (input.type === "color") {
-          sel[key] = joinAlphaColor(input.value, input.dataset.alpha);
-        } else {
-          sel[key] = input.value;
-        }
-        commit();
-      };
-      input.addEventListener("input", handler);
-      // Colour inputs also fire change for the final commit.
-      if (input.type === "color") input.addEventListener("change", handler);
-    });
-  }
-
-  bindSection();
-
-  // Seed the preview unconditionally, even for a draft with no post
-  // layers at all. Unlike the background stack — which lives inside the
-  // editor element, hidden behind the modal anyway — post layers cover
-  // the whole window: leaving the *active* style's stack mounted would
-  // paint a grayscale or a half-faded window over the editor you came
-  // here to tune. Pushing an empty set takes the scoped-preview lock and
-  // tears that stack down.
-  preview();
+export function bindPostSection(root, draft, scheduleSave) {
+  // Preview straight away, even for a draft with no effects. The
+  // background stack lives inside the editor, behind the modal, but
+  // effects cover the whole window: the *active* style's would paint a
+  // grayscale over the editor you came here to tune. An empty set takes
+  // the scoped-preview lock and tears that stack down.
+  section.bind(root, draft, scheduleSave)();
 }
