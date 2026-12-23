@@ -732,7 +732,7 @@ One `PrivacyInfo.xcprivacy` serves both platforms. It declares no tracking and n
 - iPadOS deep links are delivered **more than once** (every window, replayed `getCurrent()`, webview reloads) — dedupe by nonce in a shared ring; and without `tauri-plugin-scene-reuse` the OS spawns a fresh empty scene per incoming URL.
 - WKWebView's native scrollbar is a non-grabbable overlay on iPad — surfaces that need a draggable thumb build their own (stacks).
 - `toDataURL("image/webp")` yields PNG on WebKit, WebP on Chromium — sniff magic bytes when reading caches back.
-- Linking Google's ML Kit static archives with a global `-ObjC` flag detonates on Tauri's `libapp.a` (Swift objects embedded once per plugin) — the pod-install script rewrites to per-archive `-force_load` (`scripts/ios-add-mlkit-pod.mjs`).
+- Linking Google's ML Kit static archives with a global `-ObjC` flag detonates on Tauri's `libapp.a` (Swift objects embedded once per plugin) — the pod-install script rewrites to per-archive `-force_load` (`scripts/ios-add-mlkit-pod.mjs`). ML Kit is part of every iOS build: `scripts/check-ios-mlkit.mjs` runs as the iOS `beforeBuildCommand` / `beforeDevCommand` (`tauri.ios.conf.json`, which repeats the shared commands after it) and stops the build when the pod, its `-force_load` or the project's link to CocoaPods is missing. The last goes whenever XcodeGen regenerates the project.
 
 ### Tauri / OAuth / integration
 

@@ -1,4 +1,8 @@
 {
+  "build": {
+    "beforeDevCommand": "npm run check:ios-mlkit && npm run dev",
+    "beforeBuildCommand": "npm run check:ios-mlkit && npm run build"
+  },
   "app": {
     "windows": [
       {

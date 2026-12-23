@@ -241,7 +241,7 @@ npm run ios:init
 npm run build:ios
 ```
 
-`ios:init` regenerates the Xcode project and then runs `scripts/ios-apply-settings.mjs`, which puts the privacy manifest into it and links ML Kit (`scripts/ios-add-mlkit-pod.mjs`). Run `npm run ios:apply-settings` on its own to redo that without regenerating. App Store uploads need Xcode 26 or later; the script warns about an older iOS SDK.
+`ios:init` regenerates the Xcode project and then runs `scripts/ios-apply-settings.mjs`, which puts the privacy manifest into it and links ML Kit (`scripts/ios-add-mlkit-pod.mjs`). Run `npm run ios:apply-settings` on its own to redo that without regenerating. Every iOS build (`tauri ios build` and `tauri ios dev`) first runs `scripts/check-ios-mlkit.mjs` and stops if ML Kit isn't linked, which is what happens when the project is regenerated without these scripts; `npm run ios:add-mlkit` links it again. App Store uploads need Xcode 26 or later; the script warns about an older iOS SDK.
 
 The iOS deployment floor lives in one place — `bundle.iOS.minimumSystemVersion` in `src-tauri/tauri.conf.json` (currently 15.5, which is what ML Kit needs). Tauri maps it to `IPHONEOS_DEPLOYMENT_TARGET` when it generates the Xcode project, `ios:init` holds the Podfile to the same number, and the Xcode build phase passes it on to the Swift packages. **`src-tauri/gen/apple` is generated and gitignored, so changing the floor means re-running `npm run ios:init`** — `build:ios` alone won't regenerate it.
 

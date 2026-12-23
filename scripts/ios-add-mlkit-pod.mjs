@@ -8,8 +8,9 @@
  * ML Kit ships via CocoaPods only (no SPM), so it can't ride a Tauri
  * plugin's Swift package; instead the pod links the MLK* classes into
  * the app binary and the Rust side reaches them dynamically
- * (src-tauri/src/commands/handwriting_ink.rs). Without the pod the
- * app still builds — the "G" recognize action just returns an error.
+ * (src-tauri/src/commands/handwriting_ink.rs). Nothing at link time
+ * notices a missing pod, so scripts/check-ios-mlkit.mjs stops an iOS
+ * build that lacks it.
  *
  * Beyond adding the pod, this repairs a Tauri template quirk: the
  * generated Podfile declares both `<app>_iOS` and `<app>_macOS`
