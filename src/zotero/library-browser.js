@@ -108,7 +108,7 @@ export function createLibraryBrowser({ host, refs, collections, onChange }) {
                      aria-label="${open ? "Collapse" : "Expand"} ${escAttr(c.name)}">${open ? "\u25BC" : "\u25B6\uFE0E"}</button>`
           : '<span class="zlib-twisty-spacer"></span>'}
         <span class="zlib-row-name">${escHtml(c.name)}</span>
-        <span class="zlib-row-count">${countFor(c.key)}</span>
+        <span class="ui-help">${countFor(c.key)}</span>
       </div>
       ${open ? kids.map((k) => rowHtml(k, depth + 1)).join("") : ""}`;
   }
@@ -121,8 +121,8 @@ export function createLibraryBrowser({ host, refs, collections, onChange }) {
            role="treeitem" tabindex="0" data-key="${ALL_ITEMS}"
            aria-selected="${selected === ALL_ITEMS}" style="--zlib-depth:0">
         <span class="zlib-twisty-spacer"></span>
-        <span class="zlib-row-name">All Items</span>
-        <span class="zlib-row-count">${refs.length}</span>
+        <span class="zlib-row-name">All items</span>
+        <span class="ui-help">${refs.length}</span>
       </div>
       ${roots.map((c) => rowHtml(c, 0)).join("")}`;
   }

@@ -47,11 +47,11 @@ function buildCard(state, leaf) {
   const body = leaf.type === "project" ? projectPreview(state, leaf) : inboxPreviewFor(state, leaf);
   if (!body) return null;
   const el = document.createElement("div");
-  el.className = "cmd-palette-preview";
+  el.className = "cmd-palette-preview ui ui-float";
   const other = leaf.deskId && leaf.deskId !== state.settings?.activeDeskId;
-  el.innerHTML = `<div class="cmd-palette-preview-title">${leafIcon(leaf)}`
-    + `<span class="cmd-palette-preview-name">${escHtml(leaf.name || "Untitled")}</span></div>`
-    + (other ? `<div class="cmd-palette-preview-desk">${escHtml(leaf.deskName || "")}</div>` : "");
+  el.innerHTML = `<div class="cmd-palette-preview-title ui-label">${leafIcon(leaf)}`
+    + `<span class="ui-list-name">${escHtml(leaf.name || "Untitled")}</span></div>`
+    + (other ? `<div class="ui-help">${escHtml(leaf.deskName || "")}</div>` : "");
   el.appendChild(body);
   return el;
 }

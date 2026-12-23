@@ -1,321 +1,78 @@
 /**
- * "Zotero: Save PDF" — modal to pick a Zotero reference, download its
- * PDF attachment, and save it as a first-class PDF file in the tree.
- *
- * The UI mirrors the Insert Reference modal (same search + result list)
- * but the detail view is simplified: once an item is selected, only its
- * PDF attachments are shown with "Back" and "Save PDF" buttons.
+ * "Zotero: Save PDF": bring a reference's PDF into the tree as a file.
+ * Picking a reference downloads and opens it; ticking several files them
+ * all at once and downloads behind (sync/pdf-sync.js).
  */
 
-import { loadReferences, loadCollections, fuzzySearch, clearCache } from "../zotero.js";
-import { createLibraryBrowser } from "../zotero/library-browser.js";
+import { escAttr, row, select } from "../ui/controls.js";
+import { clearCache } from "../zotero.js";
+import { openReferenceDialog, openReferenceOptions } from "../zotero/reference-dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
-async function tauriInvoke(cmd, args) {
-  const { invoke } = await import("@tauri-apps/api/core");
-  return invoke(cmd, args);
-}
+const pdfsOf = (ref) => (ref.attachments || []).filter((a) => a.isPdf);
 
-let modal = null;
+const fileName = (ref) => (ref.shortTitle || ref.title || "PDF")
+  .replace(/[\\/:*?"<>|]/g, "")
+  .replace(/\s+/g, "-")
+  .replace(/-+/g, "-")
+  .slice(0, 60) || "PDF";
+
+/** What the PDF remembers of the reference it came from. */
+const source = (ref, attKey) => ({
+  zoteroAttKey: attKey,
+  zoteroItemKey: ref.key,
+  zoteroTitle: ref.title || "Untitled",
+  zoteroAuthors: ref.authors || "",
+  zoteroFirstAuthor: ref.firstAuthor || "",
+  zoteroYear: ref.year || "",
+  zoteroCitekey: ref.citekey || "",
+});
 
 export async function openZoteroSavePdfModal(state) {
-  if (modal) { closeModal(); return; }
-
   clearCache();
-  const refs = await loadReferences();
-  if (!refs || refs.length === 0) {
-    showNoRefsMessage();
-    return;
-  }
-  const collections = await loadCollections();
-
-  modal = document.createElement("div");
-  modal.className = "zotero-modal";
-  modal.innerHTML = `
-    <div class="zotero-search-row">
-      <input type="text" class="zotero-search-input" placeholder="Search Zotero library..." autofocus />
-      <button class="zotero-close-btn" title="Close">×</button>
-    </div>
-    <div class="zotero-results"></div>
-    <div class="zotero-detail hidden"></div>
-    <div class="zotero-batch-bar hidden"></div>
-  `;
-  document.body.appendChild(modal);
-
-  const input = modal.querySelector(".zotero-search-input");
-  const resultsEl = modal.querySelector(".zotero-results");
-  const detailEl = modal.querySelector(".zotero-detail");
-  const batchBar = modal.querySelector(".zotero-batch-bar");
-
-  // Folder tree on the left, this folder's items on the right. The
-  // browser owns `resultsEl`'s layout; rows still render (and are still
-  // clicked) exactly as before, just into its items column.
-  const browser = createLibraryBrowser({
-    host: resultsEl,
-    refs,
-    collections,
-    onChange: () => renderResults(input.value),
-  });
-
-  const checked = new Map();
-
-  function updateBatchBar() {
-    if (checked.size === 0) {
-      batchBar.classList.add("hidden");
-      batchBar.innerHTML = "";
-      return;
-    }
-    batchBar.classList.remove("hidden");
-    batchBar.innerHTML = `
-      <div class="zotero-batch-list">
-        ${Array.from(checked.values()).map(r => `
-          <div class="zotero-batch-item" data-key="${escHtml(r.key)}">
-            <span class="zotero-batch-item-title">${escHtml(r.shortTitle || r.title)}</span>
-            <button class="zotero-batch-remove" title="Remove">×</button>
-          </div>
-        `).join("")}
-      </div>
-      <div class="zotero-batch-actions">
-        <button class="zotero-batch-add-btn">Add ${checked.size} PDF${checked.size > 1 ? "s" : ""}</button>
-      </div>
-      <div class="zotero-batch-status"></div>
-    `;
-    batchBar.querySelectorAll(".zotero-batch-remove").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const key = btn.closest(".zotero-batch-item").dataset.key;
-        checked.delete(key);
-        updateBatchBar();
-        updateCheckboxStates();
-      });
-    });
-    batchBar.querySelector(".zotero-batch-add-btn").addEventListener("click", () => saveBatch(state));
-  }
-
-  function updateCheckboxStates() {
-    browser.itemsEl.querySelectorAll(".zotero-save-cb").forEach(cb => {
-      cb.checked = checked.has(cb.dataset.key);
-    });
-  }
-
-  function renderResults(query) {
-    const results = fuzzySearch(browser.scopedRefs(), query);
-    browser.itemsEl.innerHTML = results.map(r => {
-      const hasPdf = r.attachments?.some(a => a.isPdf);
-      return `
-        <div class="zotero-result${hasPdf ? "" : " no-pdf"}" data-key="${r.key}">
-          ${hasPdf ? `<input type="checkbox" class="zotero-save-cb" data-key="${r.key}" ${checked.has(r.key) ? "checked" : ""} />` : ""}
-          <div class="zotero-result-text">
-            <span class="zotero-result-title">${escHtml(r.shortTitle || r.title)}</span>
-            <span class="zotero-result-meta">${escHtml(r.year)}${r.authors ? " — " + escHtml(r.authors) : ""}${hasPdf ? "" : " (no PDF)"}</span>
-          </div>
-        </div>
-      `;
-    }).join("") || '<div class="zotero-empty">No results found.</div>';
-    resultsEl.classList.remove("hidden");
-    detailEl.classList.add("hidden");
-
-    browser.itemsEl.querySelectorAll(".zotero-save-cb").forEach(cb => {
-      cb.addEventListener("click", (e) => e.stopPropagation());
-      cb.addEventListener("change", () => {
-        const key = cb.dataset.key;
-        if (cb.checked) {
-          const ref = refs.find(r => r.key === key);
-          if (ref) checked.set(key, ref);
-        } else {
-          checked.delete(key);
+  await openReferenceDialog({
+    title: "Save a PDF from Zotero",
+    tickable: (ref) => pdfsOf(ref).length > 0,
+    button: {
+      label: (n) => (n > 1 ? `Save ${n} PDFs` : "Save PDF"),
+      run: async (refs) => {
+        const ids = [];
+        for (const ref of refs) {
+          const made = await state.registerPdfPlaceholder(fileName(ref), source(ref, pdfsOf(ref)[0].key));
+          if (made) ids.push(made.fileId);
         }
-        updateBatchBar();
+        const { startBatchDownload } = await import("../sync/pdf-sync.js");
+        startBatchDownload(ids, state);
+      },
+    },
+    onPick: (ref, list) => {
+      const pdfs = pdfsOf(ref);
+      const { el } = openReferenceOptions(list, ref, {
+        title: "Save PDF", confirmLabel: "Save",
+        rows: pdfs.length > 1 ? row({ label: "File", for: "zotero-file", className: "is-form", control: select("zotero-file", pdfs.map((a) => [a.key, escAttr(a.title)]), pdfs[0].key) }) : "",
+        run: async (say) => {
+          const key = el.querySelector("#zotero-file")?.value || pdfs[0].key;
+          say("Downloading…");
+          const bytes = await download(state, key);
+          say("Saving…");
+          await state.importPdf(fileName(ref), bytes, null, { openImmediately: true, ...source(ref, key) });
+        },
       });
-    });
-  }
-
-  async function saveBatch(state) {
-    const items = Array.from(checked.values());
-    if (!items.length) return;
-
-    const fileIds = [];
-    for (const ref of items) {
-      const pdfAtt = (ref.attachments || []).find(a => a.isPdf);
-      if (!pdfAtt) continue;
-      const baseName = sanitizeFilename(ref.shortTitle || ref.title || "PDF");
-      const result = await state.registerPdfPlaceholder(baseName, {
-        zoteroAttKey: pdfAtt.key,
-        zoteroItemKey: ref.key,
-        zoteroTitle: ref.title || "Untitled",
-        zoteroAuthors: ref.authors || "",
-        zoteroFirstAuthor: ref.firstAuthor || "",
-        zoteroYear: ref.year || "",
-        zoteroCitekey: ref.citekey || "",
-      });
-      if (result) fileIds.push(result.fileId);
-    }
-    closeModal();
-
-    const { startBatchDownload } = await import("../sync/pdf-sync.js");
-    startBatchDownload(fileIds, state);
-  }
-
-  function showDetail(ref) {
-    resultsEl.classList.add("hidden");
-    const pdfAttachments = (ref.attachments || []).filter(a => a.isPdf);
-    if (!pdfAttachments.length) {
-      detailEl.innerHTML = `
-        <div class="zotero-detail-header">
-          <div class="zotero-detail-title">${escHtml(ref.title)}</div>
-          <div class="zotero-detail-meta">${escHtml(ref.year)}${ref.authors ? " — " + escHtml(ref.authors) : ""}</div>
-        </div>
-        <div class="zotero-empty" style="padding: 16px 0;">No PDF attachments found for this item.</div>
-        <div class="zotero-actions">
-          <button class="zotero-back-btn">Back</button>
-        </div>
-      `;
-      detailEl.classList.remove("hidden");
-      detailEl.querySelector(".zotero-back-btn").addEventListener("click", () => renderResults(input.value));
-      return;
-    }
-
-    const showRadios = pdfAttachments.length > 1;
-    detailEl.innerHTML = `
-      <div class="zotero-detail-header">
-        <div class="zotero-detail-title">${escHtml(ref.title)}</div>
-        <div class="zotero-detail-meta">${escHtml(ref.year)}${ref.authors ? " — " + escHtml(ref.authors) : ""}</div>
-      </div>
-      ${showRadios ? `<div class="zotero-link-options">
-        ${pdfAttachments.map((att, i) => `
-          <label class="zotero-option">
-            <input type="radio" name="zotero-pdf-target" value="${att.key}" ${i === 0 ? "checked" : ""} />
-            <span>${escHtml(att.title)}</span>
-          </label>
-        `).join("")}
-      </div>` : ""}
-      <div class="zotero-actions">
-        <button class="zotero-back-btn">Back</button>
-        <button class="zotero-insert-btn zotero-save-pdf-btn">Save PDF</button>
-      </div>
-      <div class="zotero-status zotero-insert-status"></div>
-    `;
-    detailEl.classList.remove("hidden");
-
-    detailEl.querySelector(".zotero-back-btn").addEventListener("click", () => renderResults(input.value));
-
-    detailEl.querySelector(".zotero-save-pdf-btn").addEventListener("click", async () => {
-      const attKey = showRadios
-        ? detailEl.querySelector('input[name="zotero-pdf-target"]:checked')?.value
-        : pdfAttachments[0].key;
-      if (!attKey) return;
-
-      const status = detailEl.querySelector(".zotero-insert-status");
-      const saveBtn = detailEl.querySelector(".zotero-save-pdf-btn");
-      saveBtn.disabled = true;
-      saveBtn.textContent = "Downloading...";
-      if (status) { status.textContent = "Downloading PDF from Zotero..."; status.className = "zotero-status zotero-insert-status"; }
-
-      try {
-        const userId = state.settings?.zoteroUserId;
-        const apiKey = state.settings?.zoteroApiKey;
-        if (!userId || !apiKey) throw new Error("Zotero credentials missing");
-
-        let bytes;
-        if (IS_TAURI) {
-          bytes = await tauriInvoke("download_zotero_pdf", { itemKey: attKey, userId, apiKey });
-        } else {
-          const url = `https://api.zotero.org/users/${userId}/items/${attKey}/file?key=${apiKey}`;
-          const resp = await fetch(url, { redirect: "follow" });
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          const ab = await resp.arrayBuffer();
-          bytes = new Uint8Array(ab);
-        }
-
-        if (status) { status.textContent = "Saving PDF..."; }
-
-        const pdfBytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-        const baseName = sanitizeFilename(ref.shortTitle || ref.title || "PDF");
-        const result = await state.importPdf(baseName, pdfBytes, null, {
-          openImmediately: true,
-          zoteroAttKey: attKey,
-          zoteroItemKey: ref.key,
-          zoteroTitle: ref.title || "Untitled",
-          zoteroAuthors: ref.authors || "",
-          zoteroFirstAuthor: ref.firstAuthor || "",
-          zoteroYear: ref.year || "",
-          zoteroCitekey: ref.citekey || "",
-        });
-
-        if (status) { status.textContent = "Saved!"; status.className = "zotero-status zotero-insert-status success"; }
-        setTimeout(() => closeModal(), 400);
-      } catch (e) {
-        console.error("Save PDF failed:", e);
-        if (status) { status.textContent = "Failed: " + (e?.message || e); status.className = "zotero-status zotero-insert-status error"; }
-        saveBtn.disabled = false;
-        saveBtn.textContent = "Save PDF";
-      }
-    });
-  }
-
-  input.addEventListener("input", () => renderResults(input.value));
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeModal();
+    },
   });
-
-  resultsEl.addEventListener("click", (e) => {
-    if (e.target.closest(".zotero-save-cb")) return;
-    const row = e.target.closest(".zotero-result");
-    if (!row || row.classList.contains("no-pdf")) return;
-    const key = row.dataset.key;
-    const ref = refs.find(r => r.key === key);
-    if (ref) showDetail(ref);
-  });
-
-  modal.querySelector(".zotero-close-btn").addEventListener("click", closeModal);
-
-  setTimeout(() => {
-    document.addEventListener("mousedown", function handler(e) {
-      if (modal && !modal.contains(e.target)) {
-        closeModal();
-        document.removeEventListener("mousedown", handler);
-      }
-    });
-  }, 0);
-
-  renderResults("");
-  input.focus();
 }
 
-function closeModal() {
-  if (modal) { modal.remove(); modal = null; }
-}
-
-function showNoRefsMessage() {
-  const msg = document.createElement("div");
-  msg.className = "zotero-modal zotero-no-refs";
-  msg.innerHTML = `
-    <div class="zotero-no-refs-content">
-      <p>No Zotero references found.</p>
-      <p>Set up your Zotero API credentials and download references in Settings > Zotero.</p>
-      <button class="zotero-dismiss-btn">OK</button>
-    </div>
-  `;
-  document.body.appendChild(msg);
-  msg.querySelector(".zotero-dismiss-btn").addEventListener("click", () => msg.remove());
-  setTimeout(() => {
-    document.addEventListener("mousedown", function handler(e) {
-      if (!msg.contains(e.target)) { msg.remove(); document.removeEventListener("mousedown", handler); }
-    });
-  }, 0);
-}
-
-function sanitizeFilename(s) {
-  return (s || "PDF")
-    .replace(/[\\/:*?"<>|]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .slice(0, 60) || "PDF";
-}
-
-function escHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str || "";
-  return div.innerHTML;
+async function download(state, itemKey) {
+  const userId = state.settings?.zoteroUserId;
+  const apiKey = state.settings?.zoteroApiKey;
+  if (!userId || !apiKey) throw new Error("Add your Zotero key in Settings → Zotero first.");
+  if (IS_TAURI) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const bytes = await invoke("download_zotero_pdf", { itemKey, userId, apiKey });
+    return bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  }
+  const resp = await fetch(`https://api.zotero.org/users/${userId}/items/${itemKey}/file?key=${apiKey}`, { redirect: "follow" });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return new Uint8Array(await resp.arrayBuffer());
 }

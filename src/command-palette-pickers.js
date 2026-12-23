@@ -202,7 +202,7 @@ export function enterFilePicker(palette, state, placeholder, onPick, { includePr
       // The desk is searchable too: "journal march" finds March on the
       // Journal desk.
       keywords: elsewhere ? f.deskName : undefined,
-      labelSuffix: elsewhere ? `<span class="cmd-palette-desk-name">${escHtml(f.deskName)}</span>` : undefined,
+      labelSuffix: elsewhere ? `<span class="ui-help">${escHtml(f.deskName)}</span>` : undefined,
       paneIndicators: paneIndicatorsFor({ fileId: f.fileId, type: f.type }, state),
       previewLeaf: f,
       action: () => onPick(f),
@@ -230,7 +230,7 @@ const deskCount = (state) => (state.fileTree || []).filter((n) => n.type === "de
 function deskToggle(on, onToggle) {
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "cmd-palette-desk-toggle" + (on ? " active" : "");
+  btn.className = "ui-icon-button";
   btn.innerHTML = deskRaw;
   const label = on ? "Searching all desks" : "Search all desks";
   btn.title = label;

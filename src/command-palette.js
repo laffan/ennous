@@ -173,16 +173,16 @@ function open(state) {
   overlay = document.createElement("div");
   overlay.className = "cmd-palette-overlay";
   const palette = document.createElement("div");
-  palette.className = "cmd-palette";
+  palette.className = "cmd-palette ui ui-float";
   const input = document.createElement("input");
-  input.className = "cmd-palette-input";
+  input.className = "cmd-palette-input ui-field";
   input.type = "text";
   input.placeholder = "Type a command…";
   input.setAttribute("autocomplete", "off");
   input.setAttribute("spellcheck", "false");
   palette.appendChild(input);
   const list = document.createElement("div");
-  list.className = "cmd-palette-list";
+  list.className = "cmd-palette-list ui-list";
   palette.appendChild(list);
   overlay.appendChild(palette);
   document.body.appendChild(overlay);
@@ -319,14 +319,17 @@ function renderList(listEl, state) {
   const rowEls = [];
 
   const buildRow = (cmd, i) => {
-    const row = document.createElement("div");
-    row.className = "cmd-palette-item" + (i === activeIndex ? " active" : "");
+    const row = document.createElement("button");
+    row.type = "button";
+    row.tabIndex = -1; // the input keeps the caret
+    row.className = "cmd-palette-item";
+    row.setAttribute("aria-current", String(i === activeIndex));
     const iconEl = document.createElement("span");
     iconEl.className = "cmd-palette-icon";
     if (cmd.icon) iconEl.innerHTML = cmd.icon;
     row.appendChild(iconEl);
     const labelEl = document.createElement("span");
-    labelEl.className = "cmd-palette-label";
+    labelEl.className = "ui-list-name";
     labelEl.textContent = cmd.label;
     row.appendChild(labelEl);
     // Small badge markup that rides directly after the label (the desk
@@ -357,9 +360,9 @@ function renderList(listEl, state) {
     // and runs it instead of the row's action.
     if (cmd.trailingAction) {
       const t = cmd.trailingAction;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "cmd-palette-trailing";
+      const btn = document.createElement("span");
+      btn.setAttribute("role", "button");
+      btn.className = "ui-icon-button cmd-palette-trailing";
       btn.innerHTML = t.icon;
       btn.title = t.title;
       btn.setAttribute("aria-label", t.title);
@@ -386,9 +389,9 @@ function renderList(listEl, state) {
       if (keyboardNav) return;
       if (activeIndex === i) return;
       const prev = rowEls[activeIndex];
-      if (prev) prev.classList.remove("active");
+      if (prev) prev.setAttribute("aria-current", "false");
       activeIndex = i;
-      row.classList.add("active");
+      row.setAttribute("aria-current", "true");
     });
     return row;
   };
@@ -396,8 +399,8 @@ function renderList(listEl, state) {
   let index = 0;
   for (const group of groups) {
     if (group.section) {
-      const header = document.createElement("div");
-      header.className = "cmd-palette-section";
+      const header = document.createElement("p");
+      header.className = "cmd-palette-section ui-help";
       header.textContent = group.section;
       listEl.appendChild(header);
     }

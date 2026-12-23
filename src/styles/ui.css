@@ -339,7 +339,7 @@ textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertic
   background: none;
   text-align: left;
 }
-.ui-list > button:hover { background: var(--ui-hover); }
+.ui-list > button:hover:not([aria-current="true"]) { background: var(--ui-hover); }
 .ui-list > [aria-current="true"] { background: var(--ui-selected); font-weight: 600; }
 .ui-list > button:focus-visible { outline-offset: -2px; }
 .ui-list > .danger { color: var(--ui-danger, #c4262e); }

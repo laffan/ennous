@@ -7,6 +7,8 @@
 
 import { fetchAllAnnotations, fetchCollections, fetchReferences, testZoteroConnection, throwIfCancelled } from "./zotero/api.js";
 import { saveLibraryHighlights } from "./zotero-annotations.js";
+import { escAttr, numberField, row, select, switchBox } from "./ui/controls.js";
+import { ICON_OPEN, iconButton } from "./ui/icons.js";
 import { openZoteroUrl, zoteroAppName } from "./zotero/zotero-helper-links.js";
 
 // Re-exported so the settings window and the sidebar's background
@@ -17,7 +19,6 @@ const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
 let cachedReferences = null;
 let cachedCollections = null;
-let zoteroModal = null;
 
 // ===== Download =====
 
@@ -177,7 +178,6 @@ export function fuzzySearch(refs, query) {
 // ===== Modal =====
 
 export async function openZoteroModal(view, state) {
-  if (zoteroModal) { closeZoteroModal(); return; }
   // If the user is editing a notebook text shape, the modal would blur
   // the inline textarea and commit the shape before a citation could be
   // inserted. Capture a handle to that editor (and suspend its
@@ -189,251 +189,70 @@ export async function openZoteroModal(view, state) {
     if (notebookTextHandle) notebookTextHandle.suspendCommitOnBlur();
   } catch (_) { /* notebook module not loaded — doc-only context */ }
 
-  // Always reload from disk — references may have been updated in the settings window
+  // Always from disk: the settings window may have downloaded new ones.
   cachedReferences = null;
-  const refs = await loadReferences();
-  if (!refs || refs.length === 0) {
-    if (notebookTextHandle) notebookTextHandle.resumeCommitOnBlur();
-    showNoRefsMessage();
-    return;
-  }
-  zoteroModal = document.createElement("div");
-  zoteroModal.className = "zotero-modal";
-  zoteroModal.innerHTML = `
-    <div class="zotero-search-row">
-      <input type="text" class="zotero-search-input" placeholder="Search Zotero library..." autofocus />
-      <button class="zotero-close-btn" title="Close">×</button>
-    </div>
-    <div class="zotero-results"></div>
-    <div class="zotero-detail hidden"></div>
-  `;
-  document.body.appendChild(zoteroModal);
-
-  const input = zoteroModal.querySelector(".zotero-search-input");
-  const resultsEl = zoteroModal.querySelector(".zotero-results");
-  const detailEl = zoteroModal.querySelector(".zotero-detail");
-
-  // Same folder-tree browser the import surfaces use — this modal shares
-  // their shell, and having one of the three search the library a
-  // different way would be the odd one out.
-  const { createLibraryBrowser } = await import("./zotero/library-browser.js");
-  const browser = createLibraryBrowser({
-    host: resultsEl,
-    refs,
-    collections: await loadCollections(),
-    onChange: () => renderResults(input.value),
+  const { openReferenceDialog, openReferenceOptions } = await import("./zotero/reference-dialog.js");
+  await openReferenceDialog({
+    title: "Insert reference",
+    onPick: (ref, list) => openInsertOptions(openReferenceOptions, list, ref, (link, snapshot, say) =>
+      insertReference({ view, ref, link, snapshot, state, notebookTextHandle, say })),
+    onClose: () => {
+      if (notebookTextHandle) {
+        notebookTextHandle.resumeCommitOnBlur();
+        notebookTextHandle.focus();
+      } else if (view?.dom.getClientRects().length && document.activeElement === document.body) view.focus();
+    },
   });
+}
 
-  function renderResults(query) {
-    const results = fuzzySearch(browser.scopedRefs(), query);
-    browser.itemsEl.innerHTML = results.map(r => `
-      <div class="zotero-result" data-key="${r.key}">
-        <span class="zotero-result-title">${escHtml(r.shortTitle || r.title)}</span>
-        <span class="zotero-result-meta">${escHtml(r.year)}${r.authors ? " — " + escHtml(r.authors) : ""}</span>
-      </div>
-    `).join("") || '<div class="zotero-empty">No results found.</div>';
-    resultsEl.classList.remove("hidden");
-    detailEl.classList.add("hidden");
-  }
+const FORMAT_KEY = "ennous_zotero_insert_format";
 
-  function showDetail(ref) {
-    resultsEl.classList.add("hidden");
-    const hasAttachments = ref.attachments && ref.attachments.length > 0;
-    detailEl.innerHTML = `
-      <div class="zotero-detail-header">
-        <div class="zotero-detail-title">${escHtml(ref.title)}</div>
-        <div class="zotero-detail-meta">${escHtml(ref.year)}${ref.authors ? " — " + escHtml(ref.authors) : ""}</div>
-      </div>
-      <div class="zotero-link-options">
-        <label class="zotero-option">
-          <input type="radio" name="zotero-target" value="item" checked />
-          <span>Item</span>
-          <a class="zotero-preview-link" href="zotero://select/library/items/${ref.key}" title="Open in ${zoteroAppName()}">↗</a>
-        </label>
-        ${hasAttachments ? ref.attachments.map(att => `
-          <label class="zotero-option">
-            <input type="radio" name="zotero-target" value="att-${att.key}" data-is-pdf="${att.isPdf}" />
-            <span>${escHtml(att.title)}</span>
-            <a class="zotero-preview-link" href="zotero://${att.isPdf ? "open-pdf" : "select"}/library/items/${att.key}" title="Open in ${zoteroAppName()}">↗</a>
-          </label>
-        `).join("") : ""}
-      </div>
-      <div class="zotero-format-row">
-        <label>Output format:
-          <select class="zotero-format-select">
-            <option value="title">Title</option>
-            <option value="title-author">Title (Author)</option>
-            <option value="citekey">@citkey</option>
-          </select>
-        </label>
-      </div>
-      <div class="zotero-page-row hidden">
-        <label>Page: <input type="number" class="zotero-page-input" min="1" placeholder="1" value="1" /></label>
-      </div>
-      <div class="zotero-snapshot-row hidden">
-        <label><input type="checkbox" class="zotero-snapshot-check" /> Insert snapshot</label>
-      </div>
-      <div class="zotero-actions">
-        <button class="zotero-back-btn">Back</button>
-        <button class="zotero-insert-btn">Insert link</button>
-      </div>
-      <div class="zotero-status zotero-insert-status"></div>
-    `;
-    detailEl.classList.remove("hidden");
-
-    // The ↗ previews: opened by hand, since a webview swallows a click on
-    // a custom-scheme anchor — in Zotero, or Zotero Helper when Settings →
-    // Zotero says so (zotero/zotero-helper-links.js).
-    detailEl.querySelectorAll(".zotero-preview-link").forEach((a) => {
-      a.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        void openZoteroUrl(a.getAttribute("href"));
-      });
-    });
-
-    detailEl.querySelectorAll('input[name="zotero-target"]').forEach(radio => {
-      radio.addEventListener("change", () => {
-        const isPdf = radio.dataset.isPdf === "true";
-        detailEl.querySelector(".zotero-page-row").classList.toggle("hidden", !isPdf);
-        detailEl.querySelector(".zotero-snapshot-row").classList.toggle("hidden", !isPdf);
-      });
-    });
-
-    const formatSelect = detailEl.querySelector(".zotero-format-select");
-    if (formatSelect) {
-      const saved = localStorage.getItem("ennous_zotero_insert_format");
-      if (saved && ["title", "title-author", "citekey"].includes(saved)) {
-        formatSelect.value = saved;
-      }
-      formatSelect.addEventListener("change", () => {
-        localStorage.setItem("ennous_zotero_insert_format", formatSelect.value);
-      });
-    }
-
-    detailEl.querySelector(".zotero-back-btn").addEventListener("click", () => {
-      renderResults(input.value);
-    });
-
-    detailEl.querySelector(".zotero-insert-btn").addEventListener("click", () => {
-      handleInsert(view, ref, detailEl, state, notebookTextHandle).catch((e) => {
-        const status = detailEl.querySelector(".zotero-insert-status");
-        if (status) {
-          status.textContent = "Insert failed: " + (e?.message || e);
-          status.className = "zotero-status zotero-insert-status error";
-        }
-      });
-    });
-  }
-
-  function restoreFocusToSource() {
-    if (notebookTextHandle) {
-      notebookTextHandle.resumeCommitOnBlur();
-      notebookTextHandle.focus();
-    } else if (view) {
-      view.focus();
-    }
-  }
-
-  input.addEventListener("input", () => renderResults(input.value));
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { closeZoteroModal(); restoreFocusToSource(); }
+/** What to link to, how it reads, and for a PDF which page, with a
+ *  picture of it. `insert(link, snapshot, say)` does it. */
+function openInsertOptions(openReferenceOptions, list, ref, insert) {
+  const targets = [["item", "Item in the library"], ...(ref.attachments || []).map((a) => [a.key, escAttr(a.title)])];
+  const { el } = openReferenceOptions(list, ref, {
+    title: "Insert reference", confirmLabel: "Insert",
+    rows: row({ label: "Link to", for: "zotero-target", className: "is-form", control: select("zotero-target", targets, "item") + iconButton(ICON_OPEN, `Open in ${zoteroAppName()}`) })
+      + row({ label: "Text", for: "zotero-format", className: "is-form", control: select("zotero-format", [["title", "Title"], ["title-author", "Title (Author)"], ["citekey", "@citekey"]], localStorage.getItem(FORMAT_KEY) || "title") })
+      + row({ label: "Page", for: "zotero-page", className: "is-form", control: numberField({ id: "zotero-page", value: 1 }), attrs: { "data-pdf": true } })
+      + row({ label: "Picture of the page", for: "zotero-snapshot", control: switchBox("zotero-snapshot", false), attrs: { "data-pdf": true } }),
+    run: (say) => insert(buildLink(ref, choice()), el.querySelector("#zotero-snapshot").checked, say),
   });
-
-  resultsEl.addEventListener("click", (e) => {
-    const row = e.target.closest(".zotero-result");
-    if (!row) return;
-    const key = row.dataset.key;
-    const ref = refs.find(r => r.key === key);
-    if (ref) showDetail(ref);
+  const choice = () => ({
+    attachment: (ref.attachments || []).find((a) => a.key === el.querySelector("#zotero-target").value),
+    format: el.querySelector("#zotero-format").value,
+    page: parseInt(el.querySelector("#zotero-page").value, 10),
   });
-
-  zoteroModal.querySelector(".zotero-close-btn").addEventListener("click", () => {
-    closeZoteroModal();
-    restoreFocusToSource();
-  });
-
-  setTimeout(() => {
-    document.addEventListener("mousedown", function handler(e) {
-      if (zoteroModal && !zoteroModal.contains(e.target)) {
-        closeZoteroModal();
-        document.removeEventListener("mousedown", handler);
-        restoreFocusToSource();
-      }
-    });
-  }, 0);
-
-  renderResults("");
-  input.focus();
+  const sync = () => { for (const r of el.querySelectorAll("[data-pdf]")) r.hidden = !choice().attachment?.isPdf; };
+  el.querySelector("#zotero-target").addEventListener("change", sync);
+  el.querySelector("#zotero-format").addEventListener("change", (e) => localStorage.setItem(FORMAT_KEY, e.target.value));
+  // By hand: a webview swallows a click on a custom-scheme link. Zotero, or
+  // Zotero Helper when Settings says so (zotero/zotero-helper-links.js).
+  el.querySelector(".ui-icon-button").addEventListener("click", () => void openZoteroUrl(buildLink(ref, choice()).url));
+  sync();
 }
 
 // ===== Insert flow =====
 
-/** Build the citation link from the user's choice in the detail panel. */
-function buildLink(ref, detailEl) {
-  const selected = detailEl.querySelector('input[name="zotero-target"]:checked');
-  if (!selected) return null;
-  const val = selected.value;
-  let url;
-  let attKey = null;
-  let isPdf = false;
-  let page = NaN;
-  if (val === "item") {
-    url = `zotero://select/library/items/${ref.key}`;
-  } else {
-    attKey = val.replace("att-", "");
-    isPdf = selected.dataset.isPdf === "true";
-    const pageInput = detailEl.querySelector(".zotero-page-input");
-    page = pageInput ? parseInt(pageInput.value, 10) : NaN;
-    if (isPdf) {
-      url = `zotero://open-pdf/library/items/${attKey}`;
-      if (!isNaN(page) && page > 0) url += `?page=${page}`;
-    } else {
-      url = `zotero://select/library/items/${attKey}`;
-    }
-  }
-  const formatSelect = detailEl.querySelector(".zotero-format-select");
-  const format = (formatSelect && formatSelect.value) || "title";
-  const pageNum = isNaN(page) || page <= 0 ? 1 : page;
-  let text;
-  if (format === "citekey") {
-    // Pandoc-style citation key as a clickable link, so the user gets
-    // both the @key text Pandoc / academic processors recognise AND
-    // the Zotero deep link they can ⌘-click to jump back to.
-    const cite = ref.citekey || ref.key;
-    text = `[@${cite}](${url})`;
-  } else if (format === "title-author") {
-    // Wrap just the title in the link so the author appears as adjacent
-    // plain text — keeps the link decoration unambiguous and avoids
-    // nesting parens inside the link text (which read awkwardly when
-    // the editor collapses the URL portion).
-    text = ref.firstAuthor
-      ? `[${ref.title}](${url}) (${ref.firstAuthor})`
-      : `[${ref.title}](${url})`;
-  } else {
-    text = `[${ref.title}](${url})`;
-  }
-  return {
-    text,
-    isPdf,
-    attKey,
-    page: pageNum,
-  };
+/** The citation link for the choices made (`openInsertOptions`). */
+function buildLink(ref, { attachment, format, page }) {
+  const isPdf = !!attachment?.isPdf;
+  const pageNum = page > 0 ? page : 1;
+  const url = isPdf
+    ? `zotero://open-pdf/library/items/${attachment.key}${page > 0 ? `?page=${page}` : ""}`
+    : `zotero://select/library/items/${(attachment || ref).key}`;
+  // The author goes outside the link, so the decoration is unambiguous and
+  // no parens nest in its text; `@citekey` is Pandoc's, still clickable.
+  const text = format === "citekey" ? `[@${ref.citekey || ref.key}](${url})`
+    : `[${ref.title}](${url})${format === "title-author" && ref.firstAuthor ? ` (${ref.firstAuthor})` : ""}`;
+  return { text, url, isPdf, attKey: attachment?.key || null, page: pageNum };
 }
 
-async function handleInsert(view, ref, detailEl, state, notebookTextHandle) {
-  const link = buildLink(ref, detailEl);
-  if (!link) return;
-  const snapshotCheck = detailEl.querySelector(".zotero-snapshot-check");
-  const wantSnapshot = !!(link.isPdf && snapshotCheck && snapshotCheck.checked);
-  const status = detailEl.querySelector(".zotero-insert-status");
-
+async function insertReference({ view, ref, link, snapshot: wantSnapshot, state, notebookTextHandle, say }) {
   let snapshot = null;
-  if (wantSnapshot) {
-    if (status) {
-      status.textContent = "Downloading and rendering PDF...";
-      status.className = "zotero-status zotero-insert-status";
-    }
+  if (wantSnapshot && link.isPdf) {
+    say("Fetching the page…");
     snapshot = await renderSnapshot(state, ref, link.attKey, link.page);
   }
 
@@ -455,13 +274,6 @@ async function handleInsert(view, ref, detailEl, state, notebookTextHandle) {
       if (saved) docSnapshot = { ...snapshot, filename: saved.filename, alt: saved.alt };
     }
     insertIntoDoc(view, link.text, docSnapshot);
-  }
-  closeZoteroModal();
-  if (ctx.kind === "notebook-edit") {
-    notebookTextHandle.resumeCommitOnBlur();
-    notebookTextHandle.focus();
-  } else if (ctx.kind === "doc" && view) {
-    view.focus();
   }
 }
 
@@ -613,36 +425,4 @@ function sanitizeFilename(s) {
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
     .slice(0, 60) || "snapshot";
-}
-
-function closeZoteroModal() {
-  if (zoteroModal) {
-    zoteroModal.remove();
-    zoteroModal = null;
-  }
-}
-
-function showNoRefsMessage() {
-  const msg = document.createElement("div");
-  msg.className = "zotero-modal zotero-no-refs";
-  msg.innerHTML = `
-    <div class="zotero-no-refs-content">
-      <p>No Zotero references found.</p>
-      <p>Set up your Zotero API credentials and download references in Settings > Zotero.</p>
-      <button class="zotero-dismiss-btn">OK</button>
-    </div>
-  `;
-  document.body.appendChild(msg);
-  msg.querySelector(".zotero-dismiss-btn").addEventListener("click", () => msg.remove());
-  setTimeout(() => {
-    document.addEventListener("mousedown", function handler(e) {
-      if (!msg.contains(e.target)) { msg.remove(); document.removeEventListener("mousedown", handler); }
-    });
-  }, 0);
-}
-
-function escHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str || "";
-  return div.innerHTML;
 }

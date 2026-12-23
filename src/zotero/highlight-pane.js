@@ -18,6 +18,9 @@ import { createPane, getInitialPanePosition } from "../pane/pane-manager.js";
 import { DEFAULT_WIDTH as PANE_DEFAULT_WIDTH, TITLEBAR_HEIGHT as PANE_TITLEBAR_HEIGHT } from "../pane/pane-state.js";
 import { schedulePersist } from "../pane/pane-persistence.js";
 import { loadReferences, loadCollections, fuzzySearch } from "../zotero.js";
+import { escAttr } from "../ui/controls.js";
+import { ICON_CHEVRON_LEFT, ICON_REFRESH, iconButton } from "../ui/icons.js";
+import { installListKeys } from "../ui/pick-dialog.js";
 import { createLibraryBrowser } from "./library-browser.js";
 import { getAnnotations, groupByColor, libraryHighlightCounts } from "../zotero-annotations.js";
 import { startTextDrag } from "../pane/text-drag.js";
@@ -55,7 +58,7 @@ export async function openZoteroHighlightPane(state) {
  *  once the pane DOM exists. Hands ownership of `pane._content` to this
  *  module's renderer. */
 export async function mountZoteroHighlightPane(pane, appState) {
-  pane._content.classList.add("fp-zotero-highlights");
+  pane._content.classList.add("ui", "fp-zotero-highlights");
   // Track the currently-rendered "view" (search / pickAttach / annotations)
   // on the pane itself so closures don't leak across mode swaps.
   pane._zh = {
@@ -85,35 +88,19 @@ function setTitleText(pane, text) {
 
 async function renderSearchView(pane) {
   const root = pane._content;
-  root.innerHTML = "";
-  root.classList.add("zh-mode-search");
-  root.classList.remove("zh-mode-pick-attach", "zh-mode-annotations");
-
-  const header = h("div", "zh-section-header", "Pick a reference to browse highlights");
-  root.appendChild(header);
-
-  const input = document.createElement("input");
-  input.type = "text";
-  input.className = "zh-search-input";
-  input.placeholder = "Search Zotero library…";
-  input.autocomplete = "off";
-  root.appendChild(input);
-
-  const list = h("div", "zh-result-list");
-  root.appendChild(list);
-
-  const status = h("div", "zh-status");
-  root.appendChild(status);
+  root.innerHTML = `<input class="ui-field" type="search" placeholder="Search your Zotero library" autocomplete="off" spellcheck="false" />
+    <div class="zh-library"></div><p class="ui-help">Pick a reference to see its highlights.</p>`;
+  const [input, list, status] = root.children;
 
   let refs = [];
   try {
     refs = (await loadReferences()) || [];
   } catch (e) {
-    status.textContent = "Failed to load references: " + (e?.message || e);
+    status.textContent = "Couldn't read your references: " + (e?.message || e);
     return;
   }
   if (refs.length === 0) {
-    status.innerHTML = "No Zotero references found.<br>Set up credentials in Settings &gt; Zotero.";
+    status.textContent = "No Zotero references yet. Add your Zotero key and download them in Settings → Zotero.";
     return;
   }
 
@@ -132,30 +119,18 @@ async function renderSearchView(pane) {
     onChange: () => paint(input.value),
   });
 
+  browser.itemsEl.classList.add("ui-list");
+  installListKeys(browser.itemsEl);
+
   function paint(query) {
     const results = fuzzySearch(browser.scopedRefs(), query);
     const items = browser.itemsEl;
-    items.innerHTML = "";
-    if (results.length === 0) {
-      items.appendChild(h("div", "zh-empty", "No matches."));
-      return;
-    }
-    for (const ref of results) {
-      const row = document.createElement("div");
-      row.className = "zh-result";
-      const t = document.createElement("span");
-      t.className = "zh-result-title";
-      t.textContent = ref.shortTitle || ref.title || "Untitled";
-      row.appendChild(t);
-      const m = document.createElement("span");
-      m.className = "zh-result-meta";
+    items.innerHTML = results.map((ref, i) => {
       const n = counts ? highlightCount(ref) : 0;
-      const meta = [ref.year, ref.authors, n ? `${n} highlight${n === 1 ? "" : "s"}` : ""].filter(Boolean).join(" — ");
-      if (meta) m.textContent = meta;
-      row.appendChild(m);
-      row.addEventListener("click", () => onPickItem(pane, ref));
-      items.appendChild(row);
-    }
+      return referenceRow(i, ref.shortTitle || ref.title || "Untitled",
+        [ref.year, ref.authors, n ? `${n} highlight${n === 1 ? "" : "s"}` : ""].filter(Boolean).join(" — "));
+    }).join("") || `<p class="ui-help">Nothing found.</p>`;
+    [...items.querySelectorAll("button")].forEach((b, i) => b.addEventListener("click", () => onPickItem(pane, results[i])));
   }
 
   input.addEventListener("input", () => paint(input.value));
@@ -166,8 +141,7 @@ async function renderSearchView(pane) {
 async function onPickItem(pane, ref) {
   const pdfAttachments = (ref.attachments || []).filter((a) => a.isPdf);
   if (pdfAttachments.length === 0) {
-    const status = pane._content.querySelector(".zh-status");
-    if (status) status.textContent = `"${ref.title}" has no PDF attachments.`;
+    pane._content.lastElementChild.textContent = `“${ref.title}” has no PDF.`;
     return;
   }
   if (pdfAttachments.length === 1) {
@@ -181,36 +155,19 @@ async function onPickItem(pane, ref) {
 
 function renderPickAttachView(pane, ref, attachments) {
   const root = pane._content;
-  root.innerHTML = "";
-  root.classList.remove("zh-mode-search", "zh-mode-annotations");
-  root.classList.add("zh-mode-pick-attach");
-
-  root.appendChild(h("div", "zh-section-header", "Choose a PDF attachment"));
-
-  const meta = h("div", "zh-detail-meta");
-  meta.textContent = [ref.year, ref.authors].filter(Boolean).join(" — ");
-  root.appendChild(h("div", "zh-detail-title", ref.title));
-  root.appendChild(meta);
-
-  const list = h("div", "zh-result-list");
-  for (const att of attachments) {
-    const row = document.createElement("div");
-    row.className = "zh-result";
-    const t = document.createElement("span");
-    t.className = "zh-result-title";
-    t.textContent = att.title || "PDF attachment";
-    row.appendChild(t);
-    row.addEventListener("click", () => selectAttachment(pane, ref, att));
-    list.appendChild(row);
-  }
-  root.appendChild(list);
-
-  const back = document.createElement("button");
-  back.className = "zh-back-btn";
-  back.textContent = "Back";
-  back.addEventListener("click", () => renderSearchView(pane));
-  root.appendChild(back);
+  root.innerHTML = `<div class="zh-header">${iconButton(ICON_CHEVRON_LEFT, "Back to the library")}<div><p class="ui-label">${escAttr(ref.title)}</p>
+    <p class="ui-help">${escAttr([ref.year, ref.authors].filter(Boolean).join(" — "))}</p></div></div>
+    <div class="zh-library ui-list"><p class="ui-help">Which PDF?</p>${attachments.map((a, i) => referenceRow(i, a.title || "PDF", "")).join("")}</div>`;
+  const list = root.querySelector(".ui-list");
+  installListKeys(list);
+  list.addEventListener("click", (e) => {
+    const att = attachments[e.target.closest("button")?.dataset.i];
+    if (att) selectAttachment(pane, ref, att);
+  });
+  root.querySelector(".ui-icon-button").addEventListener("click", () => renderSearchView(pane));
 }
+
+const referenceRow = (i, title, meta) => `<button type="button" data-i="${i}"><span class="zotero-pick-ref"><span>${escAttr(title)}</span>${meta ? `<span class="ui-help">${escAttr(meta)}</span>` : ""}</span></button>`;
 
 // ── Mode 3: annotations ──────────────────────────────────────────────
 
@@ -230,38 +187,21 @@ async function selectAttachment(pane, ref, att) {
 
 async function renderAnnotationsView(pane, fromCacheFirst) {
   const root = pane._content;
-  root.innerHTML = "";
-  root.classList.remove("zh-mode-search", "zh-mode-pick-attach");
-  root.classList.add("zh-mode-annotations");
   const z = pane.zotero;
   if (!z || !z.attKey) {
     return renderSearchView(pane);
   }
 
-  // Header
-  const header = document.createElement("div");
-  header.className = "zh-header";
-  const titleEl = document.createElement("a");
-  titleEl.className = "zh-header-title";
-  titleEl.href = pdfLink(z.attKey, 1);
-  titleEl.textContent = z.title;
-  attachExternalLinkHandler(titleEl);
-  header.appendChild(titleEl);
-  const meta = [z.authors, z.year].filter(Boolean).join(" — ");
-  header.appendChild(h("div", "zh-header-meta", meta));
-  const refreshBtn = document.createElement("button");
-  refreshBtn.className = "zh-refresh-btn";
-  refreshBtn.title = "Re-fetch annotations from Zotero";
-  refreshBtn.textContent = "↻";
+  root.innerHTML = `<div class="zh-header">${iconButton(ICON_CHEVRON_LEFT, "Back to the library")}<div><a class="ui-label" href="${escAttr(pdfLink(z.attKey, 1))}">${escAttr(z.title)}</a>
+    <p class="ui-help">${escAttr([z.authors, z.year].filter(Boolean).join(" — "))}</p></div>${iconButton(ICON_REFRESH, "Fetch the highlights again")}</div>
+    <input class="ui-field" type="search" placeholder="Search highlights" autocomplete="off" spellcheck="false" />
+    <div class="ui-dots"></div><div class="zh-list"></div><p class="ui-help"></p>`;
+  const [header, search, colors, list, status] = root.children;
+  const [backBtn, refreshBtn] = header.querySelectorAll(".ui-icon-button");
+  attachExternalLinkHandler(header.querySelector("a"));
   refreshBtn.addEventListener("click", () => fetchAndPaint(pane, /* force */ true));
-  header.appendChild(refreshBtn);
-  // Back arrow — drops the chosen reference and returns to the search
-  // view so a different paper can be picked. Cleared `pane.zotero` so a
-  // restart lands back in search instead of bouncing into annotations.
-  const backBtn = document.createElement("button");
-  backBtn.className = "zh-back-arrow-btn";
-  backBtn.title = "Back to reference search";
-  backBtn.textContent = "←";
+  // Drops the chosen reference, `pane.zotero` with it, so a restart lands
+  // back in the library rather than in the highlights just left.
   backBtn.addEventListener("click", () => {
     pane.zotero = null;
     pane.fileName = "Zotero highlights";
@@ -269,37 +209,15 @@ async function renderAnnotationsView(pane, fromCacheFirst) {
     schedulePersist();
     renderSearchView(pane);
   });
-  header.appendChild(backBtn);
-  root.appendChild(header);
-
-  // Search bar
-  const search = document.createElement("input");
-  search.type = "text";
-  search.className = "zh-annot-search";
-  search.placeholder = "Search highlights…";
-  search.autocomplete = "off";
   search.addEventListener("input", () => {
     pane._zh.query = search.value;
     paintAnnotations(pane);
   });
-  root.appendChild(search);
-
-  // Two-column body: colors + list
-  const body = document.createElement("div");
-  body.className = "zh-body";
-  const colors = h("div", "zh-colors");
-  const list = h("div", "zh-list");
-  body.appendChild(colors);
-  body.appendChild(list);
-  root.appendChild(body);
+  Object.assign(pane._zh, { query: "", activeColor: null });
 
   pane._zh.colorsEl = colors;
   pane._zh.listEl = list;
-  pane._zh.searchEl = search;
 
-  // Loading status
-  const status = h("div", "zh-status", "Loading annotations…");
-  root.appendChild(status);
   pane._zh.statusEl = status;
 
   await fetchAndPaint(pane, /* force */ !fromCacheFirst);
@@ -339,7 +257,7 @@ async function fetchAndPaint(pane, force) {
     paintAnnotations(pane);
   } catch (e) {
     if (pane._zh.statusEl) {
-      pane._zh.statusEl.textContent = "Failed: " + (e?.message || e);
+      pane._zh.statusEl.textContent = "Couldn't fetch the highlights: " + (e?.message || e);
     }
   } finally {
     pane._zh._fetching = false;
@@ -350,32 +268,15 @@ function paintColors(pane) {
   const { annotations, activeColor } = pane._zh;
   const colorsEl = pane._zh.colorsEl;
   if (!colorsEl) return;
-  colorsEl.innerHTML = "";
-  const { colors } = groupByColor(annotations);
-
-  // "All" swatch — empty circle, no fill. Distinguished from a missing
-  // color by the dedicated zh-swatch-all class.
-  const all = document.createElement("button");
-  all.className = "zh-swatch zh-swatch-all" + (activeColor == null ? " active" : "");
-  all.addEventListener("click", () => {
-    pane._zh.activeColor = null;
+  const colors = groupByColor(annotations).colors.filter(Boolean);
+  // One colour is nothing to filter by.
+  colorsEl.hidden = colors.length < 2;
+  colorsEl.innerHTML = colors.map((c, i) => `<button type="button" aria-label="Only colour ${i + 1}" aria-pressed="${activeColor === c}"><i style="--c:${escAttr(c)}"></i></button>`).join("");
+  [...colorsEl.children].forEach((b, i) => b.addEventListener("click", () => {
+    pane._zh.activeColor = activeColor === colors[i] ? null : colors[i];
     paintColors(pane);
     paintAnnotations(pane);
-  });
-  colorsEl.appendChild(all);
-
-  for (const c of colors) {
-    if (!c) continue;
-    const sw = document.createElement("button");
-    sw.className = "zh-swatch" + (activeColor === c ? " active" : "");
-    sw.style.backgroundColor = c;
-    sw.addEventListener("click", () => {
-      pane._zh.activeColor = pane._zh.activeColor === c ? null : c;
-      paintColors(pane);
-      paintAnnotations(pane);
-    });
-    colorsEl.appendChild(sw);
-  }
+  }));
 }
 
 function paintAnnotations(pane) {
@@ -393,7 +294,7 @@ function paintAnnotations(pane) {
 
   listEl.innerHTML = "";
   if (filtered.length === 0) {
-    listEl.appendChild(h("div", "zh-empty", "No highlights match."));
+    listEl.appendChild(h("p", "ui-help", "Nothing found."));
     return;
   }
   for (const ann of filtered) {
@@ -404,7 +305,7 @@ function paintAnnotations(pane) {
 function buildAnnotationRow(pane, ann) {
   const row = document.createElement("div");
   row.className = "zh-annot";
-  if (ann.color) row.style.borderLeftColor = ann.color;
+  if (ann.color) row.style.setProperty("--c", ann.color);
   row.dataset.key = ann.key;
 
   if (ann.text) {
@@ -412,7 +313,7 @@ function buildAnnotationRow(pane, ann) {
     row.appendChild(t);
   }
   if (ann.comment) {
-    const c = h("div", "zh-annot-comment", ann.comment);
+    const c = h("div", "zh-annot-comment ui-help", ann.comment);
     row.appendChild(c);
   }
   // Meta row: the page label is a clickable Zotero link; type (if any)
@@ -422,7 +323,7 @@ function buildAnnotationRow(pane, ann) {
   // to Zotero Helper instead when Settings → Zotero says so, and the
   // label names it.
   {
-    const metaRow = h("div", "zh-annot-meta");
+    const metaRow = h("div", "zh-annot-meta ui-help");
     if (ann.pageLabel) {
       const pageLink = document.createElement("a");
       pageLink.className = "zh-annot-page";

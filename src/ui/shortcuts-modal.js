@@ -16,18 +16,17 @@
  * shortcuts (Cmd+P, Cmd+,, PDF zoom) that have no settings field are
  * listed inline as non-editable rows.
  *
- * Hovering a row reveals an Edit button; clicking it opens Settings to
- * the Shortcuts tab with that shortcut pre-loaded into the search field.
+ * A row that can be changed is a button: it opens Settings at Shortcuts
+ * with that shortcut in the search field.
  */
-import { escHtml, escAttr } from "../settings/settings-tabs.js";
+import { escAttr } from "./controls.js";
+import { openDialog } from "./dialog.js";
 import {
   shortcutCategories,
   renderShortcutKeys,
   PANE_SHORTCUT_KEYS as PANE_KEYS,
   DOC_MODE_SHORTCUT_KEYS as DOC_MODE_KEYS,
 } from "../settings/settings-tabs-shortcuts.js";
-
-let _overlayEl = null;
 
 /** Subsection groupings for the Editor section. Between them they cover
  *  every key in the "Editing" settings category; "Formatting" is its own
@@ -66,8 +65,8 @@ const EDITING_KEYS = [
   "shortcutInsertBreakBefore",
 ];
 
-/** Well-known shortcuts with no settings field — shown without an Edit
- *  affordance. Values use the stored "Mod+…" form so `renderShortcutKeys`
+/** Well-known shortcuts with no settings field — not
+ *  buttons. Values use the stored "Mod+…" form so `renderShortcutKeys`
  *  paints them identically to the editable rows. */
 const APP_EXTRAS = [
   { label: "Command palette", value: "Mod+P" },
@@ -162,7 +161,7 @@ function buildSections(state) {
     sections.push({ title: "Document", items: catItems("General", { only: DOC_MODE_KEYS }) });
     sections.push(editorSection("Editor"));
   }
-  sections.push({ title: "Panes & Panels", items: panes });
+  sections.push({ title: "Panes and panels", items: panes });
   sections.push({ title: "App-wide", items: appWide });
 
   return {
@@ -172,85 +171,30 @@ function buildSections(state) {
 }
 
 function renderRow(state, item) {
-  const value = item.editable ? state.settings[item.key] : item.value;
-  const keys = renderShortcutKeys(value);
-  const edit = item.editable
-    ? `<button class="shortcuts-modal-edit" type="button" data-edit-label="${escAttr(item.label)}">Edit</button>`
-    : "";
-  return `<div class="shortcuts-modal-row${item.editable ? "" : " is-static"}">
-    <span class="shortcuts-modal-row-label">${escHtml(item.label)}</span>
-    <span class="shortcuts-modal-row-keys">${keys}</span>
-    ${edit}
-  </div>`;
+  const keys = renderShortcutKeys(item.editable ? state.settings[item.key] : item.value);
+  const inner = `<span>${escAttr(item.label)}</span><span class="shortcut-sheet-keys">${keys}</span>`;
+  return item.editable
+    ? `<button type="button" title="Change this shortcut" data-label="${escAttr(item.label)}">${inner}</button>`
+    : `<div>${inner}</div>`;
 }
 
-function renderGrid(state, items) {
-  return `<div class="shortcuts-modal-grid">${items.map((it) => renderRow(state, it)).join("")}</div>`;
-}
+const renderGrid = (state, items) =>
+  `<div class="shortcut-sheet-grid">${items.map((it) => renderRow(state, it)).join("")}</div>`;
 
-function renderSubsection(state, sub) {
-  return `<div class="shortcuts-modal-subsection">
-    <h4 class="shortcuts-modal-subsection-title">${escHtml(sub.title)}</h4>
-    ${renderGrid(state, sub.items)}
-  </div>`;
-}
-
-function renderSection(state, section) {
-  const inner = section.subsections
-    ? section.subsections.map((sub) => renderSubsection(state, sub)).join("")
-    : renderGrid(state, section.items);
-  return `<section class="shortcuts-modal-section">
-    <h3 class="shortcuts-modal-section-title">${escHtml(section.title)}</h3>
-    ${inner}
-  </section>`;
-}
+const renderSection = (state, { title, items, subsections }) => `<section class="ui-section"><h4 class="ui-label">${escAttr(title)}</h4>${
+  subsections?.map((s) => `<h5 class="ui-help">${escAttr(s.title)}</h5>${renderGrid(state, s.items)}`).join("") ?? renderGrid(state, items)}</section>`;
 
 export function openShortcutsModal(state) {
-  closeModal();
-
   const { filetypeLabel, sections } = buildSections(state);
-  const body = sections.map((s) => renderSection(state, s)).join("");
-
-  const overlay = document.createElement("div");
-  overlay.className = "shortcuts-modal-overlay";
-  overlay.innerHTML = `
-    <div class="shortcuts-modal" role="dialog" aria-label="Keyboard shortcuts">
-      <div class="shortcuts-modal-header">
-        <div class="shortcuts-modal-title">Keyboard Shortcuts<span class="shortcuts-modal-filetype">${escHtml(filetypeLabel)}</span></div>
-        <button class="shortcuts-modal-close" type="button" aria-label="Close">×</button>
-      </div>
-      <div class="shortcuts-modal-body">${body}</div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  _overlayEl = overlay;
-
-  overlay.addEventListener("mousedown", (e) => {
-    if (e.target === overlay) closeModal();
+  const d = openDialog({
+    title: `Keyboard shortcuts — ${filetypeLabel}`, width: 760, className: "shortcut-sheet", cancelLabel: "Done",
+    body: sections.map((s) => renderSection(state, s)).join(""),
   });
-  overlay.querySelector(".shortcuts-modal-close").addEventListener("click", closeModal);
-
-  overlay.querySelectorAll(".shortcuts-modal-edit").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const label = btn.dataset.editLabel || "";
-      closeModal();
-      const { openSettingsWindow } = await import("../settings/settings-ui.js");
-      openSettingsWindow(state, { tab: "shortcuts", shortcutSearch: label });
-    });
+  d.el.addEventListener("click", async (e) => {
+    const label = e.target.closest("[data-label]")?.dataset.label;
+    if (!label) return;
+    d.close();
+    const { openSettingsWindow } = await import("../settings/settings-ui.js");
+    openSettingsWindow(state, { tab: "shortcuts", shortcutSearch: label });
   });
-
-  document.addEventListener("keydown", onKey, true);
-}
-
-function onKey(e) {
-  if (e.key === "Escape") {
-    e.stopPropagation();
-    closeModal();
-  }
-}
-
-function closeModal() {
-  if (_overlayEl?.parentNode) _overlayEl.parentNode.removeChild(_overlayEl);
-  _overlayEl = null;
-  document.removeEventListener("keydown", onKey, true);
 }
