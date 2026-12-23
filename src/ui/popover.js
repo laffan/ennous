@@ -54,12 +54,18 @@ function clearOfBar(anchor, from) {
   return bar ? { left: from.left, right: from.right, width: from.width, top: bar.top, bottom: bar.bottom } : from;
 }
 
-/** Is `anchor` in something stacked as high as a popover (a modal)? */
-function isRaised(anchor, el) {
+/** How high the thing `anchor` is in is stacked. */
+function stackedAt(anchor) {
+  if (!(anchor instanceof Element)) return 0;
   let top = anchor;
   while (top.parentElement && top.parentElement !== document.body) top = top.parentElement;
-  return Number(getComputedStyle(top).zIndex) >= Number(getComputedStyle(el).zIndex);
+  return Number(getComputedStyle(top).zIndex) || 0;
 }
+
+/** An anchor that is a place rather than an element: `at` is a DOMRect. */
+export const rectAnchor = (at) => ({
+  getBoundingClientRect: () => at, isConnected: true, contains: () => false, setAttribute() {},
+});
 
 export function closePopover() {
   current?.close();
@@ -77,7 +83,9 @@ export function openPopover(anchor, content, { align = "end", label, className =
   if (typeof content === "string") el.innerHTML = content;
   else el.append(content);
   document.body.appendChild(el);
-  if (isRaised(anchor, el)) el.style.zIndex = "var(--z-modal-top)";
+  // From inside a modal, or the Courier's sheet, it opens over that.
+  const under = stackedAt(anchor);
+  if (under >= Number(getComputedStyle(el).zIndex)) el.style.zIndex = Math.max(9999, under + 1);
 
   const place = () => {
     if (!anchor.isConnected) { close(); return; }
@@ -99,8 +107,10 @@ export function openPopover(anchor, content, { align = "end", label, className =
     e.preventDefault();
     e.stopPropagation();
     if (onEscape?.()) return;
+    // Back to the button, unless the caret never left what is being written.
+    const inside = el.contains(document.activeElement) || document.activeElement === document.body;
     close();
-    anchor.focus?.();
+    if (inside) anchor.focus?.();
   };
   const stopWatching = onScreenChange(place);
 

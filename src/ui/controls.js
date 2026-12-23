@@ -124,6 +124,13 @@ export function segmented({ options, value, label, attrs: extra }) {
     `<button type="button"${attrs({ "data-value": v, "aria-pressed": String(String(v) === String(value)) })}>${text}</button>`).join("")}</div>`;
 }
 
+/** One of a set of colours. `colors` is `[[css colour, name], …]`, null for
+ *  none; the buttons carry `data-color`. */
+export function colorDots(colors, value, extra) {
+  return `<div class="ui-dots" role="group"${attrs({ "aria-label": "Colour", ...extra })}>${colors.map(([c, name]) =>
+    `<button type="button"${c ? "" : ' class="is-none"'}${attrs({ "data-color": c || "", title: name, "aria-label": name, "aria-pressed": String((c || "") === (value || "")) })}><i${c ? ` style="--c:${escAttr(c)}"` : ""}></i></button>`).join("")}</div>`;
+}
+
 /** A whole number to type, and its unit. */
 export function numberField({ id, value, unit = "", digits = 4, attrs: extra }) {
   return `<input class="ui-field ui-number" type="text" inputmode="numeric" autocomplete="off"${attrs({ id, value, maxlength: digits, ...extra })} />${unit ? `<span class="ui-help">${unit}</span>` : ""}`;

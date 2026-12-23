@@ -10,6 +10,8 @@
  * the place it took you to.
  */
 
+import { ICON_CLOSE, iconButton } from "../ui/icons.js";
+
 /** Book outlines run to a few hundred entries; a pathological file
  *  shouldn't stall the viewer resolving tens of thousands. */
 const MAX_ENTRIES = 5000;
@@ -21,7 +23,6 @@ const OVERLAY_BELOW = 700;
 
 const CHEVRON_RIGHT = `<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4 L10 8 L6 12"/></svg>`;
 const CHEVRON_DOWN = `<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6 L8 10 L12 6"/></svg>`;
-const CLOSE = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></svg>`;
 
 async function resolveDest(doc, dest) {
   const none = { pageIndex: null, top: null };
@@ -91,14 +92,13 @@ export function createOutlinePanel(body, env) {
   let current = null;
 
   const panel = document.createElement("nav");
-  panel.className = "pdf-outline-panel";
+  panel.className = "ui pdf-outline-panel";
   panel.setAttribute("aria-label", "Outline");
   panel.style.display = "none";
-  panel.innerHTML = `<div class="pdf-outline-head"><span>Contents</span>
-    <button type="button" class="pdf-outline-close" aria-label="Hide the outline" title="Hide the outline">${CLOSE}</button></div>
+  panel.innerHTML = `<div class="pdf-outline-head"><h4 class="ui-label">Contents</h4>${iconButton(ICON_CLOSE, "Hide the outline")}</div>
     <div class="pdf-outline-list"></div>`;
   const list = panel.querySelector(".pdf-outline-list");
-  panel.querySelector(".pdf-outline-close").addEventListener("click", () => setOpen(false));
+  panel.querySelector(".ui-icon-button").addEventListener("click", () => setOpen(false));
   body.insertBefore(panel, body.firstChild);
 
   const overlaid = () => body.clientWidth < OVERLAY_BELOW;
@@ -131,7 +131,7 @@ export function createOutlinePanel(body, env) {
       row.append(toggle, title);
       if (e.pageIndex != null) {
         const page = document.createElement("span");
-        page.className = "pdf-outline-page";
+        page.className = "ui-help";
         page.textContent = String(e.pageIndex + 1);
         row.appendChild(page);
         row.addEventListener("click", () => {

@@ -1,231 +1,42 @@
 /* ===== Courier — triple-Shift quick-send sheet (src/courier/) =====
-   A sheet of paper that happens to be interactive: no boxes, no fills,
-   no chrome beyond a hairline and a soft lift off the page. The
-   controls read as text. Two columns: choices on the left (Sticky /
-   Append, a sticky's scope, the search and its list), and on the right
-   the thing itself, written in place — a sticky, or the end of a
-   document with the new text after it. Sits at
-   --z-courier, above the whole modal band, so it opens over every
-   surface, Zen included. */
+   A dialog that slides up from the foot of the window. Two columns:
+   choices on the left (Sticky / Append / Card, a sticky's scope, the
+   search and its list), and on the right the thing itself, written in
+   place. Sits at --z-courier, above the whole modal band, so it opens
+   over every surface, Zen included. */
 
-.courier-root {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-courier);
-  font-family: var(--ui-font-family);
-  color: var(--fg);
-}
-
-.courier-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.06);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.courier-sheet {
+.courier-root { position: fixed; inset: 0; z-index: var(--z-courier); color: var(--fg); }
+.courier-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / .1); opacity: 0; transition: opacity 200ms ease; }
+.courier-root .courier-sheet {
   position: absolute;
   left: 50%;
   bottom: calc(max(var(--ipad-safe-bottom, 0px), env(safe-area-inset-bottom, 0px)) + 20px);
   width: min(860px, calc(100vw - 32px));
   height: min(500px, calc(100% - var(--top-chrome-inset, 0px) - 48px));
-  max-height: calc(100% - var(--top-chrome-inset, 0px) - 48px);
   display: grid;
   grid-template-columns: minmax(200px, 34%) 1fr;
   padding: 0;
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
-  border-radius: 5px;
   overflow: hidden;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 18px 50px rgba(0, 0, 0, 0.12);
   transform: translate(-50%, calc(100% + 40px));
-  transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-
-/* On a dark page the shadow has nothing to fall on, so the edge has to
-   come from the hairline itself — a little stronger, still quiet.
-   Keyed off the appearance the same way the sticky palette is. */
-html[data-theme="dark"] .courier-sheet {
-  border-color: color-mix(in srgb, var(--fg) 18%, transparent);
-}
-
 .courier-root.open .courier-backdrop { opacity: 1; }
 .courier-root.open .courier-sheet { transform: translate(-50%, 0); }
-
 @media (prefers-reduced-motion: reduce) {
   .courier-sheet, .courier-backdrop { transition-duration: 0.01s; }
 }
 
-/* ---- Controls drop their boxes: they are words on the page. ---- */
-.courier-filter,
-.courier-mode,
-.courier-scope,
-.courier-cancel,
-.courier-send {
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  outline: none;
-  box-shadow: none;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.courier-root [hidden] { display: none !important; }
-
 /* ---- Left column ---- */
-.courier-left {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  padding: 22px 20px 16px 26px;
-  border-right: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
-}
+.courier-left { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 20px 12px 12px 20px; border-right: 1px solid var(--ui-line); }
+.courier-left > * { flex: none; }
+.courier-left > .courier-list { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.courier-list .ui-help { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.courier-list > .ui-help { max-width: none; }
 
-/* Segmented text buttons: the choice in full ink and underlined, the
-   rest faded. */
-.courier-seg {
-  display: flex;
-  gap: 16px;
-}
-
-.courier-mode,
-.courier-scope {
-  padding: 2px 0 3px;
-  cursor: pointer;
-  opacity: 0.4;
-  border-bottom: 1px solid transparent;
-  transition: opacity 0.15s, border-color 0.15s;
-}
-
-.courier-mode { font-size: 14px; }
-.courier-scope { font-size: 12px; }
-
-.courier-mode:hover,
-.courier-scope:hover { opacity: 0.75; }
-
-.courier-mode.active,
-.courier-scope.active {
-  opacity: 1;
-  border-bottom-color: currentColor;
-}
-
-.courier-mode:focus-visible,
-.courier-scope:focus-visible { opacity: 0.85; }
-
-.courier-filter {
-  width: 100%;
-  font-size: 13px;
-  padding: 4px 0 6px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
-  transition: border-color 0.15s;
-}
-
-.courier-filter:focus {
-  border-bottom-color: color-mix(in srgb, var(--fg) 28%, transparent);
-}
-
-.courier-filter::placeholder {
-  color: var(--fg);
-  opacity: 0.3;
-}
-
-.courier-list {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  font-size: 13px;
-  scrollbar-width: thin;
-}
-
-.courier-group {
-  padding: 10px 0 2px;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.35;
-}
-
-.courier-group:first-child { padding-top: 2px; }
-
-/* Rows are plain lines; the chosen one is simply the one in full ink,
-   marked by a short rule in the margin. */
-.courier-row {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 3px 0 3px 12px;
-  cursor: pointer;
-  user-select: none;
-  opacity: 0.55;
-  transition: opacity 0.12s;
-}
-
-.courier-row:hover { opacity: 0.85; }
-.courier-row.selected { opacity: 1; }
-
-.courier-row.selected::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 6px;
-  height: 1px;
-  background: currentColor;
-}
-
-.courier-row-label,
-.courier-row-detail {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.courier-row-detail {
-  margin-left: auto;
-  flex: 0 1 auto;
-  min-width: 0;
-  font-size: 11px;
-  opacity: 0.55;
-}
-
-.courier-empty {
-  padding: 10px 0;
-  font-size: 12px;
-  opacity: 0.35;
-}
-
-/* ---- Right column: message, preview, actions ---- */
-.courier-right {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 0;
-  min-width: 0;
-  padding: 22px 28px 16px;
-}
-
-/* The surface the note is written on: a sticky, or a document's end. */
-.courier-canvas {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.courier-canvas-hint {
-  margin: auto;
-  font-size: 12px;
-  opacity: 0.35;
-}
+/* ---- Right column: the surface, the actions ---- */
+.courier-right { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; padding: 20px; }
+.courier-canvas { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.courier-canvas > .courier-canvas-hint { margin: auto; }
 
 /* Sticky — the real sticky markup and palette (sticky-notes.css), at
    its default size, held still and centred with room all round for its
@@ -252,11 +63,8 @@ html[data-theme="dark"] .courier-sheet {
 
 /* Append — the document's last lines, faded and fixed, then the new
    text in a live editor built like every other document surface. */
-.courier-doc-name {
-  flex: 0 0 auto;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  opacity: 0.4;
+.courier-canvas .courier-doc-name {
+  flex: none;
   margin-bottom: 6px;
   /* Line up with the text: CodeMirror pads each line 6px on the left. */
   padding-left: 6px;
@@ -296,43 +104,9 @@ html[data-theme="dark"] .courier-sheet {
   mask-image: linear-gradient(to bottom, transparent, #000 2.5em);
 }
 
-.courier-actions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.courier-error {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 12px;
-  color: #c0504d;
-}
-
-.courier-cancel,
-.courier-send {
-  font-size: 13px;
-  padding: 4px 0;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.courier-cancel { opacity: 0.4; }
-.courier-cancel:hover { opacity: 0.8; }
-
-.courier-send { font-weight: 600; }
-.courier-send:hover:not(:disabled) { opacity: 0.7; }
-
-.courier-send:disabled {
-  opacity: 0.2;
-  cursor: default;
-}
-
-.courier-cancel:focus-visible,
-.courier-send:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+.courier-actions { display: flex; align-items: center; gap: 8px; }
+.courier-actions .ui-button { min-width: 72px; }
+.courier-actions .courier-error { flex: 1; min-width: 0; color: var(--ui-danger, #c4262e); }
 
 /* Narrow windows stack the columns, and the sheet takes nearly the
    window's height so both halves have room: the choices above, the
@@ -342,17 +116,17 @@ html[data-theme="dark"] .courier-sheet {
    grid item doesn't bind while its track is sized), which left an
    append no editor at all and a sticky crushed flat. */
 @media (max-width: 620px) {
-  .courier-sheet {
+  .courier-root .courier-sheet {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(150px, 34%) minmax(0, 1fr);
     height: min(780px, calc(100% - var(--top-chrome-inset, 0px) - 48px));
   }
   .courier-left {
     border-right: none;
-    border-bottom: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
-    padding: 16px 18px 10px;
+    border-bottom: 1px solid var(--ui-line);
+    padding: 16px 16px 8px;
   }
-  .courier-right { padding: 16px 18px 14px; }
+  .courier-right { padding: 16px; }
   .courier-right .courier-sticky-stage,
   .courier-right .courier-card-stage { padding: 12px; }
 }

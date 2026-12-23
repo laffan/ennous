@@ -1,130 +1,43 @@
 /**
- * Footer Add (+) popup — surfaces the create actions that used to live
- * in the top row of the files panel (New Doc / New Notebook / New
- * Folder / New Project) plus the Local Folder mount action that used to
- * live under Settings > Sync > Local Sync. Anchored to the Add button
- * in the panel footer; closes on click outside, Esc, or after selection.
+ * The footer's Add (+) menu: a new document, notebook, stack, folder,
+ * project or desk, or a folder on this computer to sync.
  */
-
 import { typeIcons, showCreateWithParentModal, collectParentFolders } from "./files-panel-shared.js";
 import { showPromptModal } from "../ui/dialog.js";
+import { openMenu } from "../ui/menu.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
-let openPopup = null;
-
 export function mountAddPopup(state, anchorEl) {
-  if (openPopup) { closePopup(); return; }
-
-  const popup = document.createElement("div");
-  popup.className = "panel-add-popup";
-  const localFolderBtn = IS_TAURI
-    ? `<button type="button" data-action="new-local-folder">${typeIcons.localSync}<span>Add Local Folder</span></button>`
-    : "";
-  // The desk-switcher's "Add desk" entry is hidden in the all-desks view,
-  // so surface desk creation here instead.
-  const newDeskBtn = state.settings?.deskDisplayMode === "all"
-    ? `<button type="button" data-action="new-desk">${typeIcons.desk}<span>New Desk</span></button>`
-    : "";
-  popup.innerHTML = `
-    <button type="button" data-action="new-doc">${typeIcons.document}<span>New Doc</span></button>
-    <button type="button" data-action="new-notebook">${typeIcons.notebook}<span>New Notebook</span></button>
-    <button type="button" data-action="new-stack">${typeIcons.stack}<span>New Stack</span></button>
-    <button type="button" data-action="new-folder">${typeIcons.folder}<span>New Folder</span></button>
-    <button type="button" data-action="new-project">${typeIcons.project}<span>New Project</span></button>
-    ${localFolderBtn}
-    ${newDeskBtn}
-  `;
-  document.body.appendChild(popup);
-
-  // Position above the anchor (the Add button) with a small gap. The
-  // popup is rendered before being positioned so its measured width can
-  // be lined up with the anchor's left edge.
-  const rect = anchorEl.getBoundingClientRect();
-  popup.style.left = rect.left + "px";
-  popup.style.top = (rect.top - popup.offsetHeight - 8) + "px";
-
-  popup.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-action]");
-    if (!btn) return;
-    const action = btn.dataset.action;
-    closePopup();
-    if (action === "new-doc") {
-      state.newFile();
-    } else if (action === "new-notebook") {
-      showPromptModal({
-        title: "New notebook",
-        label: "Name",
-        placeholder: "New Notebook",
-        initialValue: "New Notebook",
-        confirmLabel: "Create",
-        onConfirm: async (name) => { await state.createNotebook(name); },
-      });
-    } else if (action === "new-stack") {
-      showPromptModal({
-        title: "New stack",
-        label: "Name",
-        placeholder: "New Stack",
-        initialValue: "New Stack",
-        confirmLabel: "Create",
-        onConfirm: async (name) => { await state.createStack(name); },
-      });
-    } else if (action === "new-folder") {
-      // Folders and projects go through the same name-first modal flow
-      // as notebooks and stacks, with an extra Location picker (desk
-      // root or any folder) so the new container lands where it belongs.
-      showCreateWithParentModal({
-        title: "New folder",
-        placeholder: "New Folder",
-        initialValue: "New Folder",
-        parentFolders: collectParentFolders(state),
-        onConfirm: async (name, parentId) => { await state.createFolder(name, parentId); },
-      });
-    } else if (action === "new-project") {
-      showCreateWithParentModal({
-        title: "New project",
-        placeholder: "New Project",
-        initialValue: "New Project",
-        parentFolders: collectParentFolders(state),
-        onConfirm: async (name, parentId) => { await state.createProject(name, parentId); },
-      });
-    } else if (action === "new-desk") {
-      const { startNewDeskFlow } = await import("./new-desk-flow.js");
-      await startNewDeskFlow(state);
-    } else if (action === "new-local-folder") {
-      const { addLocalSyncFolder } = await import("../sync/local-sync.js");
-      // Stamp the new mount with the currently active desk. Rust
-      // persists settings.json inside local_sync_add, so we mirror the
-      // returned folder into the in-memory cache rather than writing it
-      // back from here — Rust already owns this key, and a second write
-      // would only race its own.
-      const folder = await addLocalSyncFolder(state.settings?.activeDeskId || null);
-      if (!folder) return;
-      state.settings.localSyncFolders = (state.settings.localSyncFolders || []).concat(folder);
-      state.emit("local-sync-changed");
-    }
+  const named = (what, create) => () => showPromptModal({
+    title: `New ${what.toLowerCase()}`, label: "Name", placeholder: `New ${what}`, initialValue: `New ${what}`, confirmLabel: "Create",
+    onConfirm: async (name) => { await create(name); },
   });
-
-  // Close on click outside or Esc.
-  const onDocMouseDown = (e) => {
-    if (popup.contains(e.target) || anchorEl.contains(e.target)) return;
-    closePopup();
-  };
-  const onKey = (e) => { if (e.key === "Escape") closePopup(); };
-  // Attach one tick later so the click that opened the popup isn't
-  // immediately consumed as a click-outside.
-  setTimeout(() => {
-    document.addEventListener("mousedown", onDocMouseDown);
-    document.addEventListener("keydown", onKey);
-  }, 0);
-
-  openPopup = { el: popup, onDocMouseDown, onKey };
+  // Folders and projects are asked where they go as well.
+  const placed = (what, create) => () => showCreateWithParentModal({
+    title: `New ${what.toLowerCase()}`, placeholder: `New ${what}`, initialValue: `New ${what}`,
+    parentFolders: collectParentFolders(state),
+    onConfirm: async (name, parentId) => { await create(name, parentId); },
+  });
+  openMenu(anchorEl, [
+    { label: "New document", icon: typeIcons.document, onPick: () => state.newFile() },
+    { label: "New notebook", icon: typeIcons.notebook, onPick: named("Notebook", (name) => state.createNotebook(name)) },
+    { label: "New stack", icon: typeIcons.stack, onPick: named("Stack", (name) => state.createStack(name)) },
+    { label: "New folder", icon: typeIcons.folder, onPick: placed("Folder", (name, parentId) => state.createFolder(name, parentId)) },
+    { label: "New project", icon: typeIcons.project, onPick: placed("Project", (name, parentId) => state.createProject(name, parentId)) },
+    ...(IS_TAURI ? [{ label: "Add local folder", icon: typeIcons.localSync, onPick: () => addLocalFolder(state) }] : []),
+    // The desk switcher, which has its own, is hidden in the all-desks view.
+    ...(state.settings?.deskDisplayMode === "all" ? [{ label: "New desk", icon: typeIcons.desk, onPick: async () => (await import("./new-desk-flow.js")).startNewDeskFlow(state) }] : []),
+  ], { label: "Add", align: "start", above: true });
 }
 
-export function closePopup() {
-  if (!openPopup) return;
-  document.removeEventListener("mousedown", openPopup.onDocMouseDown);
-  document.removeEventListener("keydown", openPopup.onKey);
-  openPopup.el.remove();
-  openPopup = null;
+async function addLocalFolder(state) {
+  const { addLocalSyncFolder } = await import("../sync/local-sync.js");
+  // The active desk's. Rust writes settings.json inside local_sync_add, so
+  // the returned folder is mirrored into memory rather than saved from
+  // here: a second write would only race its own.
+  const folder = await addLocalSyncFolder(state.settings?.activeDeskId || null);
+  if (!folder) return;
+  state.settings.localSyncFolders = (state.settings.localSyncFolders || []).concat(folder);
+  state.emit("local-sync-changed");
 }

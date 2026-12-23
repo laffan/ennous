@@ -9,9 +9,7 @@ export const BOOKMARK_STAMP_CURSOR: string;
 export function bookmarkGlyph(color: string, size?: number): string;
 export function escHtml(str: string): string;
 export function closeBookmarkPopup(): void;
-export function isBookmarkPopupOpen(el?: Element): boolean;
 export function pointAnchor(x: number, y: number): Anchor;
-export function mountBookmarkPopup(el: HTMLElement, anchor: Anchor): void;
 export function openBookmarkEditor(o: {
   anchor: Anchor; title: string; name?: string; color?: string; saveLabel: string;
   onSave: (name: string, color: string) => void; onDelete?: () => void;

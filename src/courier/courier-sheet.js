@@ -28,20 +28,13 @@ import { MODES, STICKY_SCOPES, buildLocations, matchesFilter } from "./courier-d
 import { deliver, readDocumentText } from "./courier-send.js";
 import { lastMode, lastScope, lastLocation, lastCardMeta, rememberSend, slotFor } from "./courier-store.js";
 import { mountAppendEditor, documentTail } from "./courier-append-editor.js";
+import { button, escAttr, segmented } from "../ui/controls.js";
 import { ctxIconFor, DEFAULT_FONT } from "../sticky/sticky-shared.js";
 
 /** Scope → the sticky kind whose paper and glyph it wears. */
 const STICKY_KIND = { document: "file", desk: "desk", global: "global" };
 
 let open = null; // the live sheet's handle, or null
-
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-
-function segButtons(items, cls) {
-  return items.map((it) => `<button type="button" class="${cls}" data-id="${it.id}">${esc(it.label)}</button>`).join("");
-}
 
 export function toggleCourier(state) {
   if (open) { open.close(); return; }
@@ -56,30 +49,30 @@ export function openCourier(state) {
   root.className = "courier-root";
   root.innerHTML = `
     <div class="courier-backdrop"></div>
-    <div class="courier-sheet" role="dialog" aria-modal="true" aria-label="Courier">
+    <div class="courier-sheet ui ui-dialog" role="dialog" aria-modal="true" aria-label="Courier">
       <div class="courier-left">
-        <div class="courier-seg courier-modes" role="group" aria-label="What to make">${segButtons(MODES, "courier-mode")}</div>
-        <div class="courier-seg courier-scopes" role="group" aria-label="Sticky scope">${segButtons(STICKY_SCOPES, "courier-scope")}</div>
-        <input class="courier-filter" type="text" aria-label="Search" autocomplete="off" spellcheck="false" />
-        <div class="courier-list" role="listbox" aria-label="Destinations"></div>
+        ${segmented({ options: MODES.map((m) => [m.id, m.label]), label: "What to make", attrs: { "data-seg": "mode" } })}
+        ${segmented({ options: STICKY_SCOPES.map((s) => [s.id, s.label]), label: "Where the sticky shows", attrs: { "data-seg": "scope" } })}
+        <input class="courier-filter ui-field" type="search" aria-label="Search" autocomplete="off" spellcheck="false" />
+        <div class="courier-list ui-list" aria-label="Destinations"></div>
       </div>
       <div class="courier-right">
         <div class="courier-canvas"></div>
         <div class="courier-actions">
-          <span class="courier-error" role="alert"></span>
-          <button type="button" class="courier-cancel">Cancel</button>
-          <button type="button" class="courier-send" disabled>Send</button>
+          <span class="courier-error ui-help" role="alert"></span>
+          ${button("Cancel", { attrs: { "data-act": "cancel" } })}
+          ${button("Send", { kind: "primary", attrs: { "data-act": "send", disabled: true } })}
         </div>
       </div>
     </div>`;
   document.body.appendChild(root);
 
   const sheet = root.querySelector(".courier-sheet");
-  const scopesEl = root.querySelector(".courier-scopes");
+  const scopesEl = root.querySelector('[data-seg="scope"]');
   const filterEl = root.querySelector(".courier-filter");
   const listEl = root.querySelector(".courier-list");
   const canvasEl = root.querySelector(".courier-canvas");
-  const sendEl = root.querySelector(".courier-send");
+  const sendEl = root.querySelector('[data-act="send"]');
   const errorEl = root.querySelector(".courier-error");
 
   let mode = MODES.some((m) => m.id === lastMode(state)) ? lastMode(state) : "sticky";
@@ -129,7 +122,7 @@ export function openCourier(state) {
       <div class="sticky-note sticky-${kind} active courier-sticky">
         <div class="sticky-note-titlebar">
           <span class="sticky-note-btn sticky-note-context" aria-hidden="true">${ctxIconFor(kind)}</span>
-          <span class="sticky-note-excerpt courier-sticky-where">${esc(where)}</span>
+          <span class="sticky-note-excerpt courier-sticky-where">${escAttr(where)}</span>
         </div>
         <textarea class="sticky-note-text" placeholder="Note…" spellcheck="false" aria-label="Sticky note"></textarea>
       </div>`;
@@ -150,7 +143,7 @@ export function openCourier(state) {
     canvasEl.className = "courier-canvas courier-card-stage";
     const { createCardElement } = await import("../cards/card-element.js");
     if (seq !== surfaceSeq || !open) return;
-    canvasEl.innerHTML = `<div class="courier-doc-name courier-card-where">${esc(cardWhere(selected()))}</div>`;
+    canvasEl.innerHTML = `<div class="ui-help courier-doc-name courier-card-where">${escAttr(cardWhere(selected()))}</div>`;
     cardEl = createCardElement({
       appState: state,
       body: message,
@@ -175,7 +168,7 @@ export function openCourier(state) {
   async function mountAppend(loc, seq) {
     canvasEl.className = "courier-canvas courier-doc-stage";
     if (!loc) {
-      canvasEl.innerHTML = `<div class="courier-canvas-hint">Choose a document to append to.</div>`;
+      canvasEl.innerHTML = `<p class="courier-canvas-hint ui-help">Choose a document to append to.</p>`;
       return;
     }
     let existing = docText.get(loc.fileId);
@@ -186,7 +179,7 @@ export function openCourier(state) {
       if (seq !== surfaceSeq || !open) return;
     }
     const { tail, clipped } = documentTail(existing);
-    canvasEl.innerHTML = `<div class="courier-doc-name">${esc(loc.label)}</div><div class="courier-doc-editor"></div>`;
+    canvasEl.innerHTML = `<div class="ui-help courier-doc-name">${escAttr(loc.label)}</div><div class="courier-doc-editor"></div>`;
     appendEditor = mountAppendEditor(state, canvasEl.querySelector(".courier-doc-editor"), {
       existing: tail,
       message,
@@ -231,10 +224,9 @@ export function openCourier(state) {
 
   function select(key) {
     selectedKey = key;
-    for (const el of listEl.querySelectorAll(".courier-row")) {
+    for (const el of listEl.querySelectorAll("button")) {
       const on = el.dataset.key === key;
-      el.classList.toggle("selected", on);
-      el.setAttribute("aria-selected", String(on));
+      el.setAttribute("aria-current", String(on));
       // Scroll the list itself, never its ancestors (README-TECHNICAL:
       // scrollIntoView reaches every scrollable ancestor).
       if (on) {
@@ -255,15 +247,13 @@ export function openCourier(state) {
     const parts = [];
     for (const r of visible) {
       if (r.group !== lastGroup) {
-        parts.push(`<div class="courier-group" role="presentation">${esc(r.group)}</div>`);
+        parts.push(`<p class="ui-help">${escAttr(r.group)}</p>`);
         lastGroup = r.group;
       }
-      parts.push(`<div class="courier-row" role="option" data-key="${esc(r.key)}">
-        <span class="courier-row-label">${esc(r.label)}</span>${r.detail ? `<span class="courier-row-detail">${esc(r.detail)}</span>` : ""}
-      </div>`);
+      parts.push(`<button type="button" data-key="${escAttr(r.key)}"><span class="ui-list-name">${escAttr(r.label)}</span>${r.detail ? `<span class="ui-help">${escAttr(r.detail)}</span>` : ""}</button>`);
     }
     if (!visible.length && needsLocation()) {
-      parts.push(`<div class="courier-empty">${rows.length ? "Nothing matches." : "Nothing here yet."}</div>`);
+      parts.push(`<p class="ui-help">${rows.length ? "Nothing found." : "Nothing here yet."}</p>`);
     }
     listEl.innerHTML = parts.join("");
     select(selectedKey);
@@ -272,14 +262,15 @@ export function openCourier(state) {
   /** Re-lay the left column for the current mode / scope. */
   function applyChoice() {
     errorEl.textContent = "";
-    for (const b of root.querySelectorAll(".courier-mode")) b.classList.toggle("active", b.dataset.id === mode);
-    for (const b of root.querySelectorAll(".courier-scope")) b.classList.toggle("active", b.dataset.id === scope);
+    for (const b of root.querySelectorAll("[data-seg] button")) {
+      b.setAttribute("aria-pressed", String(b.dataset.value === (b.parentElement.dataset.seg === "mode" ? mode : scope)));
+    }
     scopesEl.hidden = mode !== "sticky";
     const searchable = needsLocation();
     filterEl.hidden = !searchable;
     listEl.hidden = !searchable;
     filterEl.value = "";
-    filterEl.placeholder = (mode === "sticky" && scope === "desk") || mode === "card" ? "Search desks…" : "Search documents…";
+    filterEl.placeholder = (mode === "sticky" && scope === "desk") || mode === "card" ? "Search desks" : "Search documents";
     rows = searchable ? buildLocations(state, mode, scope) : [];
     // Every list reopens on its last pick; with none (or a desk since
     // archived) a card starts on the active desk, first in the list.
@@ -344,7 +335,7 @@ export function openCourier(state) {
 
   // Escape at window capture — ahead of Zen's document-capture Escape.
   function onWindowKey(e) {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || document.querySelector(".ui-popover")) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     close();
@@ -361,15 +352,13 @@ export function openCourier(state) {
     }
   });
 
-  root.querySelector(".courier-modes").addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest(".courier-mode") : null;
-    if (b && b.dataset.id !== mode) { mode = b.dataset.id; applyChoice(); }
-    if (b) focusSurface();
-  });
-  scopesEl.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest(".courier-scope") : null;
-    if (b && b.dataset.id !== scope) { scope = b.dataset.id; applyChoice(); }
-    if (b) focusSurface();
+  root.querySelector(".courier-left").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-seg] button");
+    if (!b) return;
+    const id = b.dataset.value;
+    if (b.parentElement.dataset.seg === "mode") { if (id !== mode) { mode = id; applyChoice(); } }
+    else if (id !== scope) { scope = id; applyChoice(); }
+    focusSurface();
   });
 
   filterEl.addEventListener("input", renderList);
@@ -385,14 +374,14 @@ export function openCourier(state) {
   // Commit on pointerdown, the way every menu floating over an editor
   // does here (README-TECHNICAL: click is too late on iOS).
   listEl.addEventListener("pointerdown", (e) => {
-    const row = e.target instanceof Element ? e.target.closest(".courier-row") : null;
+    const row = e.target instanceof Element ? e.target.closest("button") : null;
     if (!row) return;
     e.preventDefault();
     select(row.dataset.key);
   });
 
   root.querySelector(".courier-backdrop").addEventListener("pointerdown", (e) => { e.preventDefault(); close(); });
-  root.querySelector(".courier-cancel").addEventListener("click", close);
+  root.querySelector('[data-act="cancel"]').addEventListener("click", close);
   sendEl.addEventListener("click", () => void send());
 
   open = { close };

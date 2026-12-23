@@ -1,4 +1,4 @@
-/* ===== PDF bookmarks (page buttons, popovers, list popup) =====
+/* ===== PDF bookmarks (page buttons, clips, popovers) =====
    See src/pdf/pdf-bookmarks.js. */
 
 /* Page-hover bookmark button — the upper-right twin of the Zotero
@@ -88,160 +88,6 @@
   background: rgba(0, 0, 0, 0.55);
 }
 
-/* Toolbar Bookmarks button (first control in the bottom bar). */
-.pdf-bookmark-btn svg {
-  width: 13px;
-  height: 13px;
-}
-
-/* ── Create / edit popover ─────────────────────────────────────────── */
-.pdf-bm-popover {
-  position: fixed;
-  z-index: 3000;
-  width: 240px;
-  background: var(--theme-bg, var(--bg));
-  color: var(--fg);
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-  padding: 10px;
-  font-family: var(--ui-font-family);
-  font-size: 12px;
-  box-sizing: border-box;
-}
-.pdf-bm-popover-title {
-  font-weight: 600;
-  margin-bottom: 8px;
-  opacity: 0.85;
-}
-.pdf-bm-name {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 5px 8px;
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 5px;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  outline: none;
-}
-.pdf-bm-name:focus {
-  border-color: var(--fg);
-}
-.pdf-bm-colors {
-  display: flex;
-  gap: 6px;
-  margin: 10px 0;
-}
-.pdf-bm-swatch {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  background: var(--bm-color);
-  cursor: pointer;
-  padding: 0;
-  box-sizing: border-box;
-}
-.pdf-bm-swatch.active {
-  border-color: var(--fg);
-}
-.pdf-bm-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.pdf-bm-actions-spacer { flex: 1; }
-.pdf-bm-btn {
-  background: transparent;
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  color: var(--fg);
-  border-radius: 5px;
-  padding: 4px 10px;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.pdf-bm-btn:hover { background: rgba(128, 128, 128, 0.12); }
-.pdf-bm-delete {
-  color: #dc3232;
-  border-color: rgba(220, 50, 50, 0.35);
-}
-.pdf-bm-delete:hover { background: rgba(220, 50, 50, 0.12); }
-
-/* ── Bookmark list popup ───────────────────────────────────────────── */
-.pdf-bm-popup {
-  position: fixed;
-  z-index: 3000;
-  min-width: 220px;
-  max-width: 320px;
-  max-height: 50vh;
-  overflow-y: auto;
-  background: var(--theme-bg, var(--bg));
-  color: var(--fg);
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-  padding: 4px;
-  font-family: var(--ui-font-family);
-  font-size: 12px;
-  box-sizing: border-box;
-}
-.pdf-bm-empty {
-  padding: 10px 12px;
-  opacity: 0.6;
-}
-.pdf-bm-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-.pdf-bm-row:hover {
-  background: rgba(128, 128, 128, 0.12);
-}
-.pdf-bm-dot {
-  flex: 0 0 auto;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--bm-color);
-}
-.pdf-bm-row-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pdf-bm-row-page {
-  flex: 0 0 auto;
-  opacity: 0.55;
-  font-size: 11px;
-}
-.pdf-bm-row-btn {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  border-radius: 3px;
-  color: var(--fg);
-  cursor: pointer;
-  padding: 0;
-  opacity: 0;
-  font-size: 13px;
-  line-height: 1;
-}
-.pdf-bm-row:hover .pdf-bm-row-btn { opacity: 0.5; }
-.pdf-bm-row-btn:hover { opacity: 1 !important; background: rgba(128, 128, 128, 0.18); }
-.pdf-bm-row-btn svg { width: 11px; height: 11px; }
-
 /* ── Shelf integration ─────────────────────────────────────────────── */
 .pdf-shelf-thumb { position: relative; }
 .pdf-shelf-bm-badge {
@@ -266,7 +112,7 @@
 
 /* Selected shelf cards (cmd/shift-click multi-select). */
 .pdf-shelf-card.selected .pdf-shelf-thumb {
-  outline: 2px solid rgba(70, 130, 220, 0.85);
+  outline: 2px solid var(--fg);
   outline-offset: 1px;
   border-color: transparent;
 }
@@ -360,50 +206,29 @@ body.cmd-held .pdf-clip-dot {
   filter: brightness(1.15);
 }
 
-/* A clip's row in the bookmark list wears the tab shape instead of the
-   round page-bookmark dot. */
-.pdf-bm-dot.is-clip {
-  width: 12px;
-  height: 9px;
-  border-radius: 0;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+/* ---- Bookmark popovers (ui/bookmark-ui.js), PDFs' and notebooks' ---- */
+
+.ui-popover.bm-editor { width: 240px; }
+.bm-editor > div { display: grid; gap: 10px; }
+.ui-popover.bm-palette { width: max-content; padding: 8px 10px; }
+.bm-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.bm-editor .bm-actions .danger:first-child { margin: 0 auto 0 -8px; }
+.bm-palette .bm-actions { justify-content: flex-start; margin: 6px -4px 0; }
+.bm-palette .ui-button { height: var(--ui-control); }
+
+.ui-popover.bm-list { width: max-content; min-width: 220px; max-width: 320px; padding: 4px; }
+.bm-list > div > .ui-help { padding: 6px 8px; }
+.bm-row { display: flex; align-items: center; padding-right: 3px; border-radius: var(--ui-radius); }
+.bm-row:hover { background: var(--ui-hover); }
+.bm-row-main { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; padding: 3px 8px; border: 0; border-radius: var(--ui-radius); background: none; text-align: left; }
+.bm-row .ui-icon-button { width: 22px; height: 22px; opacity: 0; }
+.bm-row .ui-icon-button svg { width: 15px; height: 15px; }
+.bm-row:hover .ui-icon-button, .bm-row:focus-within .ui-icon-button { opacity: 1; }
+.bm-add { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--ui-line); }
+@media (pointer: coarse) {
+  .bm-row-main { min-height: 40px; }
+  .bm-row .ui-icon-button { width: 36px; height: 36px; opacity: 1; }
 }
-
-/* ── Shared bookmark UI (ui/bookmark-ui.js) — notebooks use it too ── */
-
-/* List rows carry the ribbon in the bookmark's colour. */
-.bm-row-icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
-}
-
-/* Add Bookmark, at the foot of the list: arms the stamp. */
-.bm-add-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  margin-top: 2px;
-  padding: 7px 8px;
-  border: none;
-  border-top: 1px solid var(--panel-border, rgba(128, 128, 128, 0.25));
-  border-radius: 0 0 5px 5px;
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  opacity: 0.75;
-}
-.bm-add-row:hover { opacity: 1; background: rgba(128, 128, 128, 0.12); }
-.bm-add-row svg { width: 13px; height: 13px; flex: 0 0 auto; }
-
-/* The colour-only palette a stamped notebook bookmark opens. */
-.pdf-bm-popover.bm-palette { width: auto; }
-.pdf-bm-popover.bm-palette .pdf-bm-colors { margin: 0; }
-.pdf-bm-popover.bm-palette .pdf-bm-actions { margin-top: 8px; }
 
 /* The armed stamp's pointer, over this surface's pages only. */
 body.bookmark-stamping-pdf .pdf-page-wrapper,

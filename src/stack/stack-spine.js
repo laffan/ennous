@@ -6,6 +6,8 @@
  * Left edge is a resize affordance for the item to the left.
  */
 
+import { colorDots } from "../ui/controls.js";
+import { openPopover } from "../ui/popover.js";
 import { findNodeByFileId, findNode } from "../state/tree-helpers.js";
 import { typeIcons } from "../sidebar/files-panel-shared.js";
 
@@ -176,30 +178,17 @@ function _getPdfMeta(fileId) {
 }
 
 const PRESET_COLORS = [
-  null, "#ef4444", "#f97316", "#eab308",
-  "#22c55e", "#3b82f6", "#8b5cf6",
-  "#ec4899", "#6b7280", "#1e293b",
+  [null, "No colour"], ["#ef4444", "Red"], ["#f97316", "Orange"], ["#eab308", "Yellow"],
+  ["#22c55e", "Green"], ["#3b82f6", "Blue"], ["#8b5cf6", "Purple"],
+  ["#ec4899", "Pink"], ["#6b7280", "Grey"], ["#1e293b", "Slate"],
 ];
 
 function openColorPicker(anchorEl, currentColor, onPick) {
-  document.querySelectorAll(".stack-color-picker").forEach((el) => el.remove());
-  const picker = document.createElement("div");
-  picker.className = "stack-color-picker";
-  for (const color of PRESET_COLORS) {
-    const swatch = document.createElement("button");
-    swatch.className = "stack-color-swatch";
-    if (color) swatch.style.backgroundColor = color;
-    else { swatch.classList.add("stack-color-swatch-none"); swatch.innerHTML = "×"; }
-    if (color === currentColor || (!color && !currentColor)) swatch.classList.add("stack-color-swatch-active");
-    swatch.addEventListener("click", () => { onPick(color); picker.remove(); cleanup(); });
-    picker.appendChild(swatch);
-  }
-  document.body.appendChild(picker);
-  const rect = anchorEl.getBoundingClientRect();
-  picker.style.left = (rect.left + rect.width / 2 - picker.offsetWidth / 2) + "px";
-  picker.style.top = (rect.bottom + 6) + "px";
-  const cleanup = () => { document.removeEventListener("pointerdown", onOut); document.removeEventListener("keydown", onEsc); };
-  const onOut = (e) => { if (!picker.contains(e.target) && !anchorEl.contains(e.target)) { picker.remove(); cleanup(); } };
-  const onEsc = (e) => { if (e.key === "Escape") { picker.remove(); cleanup(); } };
-  setTimeout(() => { document.addEventListener("pointerdown", onOut); document.addEventListener("keydown", onEsc); }, 0);
+  const popover = openPopover(anchorEl, colorDots(PRESET_COLORS, currentColor), { align: "center", className: "stack-colors", label: "Colour" });
+  popover?.el.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    popover.close();
+    onPick(b.dataset.color || null);
+  });
 }

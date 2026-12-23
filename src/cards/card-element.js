@@ -222,12 +222,6 @@ export function createCardElement(o) {
           onPick: (c) => o.onAction?.("color", e, c),
           actions: meta.bgColor ? [{ label: "No colour", run: () => o.onAction?.("color", e, null) }] : [],
         });
-        // The palette mounts on <body> in the popover band; a card in a
-        // sheet above that band (Courier, at --z-courier) needs it over
-        // the sheet, not behind it.
-        const sheet = el.closest(".courier-root");
-        const pop = document.querySelector(".bm-palette");
-        if (sheet && pop) pop.style.zIndex = "calc(var(--z-courier) + 2)";
         return;
       }
       if (act === "insert") markInsertPoint(false);

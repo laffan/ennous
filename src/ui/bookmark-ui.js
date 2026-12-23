@@ -4,7 +4,7 @@
  *
  *  - the ribbon icon and the eight-colour palette
  *  - the list popup (a row per bookmark: colour, name, edit, delete,
- *    ⌘-drag out as a link) with **Add Bookmark** at its foot
+ *    ⌘-drag out as a link) with **Add bookmark** at its foot
  *  - the name + colour editor, and the colour-only palette a stamped
  *    notebook bookmark opens from its icon
  *  - the stamp: while one is armed, the pointer is the ribbon and the
@@ -17,17 +17,21 @@
  * callbacks. Plain DOM with no app state, so the notebook bundle can use
  * it too (see bookmark-ui.d.ts).
  *
- * One popup is open at a time, across both surfaces.
+ * Each is a popover (popover.js), so one is open at a time.
  */
+import { button, colorDots, escAttr } from "./controls.js";
+import { ICON_CLOSE, ICON_EDIT, iconButton } from "./icons.js";
+import { closePopover, openPopover, rectAnchor } from "./popover.js";
 
 export const BOOKMARK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12V21l-6-4.4L6 21z"/></svg>`;
-const EDIT_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5z"/></svg>`;
 
 // Mirrors the sidebar ROW_COLORS swatches so the palette reads familiar.
 export const BOOKMARK_COLORS = [
   "#ef5350", "#ff9800", "#ffeb3b", "#4caf50",
   "#00bcd4", "#42a5f5", "#ab47bc", "#ec407a",
 ];
+const NAMES = ["Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"];
+const DOTS = BOOKMARK_COLORS.map((c, i) => [c, NAMES[i]]);
 
 /** The ribbon, filled in `color` — the stamped marker and list rows. */
 export function bookmarkGlyph(color, size = 16) {
@@ -46,70 +50,27 @@ export function escHtml(str) {
   div.textContent = str || "";
   return div.innerHTML;
 }
-function escAttr(str) { return escHtml(str).replace(/"/g, "&quot;"); }
 
-// ===== Popup plumbing (one open at a time) =====
-
-let _popupEl = null;
-let _popupCleanup = null;
+let current = null; // the popover this module opened last
 
 export function closeBookmarkPopup() {
-  if (_popupCleanup) { _popupCleanup(); _popupCleanup = null; }
-  if (_popupEl) { _popupEl.remove(); _popupEl = null; }
+  current?.close();
+  current = null;
 }
 
-export function isBookmarkPopupOpen(el) {
-  return !!_popupEl && (!el || _popupEl === el);
+/** An anchor at a screen point, for a popup that opens at the pointer. */
+export const pointAnchor = (x, y) => rectAnchor(new DOMRect(x, y, 0, 0));
+
+/** `anchor` may be anything with a rect. */
+function open(anchor, className, label) {
+  const el = document.createElement("div");
+  current = openPopover(anchor instanceof Element ? anchor : rectAnchor(anchor.getBoundingClientRect()), el, { align: "start", className, label });
+  return current && el;
 }
 
-/** A zero-size anchor at a screen point, for popups that open at the
- *  pointer rather than off an element. */
-export function pointAnchor(x, y) {
-  return {
-    getBoundingClientRect: () => ({
-      left: x, right: x, top: y, bottom: y, width: 0, height: 0, x, y,
-    }),
-  };
-}
-
-export function mountBookmarkPopup(el, anchor) {
-  closeBookmarkPopup();
-  _popupEl = el;
-  document.body.appendChild(el);
-  const r = anchor.getBoundingClientRect();
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  let top = r.bottom + 6;
-  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
-  let left = Math.min(r.left, window.innerWidth - w - 8);
-  if (left < 8) left = 8;
-  el.style.top = `${top}px`;
-  el.style.left = `${left}px`;
-
-  const onDown = (e) => { if (_popupEl && !_popupEl.contains(e.target)) closeBookmarkPopup(); };
-  const onKey = (e) => {
-    if (e.key === "Escape") { e.stopPropagation(); closeBookmarkPopup(); }
-  };
-  // Defer one frame so the opening click doesn't instantly close it.
-  // `pointerdown`, not `mousedown`: iOS delivers the synthetic
-  // `mousedown` hundreds of ms after `touchend`, well past that frame,
-  // so a touch-opened popup would dismiss itself on the very tap that
-  // opened it (README-TECHNICAL, Platform gotchas).
-  requestAnimationFrame(() => {
-    document.addEventListener("pointerdown", onDown, true);
-    document.addEventListener("keydown", onKey, true);
-  });
-  _popupCleanup = () => {
-    document.removeEventListener("pointerdown", onDown, true);
-    document.removeEventListener("keydown", onKey, true);
-  };
-}
-
-function swatchesHtml(active) {
-  return `<div class="pdf-bm-colors">
-    ${BOOKMARK_COLORS.map((c) => `<button type="button" class="pdf-bm-swatch${c === active ? " active" : ""}" data-color="${c}" style="--bm-color:${c}" title="${c}"></button>`).join("")}
-  </div>`;
-}
+const press = (group, chosen) => {
+  for (const b of group.children) b.setAttribute("aria-pressed", String(b === chosen));
+};
 
 // ===== Name + colour editor =====
 
@@ -124,39 +85,26 @@ function swatchesHtml(active) {
  * @param {() => void} [o.onDelete]  Shows a Delete button.
  */
 export function openBookmarkEditor({ anchor, title, name = "", color, saveLabel, onSave, onDelete }) {
-  const el = document.createElement("div");
-  el.className = "pdf-bm-popover";
+  const el = open(anchor, "bm-editor", title);
+  if (!el) return;
   let chosen = color || BOOKMARK_COLORS[0];
-  el.innerHTML = `
-    <div class="pdf-bm-popover-title">${escHtml(title)}</div>
-    <input type="text" class="pdf-bm-name" placeholder="Bookmark name" value="${escAttr(name)}" />
-    ${swatchesHtml(chosen)}
-    <div class="pdf-bm-actions">
-      ${onDelete ? `<button type="button" class="pdf-bm-btn pdf-bm-delete">Delete</button>` : ""}
-      <span class="pdf-bm-actions-spacer"></span>
-      <button type="button" class="pdf-bm-btn pdf-bm-cancel">Cancel</button>
-      <button type="button" class="pdf-bm-btn pdf-bm-save">${escHtml(saveLabel)}</button>
-    </div>
-  `;
-  mountBookmarkPopup(el, anchor);
+  el.innerHTML = `<p class="ui-label">${escAttr(title)}</p>
+    <input type="text" class="ui-field" placeholder="Name" aria-label="Name" value="${escAttr(name)}" />
+    ${colorDots(DOTS, chosen)}
+    <div class="bm-actions">${onDelete ? button("Delete", { kind: "quiet danger", attrs: { "data-act": "delete" } }) : ""}${button(escAttr(saveLabel), { kind: "primary", attrs: { "data-act": "save" } })}</div>`;
+  current.place();
 
-  const nameInput = el.querySelector(".pdf-bm-name");
-  el.querySelectorAll(".pdf-bm-swatch").forEach((sw) => {
-    sw.addEventListener("click", () => {
-      chosen = sw.dataset.color;
-      el.querySelectorAll(".pdf-bm-swatch").forEach((s) => s.classList.toggle("active", s === sw));
-    });
-  });
+  const nameInput = el.querySelector("input");
   const save = () => {
     const value = nameInput.value;
     closeBookmarkPopup();
     onSave(value, chosen);
   };
-  el.querySelector(".pdf-bm-save").addEventListener("click", save);
-  el.querySelector(".pdf-bm-cancel").addEventListener("click", () => closeBookmarkPopup());
-  el.querySelector(".pdf-bm-delete")?.addEventListener("click", () => {
-    closeBookmarkPopup();
-    onDelete?.();
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b?.dataset.color) { chosen = b.dataset.color; press(b.parentElement, b); }
+    else if (b?.dataset.act === "save") save();
+    else if (b?.dataset.act === "delete") { closeBookmarkPopup(); onDelete?.(); }
   });
   nameInput.addEventListener("keydown", (e) => {
     e.stopPropagation();
@@ -169,9 +117,8 @@ export function openBookmarkEditor({ anchor, title, name = "", color, saveLabel,
 // ===== Colour palette (a stamped bookmark's icon) =====
 
 /**
- * The palette on its own — a click on a swatch applies it and closes.
- * `actions` add small text buttons under the swatches (Copy link,
- * Delete).
+ * The palette on its own — a click on a colour applies it and closes.
+ * `actions` add small text buttons under the dots (Copy link, Delete).
  * @param {object} o
  * @param {{getBoundingClientRect(): DOMRect}} o.anchor
  * @param {string} [o.color]
@@ -179,25 +126,17 @@ export function openBookmarkEditor({ anchor, title, name = "", color, saveLabel,
  * @param {{label: string, danger?: boolean, run: () => void}[]} [o.actions]
  */
 export function openBookmarkColorPalette({ anchor, color, onPick, actions = [] }) {
-  const el = document.createElement("div");
-  el.className = "pdf-bm-popover bm-palette";
-  el.innerHTML = `
-    ${swatchesHtml(color)}
-    ${actions.length ? `<div class="pdf-bm-actions">${actions.map((a, i) =>
-      `<button type="button" class="pdf-bm-btn${a.danger ? " pdf-bm-delete" : ""}" data-i="${i}">${escHtml(a.label)}</button>`).join("")}</div>` : ""}
-  `;
-  mountBookmarkPopup(el, anchor);
-  el.querySelectorAll(".pdf-bm-swatch").forEach((sw) => {
-    sw.addEventListener("click", () => {
-      closeBookmarkPopup();
-      onPick(sw.dataset.color);
-    });
-  });
-  el.querySelectorAll(".pdf-bm-btn[data-i]").forEach((b) => {
-    b.addEventListener("click", () => {
-      closeBookmarkPopup();
-      actions[Number(b.dataset.i)]?.run();
-    });
+  const el = open(anchor, "bm-palette", "Colour");
+  if (!el) return;
+  el.innerHTML = colorDots(DOTS, color) + (actions.length ? `<div class="bm-actions">${actions.map((a, i) =>
+    button(escAttr(a.label), { kind: a.danger ? "quiet danger" : "quiet", attrs: { "data-i": i } })).join("")}</div>` : "");
+  current.place();
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    closeBookmarkPopup();
+    if (b.dataset.color) onPick(b.dataset.color);
+    else actions[Number(b.dataset.i)]?.run();
   });
 }
 
@@ -218,68 +157,47 @@ let _openList = null;
  * @param {(bm: object) => void | Promise<void>} o.onDelete
  * @param {(bm: object) => string | null} [o.linkText]  Markdown link a
  *        ⌘-drag of the row carries into a Doc.
- * @param {() => void} [o.onAdd]  Shows **Add Bookmark** at the foot.
+ * @param {() => void} [o.onAdd]  Shows **Add bookmark** at the foot.
  */
 export function openBookmarkListPopup(o) {
-  const el = document.createElement("div");
-  el.className = "pdf-bm-popup";
+  const el = open(o.anchor, "bm-list", "Bookmarks");
+  if (!el) return { rebuild() {} };
+  const handle = current;
+  const itemOf = (target) => (o.getItems() || []).find((b) => b.id === target.closest?.(".bm-row")?.dataset.bmId);
 
   const rebuild = () => {
     const items = o.getItems() || [];
-    const rows = items.length
-      ? items.map((bm) => `
-        <div class="pdf-bm-row" data-bm-id="${escAttr(bm.id)}">
-          <span class="bm-row-icon">${bookmarkGlyph(bm.color, 14)}</span>
-          <span class="pdf-bm-row-name">${escHtml(bm.name || "Untitled")}</span>
-          ${o.meta ? `<span class="pdf-bm-row-page">${escHtml(o.meta(bm) || "")}</span>` : ""}
-          ${o.onEdit ? `<button type="button" class="pdf-bm-row-btn pdf-bm-row-edit" title="Edit bookmark">${EDIT_ICON}</button>` : ""}
-          <button type="button" class="pdf-bm-row-btn pdf-bm-row-delete" title="Delete bookmark">×</button>
-        </div>`).join("")
-      : `<div class="pdf-bm-empty">No bookmarks yet.</div>`;
-    el.innerHTML = rows + (o.onAdd
-      ? `<button type="button" class="bm-add-row">${BOOKMARK_ICON}<span>Add Bookmark</span></button>`
-      : "");
-
-    el.querySelectorAll(".pdf-bm-row").forEach((row) => {
-      const bm = items.find((b) => b.id === row.dataset.bmId);
-      if (!bm) return;
-      row.addEventListener("click", (e) => {
-        if (e.target.closest(".pdf-bm-row-btn")) return;
-        closeBookmarkPopup();
-        o.onPick(bm);
-      });
-      // ⌘-drag a row out as a markdown deep link — drops into any doc
-      // editor or notebook canvas via the shared text-drag pipeline.
-      row.addEventListener("pointerdown", async (e) => {
-        if (!o.linkText) return;
-        const { isCmdHeld } = await import("../cmd-button.js");
-        if (!(e.metaKey || e.ctrlKey || isCmdHeld())) return;
-        const text = o.linkText(bm);
-        if (!text) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const { startTextDrag } = await import("../pane/text-drag.js");
-        closeBookmarkPopup();
-        startTextDrag({ text, initialEvent: e });
-      });
-      row.querySelector(".pdf-bm-row-edit")?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        o.onEdit(bm, row.getBoundingClientRect());
-      });
-      row.querySelector(".pdf-bm-row-delete").addEventListener("click", async (e) => {
-        e.stopPropagation();
-        await o.onDelete(bm);
-        rebuild();
-      });
-    });
-    el.querySelector(".bm-add-row")?.addEventListener("click", () => {
-      closeBookmarkPopup();
-      o.onAdd();
-    });
+    el.innerHTML = (items.map((bm) => `<div class="bm-row" data-bm-id="${escAttr(bm.id)}">
+        <button type="button" class="bm-row-main">${bookmarkGlyph(bm.color, 14)}<span class="ui-list-name">${escAttr(bm.name || "Untitled")}</span>${
+          o.meta ? `<span class="ui-help">${escAttr(o.meta(bm) || "")}</span>` : ""}</button>${
+          o.onEdit ? iconButton(ICON_EDIT, "Edit bookmark", { attrs: 'data-act="edit"' }) : ""}${
+          iconButton(ICON_CLOSE, "Delete bookmark", { className: "danger", attrs: 'data-act="delete"' })}
+      </div>`).join("") || `<p class="ui-help">No bookmarks yet.</p>`)
+      + (o.onAdd ? `<div class="ui-list bm-add"><button type="button" data-act="add">${BOOKMARK_ICON}Add bookmark</button></div>` : "");
+    handle.place();
   };
 
+  el.addEventListener("click", async (e) => {
+    const act = e.target.closest("button")?.dataset.act;
+    const bm = itemOf(e.target);
+    if (act === "add") { closeBookmarkPopup(); o.onAdd(); }
+    else if (!bm) return;
+    else if (act === "edit") o.onEdit(bm, e.target.closest(".bm-row").getBoundingClientRect());
+    else if (act === "delete") { await o.onDelete(bm); rebuild(); }
+    else { closeBookmarkPopup(); o.onPick(bm); }
+  });
+  // ⌘-drag a row out as a markdown deep link — drops into any doc
+  // editor or notebook canvas via the shared text-drag pipeline.
+  el.addEventListener("pointerdown", async (e) => {
+    const bm = o.linkText && e.target.closest(".bm-row-main") && itemOf(e.target);
+    if (!bm) return;
+    const { isCmdHeld } = await import("../cmd-button.js");
+    if (!(e.metaKey || e.ctrlKey || isCmdHeld())) return;
+    const text = o.linkText(bm);
+    if (text) void startBookmarkLinkDrag(text, e);
+  });
+
   rebuild();
-  mountBookmarkPopup(el, o.anchor);
   _openList = { key: o.key, rebuild, el };
   return { rebuild };
 }
@@ -287,7 +205,7 @@ export function openBookmarkListPopup(o) {
 /** Rebuild the open list if it shows `key`'s bookmarks. */
 export function refreshBookmarkList(key) {
   if (!_openList || _openList.key !== key) return;
-  if (!isBookmarkPopupOpen(_openList.el)) { _openList = null; return; }
+  if (!_openList.el.isConnected) { _openList = null; return; }
   _openList.rebuild();
 }
 
