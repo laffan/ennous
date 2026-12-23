@@ -18,7 +18,8 @@ import {
   deleteLocalDirIfClean,
 } from "../sync/local-sync.js";
 import { findNode } from "../state/tree-helpers.js";
-import { escHtml, typeIcons } from "./files-panel-shared.js";
+import { typeIcons } from "./files-panel-shared.js";
+import { openPickDialog } from "../ui/pick-dialog.js";
 
 function baseName(name) {
   const dot = name.lastIndexOf(".");
@@ -99,14 +100,6 @@ export async function importLocalDirToVc(state, folderId, relPath, name, vcParen
 
 // ── "Copy to Ennous" destination picker ────────────────────────────────
 
-let _overlayEl = null;
-function closeModal() {
-  if (_overlayEl?.parentNode) _overlayEl.parentNode.removeChild(_overlayEl);
-  _overlayEl = null;
-  document.removeEventListener("keydown", onKey, true);
-}
-function onKey(e) { if (e.key === "Escape") { closeModal(); e.stopPropagation(); } }
-
 /** Walk the active desk for containers that can receive an import:
  *  the Inbox first, then every folder / project in tree order (Images /
  *  Trash and Local Folder mounts excluded). Returns [{ id, name, type,
@@ -142,55 +135,18 @@ export function openCopyToEnnousModal(state, targets, { onDone = null } = {}) {
   const destinations = collectDestinations(state);
   if (!destinations.length) return;
 
-  closeModal();
-  const overlay = document.createElement("div");
-  overlay.className = "send-to-desk-overlay";
-  const title = list.length === 1 ? "Copy to Ennous" : `Copy ${list.length} items to Ennous`;
-  const first = list[0];
-  const nameLabel = list.length === 1 ? first.name : `${first.name} +${list.length - 1} more`;
-  const iconFor = (d) => d.type === "inbox" ? typeIcons.inbox
-    : d.type === "project" ? typeIcons.project : typeIcons.folder;
-  const rows = destinations.map((d, i) => `
-    <button class="send-to-desk-row" type="button" data-dest-index="${i}"
-            style="padding-left:${10 + d.depth * 16}px">
-      <span class="send-to-desk-row-icon">${iconFor(d)}</span>
-      <span class="send-to-desk-row-label">${escHtml(d.name)}</span>
-    </button>
-  `).join("");
-  overlay.innerHTML = `
-    <div class="send-to-desk-modal">
-      <div class="send-to-desk-title">${escHtml(title)}</div>
-      <div class="send-to-desk-name">
-        <span class="send-to-desk-name-icon">${first.isDir ? typeIcons.folder : typeIcons.document}</span>
-        <span class="send-to-desk-name-label">${escHtml(nameLabel)}</span>
-      </div>
-      <div class="send-to-desk-list">${rows}</div>
-      <div class="send-to-desk-actions">
-        <button class="send-to-desk-cancel" type="button">Cancel</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  _overlayEl = overlay;
-
-  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
-  overlay.querySelector(".send-to-desk-cancel").addEventListener("click", closeModal);
-  overlay.querySelectorAll(".send-to-desk-row").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const dest = destinations[Number(btn.dataset.destIndex)];
-      closeModal();
-      if (!dest) return;
-      try {
-        for (const t of list) {
-          if (t.isDir) await importLocalDirToVc(state, t.folder.id, t.relPath, t.name, dest.id, { deleteOriginal: false });
-          else await importLocalFileToVc(state, t.folder.id, t.relPath, t.name, dest.id, { deleteOriginal: false });
-        }
-        state.emit("files-changed");
-        if (onDone) onDone(dest);
-      } catch (e) {
-        console.error("Copy to Ennous failed:", e);
+  const iconFor = (d) => typeIcons[d.type] || typeIcons.folder;
+  openPickDialog({
+    title: list.length === 1 ? `Copy “${list[0].name}” to` : `Copy ${list.length} items to`,
+    items: destinations.map((d) => ({ ...d, label: d.name, icon: iconFor(d) })),
+    failed: "Couldn't copy that into Ennous",
+    onPick: async (dest) => {
+      for (const t of list) {
+        const copy = t.isDir ? importLocalDirToVc : importLocalFileToVc;
+        await copy(state, t.folder.id, t.relPath, t.name, dest.id, { deleteOriginal: false });
       }
-    });
+      state.emit("files-changed");
+      if (onDone) onDone(dest);
+    },
   });
-  document.addEventListener("keydown", onKey, true);
 }

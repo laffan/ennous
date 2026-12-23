@@ -1,70 +1,43 @@
 /**
- * Versions modal — encapsulates the legacy versions sidebar panel inside
- * a centered modal. Snapshot list on the left, hover/click preview on
- * the right, restore bar at the bottom of the preview pane.
- *
- * Reuses createVersionsPanel + cleanupVersionsPanel from versions-panel.js;
- * the only addition is the modal chrome and a positioned preview host so
- * the .version-preview-overlay scopes inside the modal rather than
- * overlaying the viewport.
+ * The versions of what is open: its snapshots on the left, the one under
+ * the pointer (or picked) as it was on the right, and at the foot what can
+ * be done with the picked one. The list and preview are versions-panel.js.
  */
 
-import { createVersionsPanel, cleanupVersionsPanel } from "./versions-panel.js";
+import { openDialog } from "../ui/dialog.js";
+import { cleanupVersionsPanel, createVersionsPanel, getActiveFileName, newFileFromSnapshot, restoreSnapshot } from "./versions-panel.js";
 
-let openModal = null;
+let open = null;
 
 export function openVersionsModal(state) {
-  if (openModal) { closeVersionsModal(); return; }
-
-  const backdrop = document.createElement("div");
-  backdrop.className = "versions-modal-backdrop";
-
-  const modal = document.createElement("div");
-  modal.className = "versions-modal";
-
-  const closeBtn = document.createElement("button");
-  closeBtn.className = "versions-modal-close";
-  closeBtn.type = "button";
-  closeBtn.setAttribute("aria-label", "Close");
-  closeBtn.textContent = "×";
-
-  const body = document.createElement("div");
-  body.className = "versions-modal-body";
-
-  const list = document.createElement("div");
-  list.className = "versions-modal-list";
-
-  const previewHost = document.createElement("div");
-  previewHost.className = "versions-modal-preview-host";
-
-  body.appendChild(list);
-  body.appendChild(previewHost);
-  modal.appendChild(closeBtn);
-  modal.appendChild(body);
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-
-  openModal = backdrop;
-
-  function close() { closeVersionsModal(); }
-  closeBtn.addEventListener("click", close);
-  backdrop.addEventListener("mousedown", (e) => {
-    if (e.target === backdrop) close();
+  if (open) { closeVersionsModal(); return; }
+  let picked = null;
+  const act = (run) => () => {
+    const snap = picked;
+    open?.close();
+    void run(snap, state);
+  };
+  const d = openDialog({
+    title: `Versions of “${getActiveFileName(state) || "Untitled"}”`,
+    width: 1100, tall: true, className: "versions", cancelLabel: "Close",
+    body: `<div class="ui-panes"><div class="versions-side"></div><div class="versions-preview"></div></div>`,
+    buttons: [
+      { id: "new", label: "New file from this", disabled: true, run: act(newFileFromSnapshot) },
+      { id: "restore", label: "Restore", kind: "primary", disabled: true, run: act(restoreSnapshot) },
+    ],
+    onClose: () => { cleanupVersionsPanel(); open = null; },
   });
-  const escHandler = (e) => { if (e.key === "Escape") close(); };
-  document.addEventListener("keydown", escHandler);
-  backdrop._escHandler = escHandler;
-
-  // Mount the existing panel logic, but route its preview into our host.
-  createVersionsPanel(list, state, close, { previewHost });
+  open = d;
+  createVersionsPanel(d.el.querySelector(".versions-side"), state, {
+    keysFrom: d.el,
+    previewHost: d.el.querySelector(".versions-preview"),
+    onPick: (snap) => {
+      picked = snap;
+      d.button("new").disabled = d.button("restore").disabled = !snap;
+    },
+  });
 }
 
 export function closeVersionsModal() {
-  if (!openModal) return;
-  cleanupVersionsPanel();
-  if (openModal._escHandler) {
-    document.removeEventListener("keydown", openModal._escHandler);
-  }
-  openModal.remove();
-  openModal = null;
+  open?.close();
 }

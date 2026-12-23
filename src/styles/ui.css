@@ -84,8 +84,18 @@
 .ui-dialog-text { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .ui-dialog-text + * { margin-top: 12px; }
 .ui-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.ui-dialog-foot .is-start { margin-right: auto; }
+.ui-dialog-foot .is-start { align-self: center; margin-right: auto; }
 .ui-dialog-foot .ui-button { min-width: 72px; }
+.ui-modal > .ui-dialog.is-tall { height: min(100%, var(--ui-dialog-height, 680px)); }
+.is-tall > .ui-dialog-body { flex: 1; margin-top: 8px; padding-top: 2px; overflow: hidden; }
+/* Columns that each scroll. */
+.ui-panes { display: grid; gap: 0 12px; height: 100%; }
+.ui-panes > * { min-width: 0; min-height: 0; overflow-y: auto; }
+.ui-panes > * + * { padding-left: 12px; border-left: 1px solid var(--ui-line); }
+@media (max-width: 700px) {
+  .ui-panes { gap: 8px 0; }
+  .ui-panes > * + * { padding: 8px 0 0; border: 0; border-top: 1px solid var(--ui-line); }
+}
 /* Pick one of a few: each a label over a line about it. */
 .ui-choices { display: grid; gap: 6px; }
 .ui-choice { display: grid; gap: 2px; padding: 10px 12px; border: 0; border-radius: var(--ui-radius); background: var(--ui-field); text-align: left; }
@@ -334,8 +344,16 @@ textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertic
 .ui-list > button:focus-visible { outline-offset: -2px; }
 .ui-list > .danger { color: var(--ui-danger, #c4262e); }
 .ui-list > p { padding: 8px 8px 2px; }
+.ui-list .ui-help { font-weight: 400; }
 .ui-list svg { width: 16px; height: 16px; color: var(--ui-ink-2); }
 .ui-list > [aria-current="true"] svg { color: inherit; }
+.ui-list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-list > button { padding-left: calc(8px + var(--depth, 0) * 16px); }
+
+/* One of several to take together, at the head of its row. */
+.ui-tick { -webkit-appearance: none; appearance: none; flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: var(--ui-track); }
+.ui-tick[aria-checked="true"] { background: var(--ui-ink); }
+.ui-tick[aria-checked="true"]::after { content: ""; width: 8px; height: 4px; margin-top: -2px; border: solid var(--ui-surface); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
 @media (pointer: coarse) {
   .ui-list > button { min-height: 40px; }
 }

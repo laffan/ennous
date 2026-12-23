@@ -21,12 +21,11 @@
  * with an image node is a no-op.
  */
 
-import { escHtml, typeIcons, deskRatchetGlyph } from "./files-panel-shared.js";
+import { deskRatchetGlyph } from "./files-panel-shared.js";
+import { openPickDialog } from "../ui/pick-dialog.js";
 import { findNode, removeNode } from "../state/tree-helpers.js";
 import { collectTypedFileIds } from "../state/state-tree.js";
 import deskRaw from "./sidebar_icons/desk.svg?raw";
-
-let _overlayEl = null;
 
 /** Wire option-click on file-panel rows to open the Send-to-desk
  *  modal. Captured at pointerdown so it pre-empts the SortableList's
@@ -57,53 +56,12 @@ export function openSendToDeskModal(state, nodeId, mode) {
   const targets = (state.settings?.desks || []).filter((d) => d.id !== sourceDeskId);
   if (targets.length === 0) return;
 
-  closeModal();
-  const overlay = document.createElement("div");
-  overlay.className = "send-to-desk-overlay";
-  const verb = mode === "copy" ? "Copy to" : "Send to";
-  const fileIcon = typeIcons[node.type] || typeIcons.document;
-  const rows = targets.map((d) => `
-    <button class="send-to-desk-row" type="button" data-desk-id="${d.id}">
-      <span class="send-to-desk-row-icon">${deskRaw}</span>
-      <span class="send-to-desk-row-label">${escHtml(d.name || "Untitled desk")}</span>${deskRatchetGlyph(state, d.id)}
-    </button>
-  `).join("");
-  overlay.innerHTML = `
-    <div class="send-to-desk-modal">
-      <div class="send-to-desk-title">${verb} desk</div>
-      <div class="send-to-desk-name">
-        <span class="send-to-desk-name-icon">${fileIcon}</span>
-        <span class="send-to-desk-name-label">${escHtml(node.name || "Untitled")}</span>
-      </div>
-      <div class="send-to-desk-list">${rows}</div>
-      <div class="send-to-desk-actions">
-        <button class="send-to-desk-cancel" type="button">Cancel</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  _overlayEl = overlay;
-
-  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
-  overlay.querySelector(".send-to-desk-cancel").addEventListener("click", closeModal);
-  overlay.querySelectorAll(".send-to-desk-row").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const targetId = btn.dataset.deskId;
-      try {
-        await runSendOrCopy(state, nodeId, targetId, mode);
-      } catch (e) { console.error(`${mode} to desk failed:`, e); }
-      closeModal();
-    });
+  openPickDialog({
+    title: `${mode === "copy" ? "Copy" : "Send"} “${node.name || "Untitled"}” to`,
+    items: targets.map((d) => ({ id: d.id, label: d.name || "Untitled desk", icon: deskRaw, mark: deskRatchetGlyph(state, d.id) })),
+    failed: mode === "copy" ? "Couldn't copy that" : "Couldn't send that",
+    onPick: (desk) => runSendOrCopy(state, nodeId, desk.id, mode),
   });
-  document.addEventListener("keydown", onKey, true);
-}
-
-function onKey(e) { if (e.key === "Escape") { closeModal(); e.stopPropagation(); } }
-
-function closeModal() {
-  if (_overlayEl?.parentNode) _overlayEl.parentNode.removeChild(_overlayEl);
-  _overlayEl = null;
-  document.removeEventListener("keydown", onKey, true);
 }
 
 async function runSendOrCopy(state, nodeId, targetDeskId, mode) {

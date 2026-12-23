@@ -3,7 +3,7 @@
  * Desk Progress" open. One design for both; only the scope differs
  * (progress-data.js).
  *
- * A month at a time, in two views on tabs: a calendar, each day's slot
+ * A month at a time, in two views: a calendar, each day's slot
  * holding the words added that day (its tint deepening with the
  * number), and a bar chart of the same month. Either way a day can be
  * picked, and the panel under the view breaks that day down by file and,
@@ -14,11 +14,12 @@
  * src-tauri/src/progress.rs), so opening the modal writes nothing.
  */
 
+import { segmented } from "../ui/controls.js";
+import { openDialog } from "../ui/dialog.js";
+import { ICON_CHEVRON_DOWN, iconButton } from "../ui/icons.js";
 import { resolveScope, loadMonthProgress } from "./progress-data.js";
 
-let open = null; // the live modal's handle
-
-const VIEWS = [{ id: "calendar", label: "Calendar" }, { id: "graph", label: "Graph" }];
+const VIEWS = [["calendar", "Calendar"], ["graph", "Graph"]];
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -39,7 +40,6 @@ function firstWeekday() {
 
 /** "Show Project Progress" / "Show Desk Progress". */
 export function openProgressModal(state, kind) {
-  open?.close();
   const scope = resolveScope(state, kind);
   if (!scope) return;
   const names = new Map(scope.files.map((f) => [f.id, f.name]));
@@ -52,30 +52,22 @@ export function openProgressModal(state, kind) {
   const months = new Map(); // "y-m" → Promise<days>
   let current = null;       // the shown month's days, once loaded
 
-  const root = document.createElement("div");
-  root.className = "progress-overlay";
-  root.innerHTML = `
-    <div class="progress-modal" role="dialog" aria-modal="true" aria-label="${esc(kind === "project" ? "Project progress" : "Desk progress")}">
-      <div class="progress-head">
-        <div class="progress-title">
-          <span class="progress-kind">${kind === "project" ? "Project" : "Desk"} progress</span>
-          <span class="progress-scope">${esc(scope.title)}</span>
-        </div>
-        <div class="progress-tabs" role="tablist">
-          ${VIEWS.map((v) => `<button type="button" class="progress-tab" role="tab" data-view="${v.id}">${v.label}</button>`).join("")}
-        </div>
-        <button type="button" class="progress-close" aria-label="Close">×</button>
-      </div>
+  const dialog = openDialog({
+    title: `Progress — ${scope.title}`, width: 720, tall: true, className: "progress", cancelLabel: "Done",
+    head: segmented({ label: "View", options: VIEWS, value: view, attrs: { "data-views": true } }),
+    body: `
       <div class="progress-nav">
-        <button type="button" class="progress-step" data-step="-1" aria-label="Previous month">‹</button>
-        <span class="progress-month"></span>
-        <button type="button" class="progress-step" data-step="1" aria-label="Next month">›</button>
-        <span class="progress-month-total"></span>
+        ${iconButton(ICON_CHEVRON_DOWN, "Previous month", { className: "progress-step", attrs: 'data-step="-1"' })}
+        <span class="ui-label progress-month"></span>
+        ${iconButton(ICON_CHEVRON_DOWN, "Next month", { className: "progress-step", attrs: 'data-step="1"' })}
+        <span class="ui-help progress-month-total"></span>
       </div>
       <div class="progress-view"></div>
-      <div class="progress-day"></div>
-    </div>`;
-  document.body.appendChild(root);
+      <div class="progress-day"></div>`,
+    onClose: () => { closed = true; },
+  });
+  let closed = false;
+  const root = dialog.el;
 
   const viewEl = root.querySelector(".progress-view");
   const dayEl = root.querySelector(".progress-day");
@@ -93,18 +85,14 @@ export function openProgressModal(state, kind) {
     const [y, m] = [year, month];
     monthEl.textContent = new Date(y, m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     nextEl.disabled = new Date(y, m + 1, 1) > now;
-    for (const b of root.querySelectorAll(".progress-tab")) {
-      b.classList.toggle("active", b.dataset.view === view);
-      b.setAttribute("aria-selected", String(b.dataset.view === view));
-    }
     current = null;
     totalEl.textContent = "";
-    viewEl.innerHTML = `<div class="progress-status">Reading version history…</div>`;
+    viewEl.innerHTML = `<div class="ui-help progress-status">Reading version history…</div>`;
     dayEl.innerHTML = "";
     const days = await monthDays(y, m);
-    if (!open || y !== year || m !== month) return; // moved on meanwhile
+    if (closed || y !== year || m !== month) return; // moved on meanwhile
     if (days?.error) {
-      viewEl.innerHTML = `<div class="progress-status">Couldn't read the history: ${esc(String(days.error?.message || days.error))}</div>`;
+      viewEl.innerHTML = `<div class="ui-help progress-status">Couldn't read the history: ${esc(String(days.error?.message || days.error))}</div>`;
       return;
     }
     current = days;
@@ -211,7 +199,7 @@ export function openProgressModal(state, kind) {
     const date = new Date(d.dayStart).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     if (!d.total) {
       dayEl.innerHTML = `<div class="progress-day-head"><span>${esc(date)}</span></div>
-        <div class="progress-empty">${isFuture(d.dayStart) ? "Still to come." : "No words added this day."}</div>`;
+        <div class="ui-help">${isFuture(d.dayStart) ? "Still to come." : "No words added this day."}</div>`;
       return;
     }
     dayEl.innerHTML = `
@@ -242,10 +230,11 @@ export function openProgressModal(state, kind) {
     const el = e.target instanceof Element ? e.target.closest("[data-day]") : null;
     if (el) pick(Number(el.dataset.day));
   });
-  root.querySelector(".progress-tabs").addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest(".progress-tab") : null;
-    if (!b || b.dataset.view === view) return;
-    view = b.dataset.view;
+  root.querySelector("[data-views]").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-value]");
+    if (!b || b.dataset.value === view) return;
+    view = b.dataset.value;
+    for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x === b));
     void show();
   });
   for (const b of root.querySelectorAll(".progress-step")) {
@@ -263,26 +252,6 @@ export function openProgressModal(state, kind) {
     });
   }
 
-  function close() {
-    if (!open) return;
-    open = null;
-    window.removeEventListener("keydown", onKey, true);
-    root.remove();
-  }
-  function onKey(e) {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    close();
-  }
-  window.addEventListener("keydown", onKey, true);
-  root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); });
-  root.querySelector(".progress-close").addEventListener("click", close);
-  // Keys stay in the modal — the window-level shortcut fallback must not
-  // hear them.
-  root.addEventListener("keydown", (e) => e.stopPropagation());
-
-  open = { close };
   void show();
 }
 

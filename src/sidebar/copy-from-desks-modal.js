@@ -9,12 +9,13 @@
  * Right column: the active desk's file browser, acting as the drop
  * surface. Dragging a batch across plans the copy — the files appear in
  * grey exactly where they'll land — and nothing touches the tree until
- * the **Copy Files** button at the bottom runs the plan.
+ * the **Copy** button at the bottom runs the plan.
  *
  * Rendering + drag live in the sibling modules (`-tree.js`, `-dnd.js`);
  * the copy itself in `-copy.js`.
  */
 
+import { openDialog } from "../ui/dialog.js";
 import { escHtml } from "./files-panel-shared.js";
 import { findNode, isRealProjectNode, normalizeProjectChildren } from "../state/tree-helpers.js";
 import { isProjectPdfFolder } from "../state/state-pdf-aliases.js";
@@ -41,16 +42,12 @@ function projectHasPdf(project, fileId) {
   return !!folder?.children?.some((c) => c?.type === "pdf" && c.fileId === fileId);
 }
 
-let _openEl = null;
-
 export function openCopyFromDesksModal(state) {
   const desks = (state.fileTree || []).filter((n) => n?.type === "desk");
   const active = state.getActiveDesk?.() || desks[0] || null;
   if (!active) return null;
   const sources = buildSourceForest(state);
   if (!sources.length) return null;   // nothing to copy from
-
-  closeCopyFromDesksModal();
 
   const ui = {
     query: "",
@@ -62,40 +59,29 @@ export function openCopyFromDesksModal(state) {
     ghosts: [],   // containers the plan will create (PDFs folders)
     planOpen: new Set(),   // expanded planned containers / preview rows
     planSeq: 0,
-    busy: false,
   };
 
-  const backdrop = document.createElement("div");
-  backdrop.className = "cfd-backdrop";
-  backdrop.innerHTML = `
-    <div class="cfd-modal" role="dialog" aria-label="Copy files from other desks">
-      <div class="cfd-title">Copy Files from other Desks</div>
-      <div class="cfd-columns">
-        <div class="cfd-col cfd-col-src">
-          <input type="search" class="cfd-search" placeholder="Search all desks…" />
-          <div class="cfd-list cfd-src-list"></div>
-        </div>
-        <div class="cfd-col cfd-col-dst">
-          <div class="cfd-col-head">This desk</div>
-          <div class="cfd-list cfd-dst-list"></div>
-        </div>
-      </div>
-      <div class="cfd-footer">
-        <div class="cfd-status"></div>
-        <div class="cfd-footer-actions">
-          <button type="button" class="cfd-btn cfd-cancel">Cancel</button>
-          <button type="button" class="cfd-btn cfd-confirm" disabled>Copy Files</button>
-        </div>
-      </div>
-    </div>`;
-  document.body.appendChild(backdrop);
-  _openEl = backdrop;
-
-  const srcList = backdrop.querySelector(".cfd-src-list");
-  const dstList = backdrop.querySelector(".cfd-dst-list");
-  const searchEl = backdrop.querySelector(".cfd-search");
-  const statusEl = backdrop.querySelector(".cfd-status");
-  const confirmBtn = backdrop.querySelector(".cfd-confirm");
+  let hoverExpandTimer = null;
+  const d = openDialog({
+    title: "Copy files from other desks", width: 920, tall: true, className: "cfd",
+    body: `<div class="ui-panes">
+      <div><input type="search" class="ui-field" placeholder="Search all desks" autocomplete="off" spellcheck="false" /><div class="cfd-list cfd-src-list"></div></div>
+      <div><h3 class="ui-label">This desk</h3><div class="cfd-list cfd-dst-list"></div></div>
+    </div>`,
+    foot: `<p class="ui-help"></p>`,
+    buttons: [{ id: "copy", label: "Copy", kind: "primary", disabled: true, run: async (say) => {
+      say("Copying…");
+      const { runCopyPlan } = await import("./copy-from-desks-copy.js");
+      const { skipped } = await runCopyPlan(state, ui.plan);
+      if (skipped) console.warn(`[copy-from-desks] ${skipped} item(s) skipped`);
+    } }],
+    onClose: () => { clearTimeout(hoverExpandTimer); detachDrag(); },
+  });
+  const srcList = d.el.querySelector(".cfd-src-list");
+  const dstList = d.el.querySelector(".cfd-dst-list");
+  const searchEl = d.el.querySelector("input");
+  const statusEl = d.el.querySelector(".ui-dialog-foot .ui-help");
+  const confirmBtn = d.button("copy");
 
   /** Flat list of the source rows currently on screen — the walk
    *  shift-click ranges over. */
@@ -113,7 +99,7 @@ export function openCopyFromDesksModal(state) {
         + arrow(open)
         + `<span class="cfd-desk-name">${escHtml(desk.name)}</span></div>`
         + (open ? renderRows(desk.children, { side: "src", expanded, parentId: desk.id, selection, depth: 1 }) : "");
-    }).join("") || `<div class="cfd-empty">No matches</div>`;
+    }).join("") || `<p class="ui-help">No matches.</p>`;
     visibleSrcIds = Array.from(srcList.querySelectorAll(".cfd-row")).map((r) => r.dataset.nodeId);
   }
 
@@ -128,7 +114,7 @@ export function openCopyFromDesksModal(state) {
       // "item", not "file" — a planned project carries a whole subtree.
       ? `${n} item${n === 1 ? "" : "s"} planned`
       : "Drag files from the left onto this desk.";
-    confirmBtn.disabled = n === 0 || ui.busy;
+    confirmBtn.disabled = n === 0;
   }
 
   function render() { renderSrc(); renderDst(); }
@@ -190,7 +176,6 @@ export function openCopyFromDesksModal(state) {
   searchEl.addEventListener("input", () => { ui.query = searchEl.value; renderSrc(); });
 
   // ----- drag → plan -------------------------------------------------
-  let hoverExpandTimer = null;
   const detachDrag = installCopyDrag({
     srcEl: srcList,
     dstEl: dstList,
@@ -394,48 +379,9 @@ export function openCopyFromDesksModal(state) {
     return "";
   }
 
-  // ----- lifecycle ---------------------------------------------------
-  const onKey = (e) => {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
-  };
-  function close() {
-    clearTimeout(hoverExpandTimer);
-    detachDrag();
-    document.removeEventListener("keydown", onKey, true);
-    backdrop.remove();
-    if (_openEl === backdrop) _openEl = null;
-  }
-  document.addEventListener("keydown", onKey, true);
-  backdrop.addEventListener("pointerdown", (e) => { if (e.target === backdrop) close(); });
-  backdrop.querySelector(".cfd-cancel").addEventListener("click", close);
-
-  confirmBtn.addEventListener("click", async () => {
-    if (!ui.plan.length || ui.busy) return;
-    ui.busy = true;
-    confirmBtn.disabled = true;
-    confirmBtn.textContent = "Copying…";
-    try {
-      const { runCopyPlan } = await import("./copy-from-desks-copy.js");
-      const { copied, skipped } = await runCopyPlan(state, ui.plan);
-      if (skipped) console.warn(`[copy-from-desks] ${skipped} item(s) skipped`);
-      statusEl.textContent = `Copied ${copied} item${copied === 1 ? "" : "s"}`;
-      close();
-    } catch (err) {
-      console.error("Copy from desks failed:", err);
-      ui.busy = false;
-      confirmBtn.textContent = "Copy failed";
-      setTimeout(() => { confirmBtn.textContent = "Copy Files"; confirmBtn.disabled = false; }, 2000);
-    }
-  });
-
   render();
   searchEl.focus();
-  return close;
-}
-
-export function closeCopyFromDesksModal() {
-  if (_openEl?.parentNode) _openEl.parentNode.removeChild(_openEl);
-  _openEl = null;
+  return d.close;
 }
 
 function toggle(set, id) {

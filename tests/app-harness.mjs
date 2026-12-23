@@ -47,7 +47,8 @@ let browser;
 export async function openApp({ width = 1300, height = 800, settings = {}, files = {}, tree, file = 'slow', init } = {}) {
   browser ??= await chromium.launch({ executablePath: process.env.ENNOUS_CHROMIUM || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width, height } });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(30000);
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   await page.addInitScript(({ bodies, tree, settings, file }) => {

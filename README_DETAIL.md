@@ -186,7 +186,7 @@ A desk can keep **backups** — a zip of the whole desk, every hour while it cha
 
 Older backups thin out the way document versions do — every one from the last few hours, then one per hour for a week, then one per day. PDFs are left out of a backup (Zotero has them); the details that describe them come along.
 
-**Backup Desk Now** makes one on the spot. **Recover Desk Version** opens the desk's backups, grouped by day: pick one to see its files, and pick a document to read it as it was — **Copy Text** takes a passage without recovering anything. **Recover as New Desk** builds a new desk from that backup beside the current one, which is never touched; tick **Re-connect PDFs** to bring the desk's PDFs back and download them from Zotero (any this device already has are copied straight over), or leave it off to recover without them. A desk with no backup folder yet asks for one first.
+**Backup Desk Now** makes one on the spot. **Recover Desk Version** opens the desk's backups, grouped by day: pick one to see its files, and pick a document to read it as it was — **Copy text** takes a passage without recovering anything. **Recover as new desk** builds a new desk from that backup beside the current one, which is never touched; switch on **Re-connect PDFs** to bring the desk's PDFs back and download them from Zotero (any this device already has are copied straight over), or leave it off to recover without them. A desk with no backup folder yet asks for one first.
 
 ## Everywhere you are
 

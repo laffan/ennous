@@ -8,6 +8,9 @@
  */
 
 import { escHtml, typeIcons } from "./files-panel-shared.js";
+import { button } from "../ui/controls.js";
+import { errorText } from "../ui/dialog.js";
+import { ICON_CHEVRON_DOWN } from "../ui/icons.js";
 
 /** Special containers by the kind their id starts with. */
 const SPECIAL_ICONS = {
@@ -41,67 +44,53 @@ function wordCount(text) {
   return words ? words.length : 0;
 }
 
-/** Draw `contents` (`{ tree, index, pdfs }`) into `host`. `readFile`
- *  resolves a fileId to its text in this backup. */
-export function renderBackupViewer(host, { contents, readFile }) {
-  host.innerHTML = `
-    <div class="desk-backup-tree" role="tree"></div>
-    <div class="desk-backup-preview">
-      <p class="desk-backup-hint">Choose a document to read it as it was in this backup.</p>
-    </div>`;
-  const treeEl = host.querySelector(".desk-backup-tree");
-  const previewEl = host.querySelector(".desk-backup-preview");
+const hint = (text) => `<p class="ui-help">${escHtml(text)}</p>`;
+
+/** Draw `contents` (`{ tree, index, pdfs }`) into the two panes.
+ *  `readFile` resolves a fileId to its text in this backup. */
+export function renderBackupViewer(treeEl, previewEl, { contents, readFile }) {
+  treeEl.innerHTML = "";
+  previewEl.innerHTML = hint("Choose a document to read it as it was in this backup.");
   const docCount = countDocs(contents.tree);
   if (!docCount && !(contents.tree.children || []).some((c) => c.children?.length)) {
-    treeEl.innerHTML = `<p class="desk-backup-hint">This backup holds an empty desk.</p>`;
+    treeEl.innerHTML = hint("This backup holds an empty desk.");
     return;
   }
-  let selectedRow = null;
   let previewToken = 0;
 
   const preview = async (node, row) => {
-    selectedRow?.classList.remove("selected");
-    selectedRow = row;
-    row.classList.add("selected");
+    treeEl.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    row.setAttribute("aria-current", "true");
     const token = ++previewToken;
+    const title = `<h3 class="ui-label">${escHtml(node.name)}</h3>`;
     if (node.type !== "document") {
       const what = { notebook: "Notebooks", stack: "Stacks", pdf: "PDFs" }[node.type] || "Files like this";
-      previewEl.innerHTML = `
-        <div class="desk-backup-preview-title">${escHtml(node.name)}</div>
-        <p class="desk-backup-hint">${what} can't be shown here. Recover the desk to open it.</p>`;
+      previewEl.innerHTML = title + hint(`${what} can't be shown here. Recover the desk to open it.`);
       return;
     }
     if (!node.fileId || !contents.index?.[node.fileId]) {
-      previewEl.innerHTML = `
-        <div class="desk-backup-preview-title">${escHtml(node.name)}</div>
-        <p class="desk-backup-hint">This document's text isn't in the backup.</p>`;
+      previewEl.innerHTML = title + hint("This document's text isn't in the backup.");
       return;
     }
-    previewEl.innerHTML = `<p class="desk-backup-hint">Reading…</p>`;
+    previewEl.innerHTML = hint("Reading…");
     let text;
     try { text = await readFile(node.fileId); }
     catch (e) {
-      if (token === previewToken) previewEl.innerHTML = `<p class="desk-backup-hint">Couldn't read it: ${escHtml(String(e?.message || e))}</p>`;
+      if (token === previewToken) previewEl.innerHTML = title + hint(`Couldn't read it: ${errorText(e)}`);
       return;
     }
     if (token !== previewToken) return;
     const words = wordCount(text);
     previewEl.innerHTML = `
-      <div class="desk-backup-preview-head">
-        <div>
-          <div class="desk-backup-preview-title">${escHtml(node.name)}</div>
-          <div class="desk-backup-preview-meta">${words} word${words === 1 ? "" : "s"}</div>
-        </div>
-        <button type="button" class="desk-archive-btn desk-backup-copy">Copy Text</button>
-      </div>
-      <pre class="desk-backup-preview-text"></pre>`;
-    previewEl.querySelector(".desk-backup-preview-text").textContent = text;
-    const copyBtn = previewEl.querySelector(".desk-backup-copy");
+      <div class="ui-dialog-head"><div>${title}${hint(`${words} word${words === 1 ? "" : "s"}`)}</div>${button("Copy text", { kind: "quiet" })}</div>
+      <pre></pre>`;
+    previewEl.querySelector("pre").textContent = text;
+    const copyBtn = previewEl.querySelector("button");
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(text);
         copyBtn.textContent = "Copied";
-        setTimeout(() => { copyBtn.textContent = "Copy Text"; }, 1400);
+        setTimeout(() => { copyBtn.textContent = "Copy text"; }, 1400);
       } catch { copyBtn.textContent = "Couldn't copy"; }
     });
   };
@@ -113,26 +102,20 @@ export function renderBackupViewer(host, { contents, readFile }) {
       if (specialKind(node) && !container) continue;
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "desk-backup-node";
-      row.style.paddingLeft = `${6 + depth * 14}px`;
+      row.style.paddingLeft = `${4 + depth * 14}px`;
       row.setAttribute("role", "treeitem");
-      row.innerHTML = `
-        <span class="desk-backup-caret">${container ? "▸" : ""}</span>
-        <span class="desk-backup-node-icon">${iconFor(node)}</span>
-        <span class="desk-backup-node-name">${escHtml(node.name || "Untitled")}</span>`;
-      parent.appendChild(row);
+      row.innerHTML = `${container ? ICON_CHEVRON_DOWN : "<i></i>"}${iconFor(node)}<span class="ui-list-name">${escHtml(node.name || "Untitled")}</span>`;
+      parent.append(row);
       if (!container) {
         row.addEventListener("click", () => void preview(node, row));
         continue;
       }
-      const kids = document.createElement("div");
-      kids.className = "desk-backup-children";
-      parent.appendChild(kids);
+      const kids = Object.assign(document.createElement("div"), { className: "ui-list" });
+      parent.append(kids);
       renderLevel(node.children, kids, depth + 1);
       const setOpen = (open) => {
         kids.hidden = !open;
         row.setAttribute("aria-expanded", String(open));
-        row.querySelector(".desk-backup-caret").textContent = open ? "▾" : "▸";
       };
       setOpen(depth > 0 || !FOLDED_SPECIALS.has(specialKind(node)));
       row.addEventListener("click", () => setOpen(kids.hidden));

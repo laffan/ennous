@@ -12,7 +12,8 @@
  * and the thing most people want, so Enter straight through works.
  */
 
-import { escHtml } from "../sidebar/files-panel-shared.js";
+import { escAttr, row } from "../ui/controls.js";
+import { openDialog } from "../ui/dialog.js";
 
 /**
  * Parse a page-range expression into sorted, deduped 1-based page
@@ -65,67 +66,28 @@ const HEAVY_PAGE_COUNT = 60;
  */
 export function openProofreadPagesModal({ name, total }) {
   return new Promise((resolve) => {
-    const backdrop = document.createElement("div");
-    backdrop.className = "ppm-backdrop";
-    const modal = document.createElement("div");
-    modal.className = "proofread-pages-modal";
-    modal.innerHTML = `
-      <div class="ppm-title">Create Proofread Notebook</div>
-      <div class="ppm-sub">${escHtml(name)} — ${total} page${total === 1 ? "" : "s"}</div>
-      <label class="ppm-label" for="ppm-range">Pages</label>
-      <input id="ppm-range" class="ppm-input" type="text" placeholder="All pages — or 1-3, 5-8" autocomplete="off" spellcheck="false" />
-      <div class="ppm-status"></div>
-      <div class="ppm-actions">
-        <button class="ppm-cancel">Cancel</button>
-        <button class="ppm-confirm">Create</button>
-      </div>
-    `;
-    document.body.appendChild(backdrop);
-    document.body.appendChild(modal);
-
-    const input = modal.querySelector(".ppm-input");
-    const status = modal.querySelector(".ppm-status");
-    const confirm = modal.querySelector(".ppm-confirm");
-    let current = allPages(total);
-
-    const cleanup = (result) => {
-      document.removeEventListener("keydown", onKey);
-      backdrop.remove();
-      modal.remove();
-      resolve(result);
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); cleanup(null); }
-      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); accept(); }
-    };
-    document.addEventListener("keydown", onKey);
-    backdrop.addEventListener("click", () => cleanup(null));
-    modal.querySelector(".ppm-cancel").addEventListener("click", () => cleanup(null));
-    confirm.addEventListener("click", accept);
+    const d = openDialog({
+      title: "Create proofread notebook",
+      body: `<p class="ui-help">${escAttr(name)} — ${total} page${total === 1 ? "" : "s"}</p>${
+        row({ label: "Pages", for: "proofread-pages", className: "is-form", help: "&nbsp;",
+          control: `<input class="ui-field" id="proofread-pages" type="text" placeholder="All, or 1-3, 5-8" autocomplete="off" spellcheck="false" />` })}`,
+      onCancel: () => resolve(null),
+      buttons: [{ id: "ok", label: "Create", kind: "primary", run: () => resolve(current) }],
+    });
+    const input = d.el.querySelector("input");
+    const status = d.el.querySelector(".ui-row .ui-help");
+    let current = [];
 
     function validate() {
       const { pages, error } = parsePageRanges(input.value, total);
-      current = pages;
-      modal.classList.toggle("ppm-invalid", !!error);
-      confirm.disabled = !!error;
-      if (error) {
-        status.textContent = error;
-        return;
-      }
       const n = pages.length;
-      status.textContent = n >= HEAVY_PAGE_COUNT
-        ? `${n} pages — this will take a while and make a large notebook.`
-        : `${n} page${n === 1 ? "" : "s"} selected.`;
-      status.classList.toggle("ppm-warn", n >= HEAVY_PAGE_COUNT);
+      current = pages;
+      d.button("ok").disabled = !!error;
+      status.textContent = error
+        || (n >= HEAVY_PAGE_COUNT ? `${n} pages — this will take a while and make a large notebook.` : `${n} page${n === 1 ? "" : "s"}`);
     }
-
-    function accept() {
-      if (confirm.disabled || !current.length) return;
-      cleanup(current);
-    }
-
     input.addEventListener("input", validate);
     validate();
-    requestAnimationFrame(() => input.focus());
+    input.focus();
   });
 }

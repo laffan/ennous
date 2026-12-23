@@ -11,14 +11,15 @@
  * unregisters the root; the folder itself is left exactly where it is.
  * The confirmation says so.
  *
- * "Create New Desk From Archive" builds a *new* desk rather than
+ * **New desk** builds a *new* desk rather than
  * resurrecting the old one — fresh desk id, fresh fileIds (see
  * desk_archive.rs) — so an archive can be restored as many times as you
  * like, including alongside the desk it came from.
  */
 
 import { escHtml } from "./files-panel-shared.js";
-import { errorText, showConfirmModal, showDeleteConfirmModal, showNotice } from "../ui/dialog.js";
+import { button, row } from "../ui/controls.js";
+import { errorText, openDialog, showConfirmModal, showDeleteConfirmModal, showNotice } from "../ui/dialog.js";
 import { openArchiveProgress } from "./desk-archive-progress.js";
 import { logActivity } from "../activity-log.js";
 import { isIOS } from "../settings/settings-ui.js";
@@ -128,40 +129,16 @@ export async function archiveDesk(state, deskId, onStep = () => {}) {
 
 // ===== The archived-desks browser =====
 
-let _overlay = null;
+let open = null; // the browser's dialog
 
 export async function openArchivedDesksModal(state) {
   if (!IS_TAURI) return;
-  closeModal();
-  const overlay = document.createElement("div");
-  overlay.className = "desk-archive-overlay";
-  overlay.innerHTML = `
-    <div class="desk-archive-modal">
-      <div class="desk-archive-title">Archived desks</div>
-      <div class="desk-archive-list" id="desk-archive-list">
-        <p class="desk-archive-empty">Loading…</p>
-      </div>
-      <div class="desk-archive-actions">
-        <button class="desk-archive-close" type="button">Done</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  _overlay = overlay;
-  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
-  overlay.querySelector(".desk-archive-close").addEventListener("click", closeModal);
-  document.addEventListener("keydown", onKey, true);
+  open = openDialog({
+    title: "Archived desks", width: 520, cancelLabel: "Done",
+    body: `<div class="desk-archives"><p class="ui-help">Loading…</p></div>`,
+    onClose: () => { open = null; },
+  });
   await paintList(state);
-}
-
-function onKey(e) {
-  if (e.key === "Escape") { closeModal(); e.stopPropagation(); }
-}
-
-function closeModal() {
-  if (_overlay?.parentNode) _overlay.parentNode.removeChild(_overlay);
-  _overlay = null;
-  document.removeEventListener("keydown", onKey, true);
 }
 
 function fmtBytes(n) {
@@ -178,44 +155,27 @@ function fmtDate(secs) {
 }
 
 async function paintList(state) {
-  const host = _overlay?.querySelector("#desk-archive-list");
+  const host = open?.el.querySelector(".desk-archives");
   if (!host) return;
+  const say = (text) => { host.innerHTML = `<p class="ui-help">${escHtml(text)}</p>`; };
   let archives = [];
   try { archives = await invoke("desk_archives_list") || []; }
-  catch (e) {
-    host.innerHTML = `<p class="desk-archive-empty">Couldn't read the archives: ${escHtml(String(e))}</p>`;
-    return;
-  }
-  if (archives.length === 0) {
-    host.innerHTML = `<p class="desk-archive-empty">No archived desks yet. Archiving a desk from its menu puts it here.</p>`;
-    return;
-  }
-  host.innerHTML = archives.map((a) => `
-    <div class="desk-archive-row" data-file="${escHtml(a.file)}">
-      <div class="desk-archive-row-head">
-        <span class="desk-archive-name">${escHtml(a.name)}</span>
-        <span class="desk-archive-meta">${escHtml(fmtDate(a.archivedAt))} · ${a.files} file${a.files === 1 ? "" : "s"} · ${escHtml(fmtBytes(a.bytes))}</span>
-      </div>
-      <div class="desk-archive-row-actions">
-        <button class="desk-archive-btn" data-archive-action="restore">Create New Desk From Archive</button>
-        <button class="desk-archive-btn" data-archive-action="share">Share</button>
-        <button class="desk-archive-btn desk-archive-btn-danger" data-archive-action="delete">Delete</button>
-      </div>
-    </div>
-  `).join("");
-
-  host.querySelectorAll("[data-archive-action]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const row = btn.closest(".desk-archive-row");
-      const file = row?.dataset.file;
-      const entry = archives.find((a) => a.file === file);
-      if (!entry) return;
-      const action = btn.dataset.archiveAction;
-      if (action === "restore") void restoreArchive(state, entry, btn);
-      else if (action === "share") void shareArchive(entry, btn);
-      else if (action === "delete") deleteArchive(state, entry);
-    });
-  });
+  catch (e) { say(`Couldn't read the archives: ${errorText(e)}`); return; }
+  if (!archives.length) { say("None yet. Archiving a desk from its menu puts it here."); return; }
+  host.innerHTML = archives.map((a, i) => row({
+    label: escHtml(a.name),
+    help: `${escHtml(fmtDate(a.archivedAt))} · ${a.files} file${a.files === 1 ? "" : "s"} · ${escHtml(fmtBytes(a.bytes))}`,
+    control: [["restore", "New desk", "Make a new desk from this archive"], ["share", "Share"], ["delete", "Delete", "", " danger"]]
+      .map(([act, label, title, kind = ""]) => button(label, { kind: `quiet${kind}`, attrs: { "data-act": act, "data-i": i, title: title || null } })).join(""),
+  })).join("");
+  host.onclick = (e) => {
+    const btn = e.target.closest("[data-act]");
+    const entry = archives[btn?.dataset.i];
+    if (!entry) return;
+    if (btn.dataset.act === "restore") void restoreArchive(state, entry, btn);
+    else if (btn.dataset.act === "share") void shareArchive(entry, btn);
+    else deleteArchive(state, entry);
+  };
 }
 
 async function restoreArchive(state, entry, btn) {
@@ -233,7 +193,7 @@ async function restoreArchive(state, entry, btn) {
     state.emit("desks-changed");
     state.emit("files-changed");
     logActivity("desks", "info", `Created a desk from archive "${entry.name}"`, { deskId });
-    closeModal();
+    open?.close();
     await state.setActiveDesk(deskId);
   } catch (e) {
     btn.disabled = false;
@@ -276,8 +236,8 @@ async function shareArchive(entry, btn) {
 
 function deleteArchive(state, entry) {
   showDeleteConfirmModal(
-    `Delete “${entry.name}” archive`,
-    `Permanently delete the archive of “${entry.name}”?\n\nThis is the only copy inside Ennous. It cannot be undone.`,
+    `Delete the archive of “${entry.name}”?`,
+    "It is the only copy inside Ennous. This can't be undone.",
     async () => {
       try {
         await invoke("desk_archive_delete", { file: entry.file });

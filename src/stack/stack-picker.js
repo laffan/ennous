@@ -1,16 +1,12 @@
 /**
- * Fuzzy file picker for adding items to a stack. Reuses the command
- * palette's file-collecting infrastructure but renders its own modal
- * scoped to docs, notebooks, PDFs, and stacks.
- *
- * Supports two interaction styles:
- * - Click a row directly to add that single item (instant close).
- * - Toggle checkboxes on multiple rows, then press the "Add (N)"
- *   button (or Enter) to add them all at once.
+ * The files to add to a stack: click one (or Return on the marked row) to
+ * add it, or tick several and add them together.
  */
 
 import { findNode } from "../state/tree-helpers.js";
-import { typeIcons, escHtml } from "../sidebar/files-panel-shared.js";
+import { typeIcons } from "../sidebar/files-panel-shared.js";
+import { escAttr } from "../ui/controls.js";
+import { openDialog } from "../ui/dialog.js";
 
 const ELIGIBLE_TYPES = new Set(["document", "notebook", "pdf", "project"]);
 
@@ -43,134 +39,63 @@ export function openStackFilePicker(state, onPick) {
   }
   walk(root, "");
 
-  const checked = new Set();
+  const ticked = new Set();
+  let shown = leaves;
+  let at = 0;
 
-  // Build modal
-  const backdrop = document.createElement("div");
-  backdrop.className = "stack-picker-backdrop";
+  const d = openDialog({
+    title: "Add to the stack", width: 480, tall: true, className: "stack-picker",
+    body: `<input class="ui-field" type="search" placeholder="Search files" autocomplete="off" spellcheck="false" data-own-keys="Enter" /><div class="ui-list"></div>`,
+    buttons: [{ id: "add", label: "Add", kind: "primary", disabled: true, run: () => add(leaves.filter((l) => ticked.has(l.fileId))) }],
+  });
+  const input = d.el.querySelector("input");
+  const list = d.el.querySelector(".ui-list");
 
-  const modal = document.createElement("div");
-  modal.className = "stack-picker-modal";
-
-  const input = document.createElement("input");
-  input.className = "stack-picker-input";
-  input.type = "text";
-  input.placeholder = "Search files to add...";
-  modal.appendChild(input);
-
-  const list = document.createElement("div");
-  list.className = "stack-picker-list";
-  modal.appendChild(list);
-
-  // Bottom bar — hidden until at least one checkbox is checked
-  const bottomBar = document.createElement("div");
-  bottomBar.className = "stack-picker-bottom";
-  const addBtn = document.createElement("button");
-  addBtn.className = "stack-picker-add-btn";
-  addBtn.addEventListener("click", () => addChecked());
-  bottomBar.appendChild(addBtn);
-  modal.appendChild(bottomBar);
-
-  backdrop.appendChild(modal);
-  document.body.appendChild(backdrop);
-
-  let activeIdx = 0;
-  let filtered = leaves.slice();
-
-  function updateBottomBar() {
-    const n = checked.size;
-    if (n > 0) {
-      bottomBar.classList.add("visible");
-      addBtn.textContent = `Add ${n} item${n > 1 ? "s" : ""}`;
-    } else {
-      bottomBar.classList.remove("visible");
-    }
-  }
-
-  function renderList() {
-    const q = input.value.toLowerCase().trim();
-    filtered = q
-      ? leaves.filter((l) => l.name.toLowerCase().includes(q) || l.breadcrumb.toLowerCase().includes(q))
-      : leaves.slice();
-
-    list.innerHTML = "";
-    if (filtered.length === 0) {
-      list.innerHTML = `<div class="stack-picker-empty">No files found</div>`;
-      return;
-    }
-    activeIdx = Math.min(activeIdx, filtered.length - 1);
-
-    for (let i = 0; i < filtered.length; i++) {
-      const item = filtered[i];
-      const row = document.createElement("div");
-      row.className = "stack-picker-row" + (i === activeIdx ? " active" : "");
-
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.className = "stack-picker-checkbox";
-      cb.checked = checked.has(item.fileId);
-      cb.addEventListener("click", (e) => e.stopPropagation());
-      cb.addEventListener("change", () => {
-        if (cb.checked) checked.add(item.fileId);
-        else checked.delete(item.fileId);
-        updateBottomBar();
-      });
-      row.appendChild(cb);
-
-      const icon = typeIcons[item.type] || typeIcons.document;
-      const crumb = item.breadcrumb ? `<span class="stack-picker-crumb">${escHtml(item.breadcrumb)} / </span>` : "";
-      const textSpan = document.createElement("span");
-      textSpan.className = "stack-picker-row-text";
-      textSpan.innerHTML = `${icon}${crumb}<span class="stack-picker-name">${escHtml(item.name)}</span>`;
-      row.appendChild(textSpan);
-
-      textSpan.addEventListener("click", () => pick(item));
-      row.addEventListener("pointerenter", () => {
-        activeIdx = i;
-        updateActive();
-      });
-      list.appendChild(row);
-    }
-  }
-
-  function updateActive() {
-    const rows = list.querySelectorAll(".stack-picker-row");
-    rows.forEach((r, i) => r.classList.toggle("active", i === activeIdx));
-  }
-
-  function pick(item) {
-    close();
-    onPick(item.fileId, item.type, item.name);
-  }
-
-  function addChecked() {
-    if (checked.size === 0) return;
-    const items = leaves.filter((l) => checked.has(l.fileId));
-    close();
+  function add(items) {
+    d.close();
     for (const item of items) onPick(item.fileId, item.type, item.name);
   }
 
-  function close() {
-    backdrop.remove();
-    document.removeEventListener("keydown", onKey);
+  function draw() {
+    const q = input.value.toLowerCase().trim();
+    shown = q ? leaves.filter((l) => l.name.toLowerCase().includes(q) || l.breadcrumb.toLowerCase().includes(q)) : leaves;
+    list.innerHTML = shown.map((l, i) => `
+      <button type="button" data-i="${i}" tabindex="-1"><span class="ui-tick" role="checkbox" aria-label="Add with others" aria-checked="${ticked.has(l.fileId)}"></span>${
+        typeIcons[l.type] || typeIcons.document}<span class="ui-list-name">${escAttr(l.name)}</span>${
+        l.breadcrumb ? `<span class="ui-help">${escAttr(l.breadcrumb)}</span>` : ""}</button>`).join("") || `<p class="ui-help">No files found.</p>`;
+    mark(0);
   }
 
-  function onKey(e) {
-    if (e.key === "Escape") { close(); e.stopPropagation(); }
-    else if (e.key === "ArrowDown") { activeIdx = Math.min(activeIdx + 1, filtered.length - 1); updateActive(); e.preventDefault(); }
-    else if (e.key === "ArrowUp") { activeIdx = Math.max(activeIdx - 1, 0); updateActive(); e.preventDefault(); }
-    else if (e.key === "Enter" && filtered.length > 0) {
-      e.preventDefault();
-      if (checked.size > 0) addChecked();
-      else pick(filtered[activeIdx]);
-    }
+  function mark(i) {
+    at = Math.max(0, Math.min(shown.length - 1, i));
+    list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    const row = list.children[at];
+    if (row?.dataset.i) { row.setAttribute("aria-current", "true"); row.scrollIntoView({ block: "nearest" }); }
   }
 
-  input.addEventListener("input", () => { activeIdx = 0; renderList(); });
-  document.addEventListener("keydown", onKey);
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
+  list.addEventListener("click", (e) => {
+    const item = shown[e.target.closest("button")?.dataset.i];
+    if (!item) return;
+    const tick = e.target.closest(".ui-tick");
+    if (!tick) { add([item]); return; }
+    if (!ticked.delete(item.fileId)) ticked.add(item.fileId);
+    tick.setAttribute("aria-checked", String(ticked.has(item.fileId)));
+    const b = d.button("add");
+    b.disabled = !ticked.size;
+    b.textContent = ticked.size ? `Add ${ticked.size}` : "Add";
+    input.focus();
+  });
+  input.addEventListener("input", draw);
+  input.addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) mark(at + step);
+    else if (e.key === "Enter" && !e.isComposing) {
+      if (ticked.size) d.button("add").click();
+      else if (shown[at]) add([shown[at]]);
+    } else return;
+    e.preventDefault();
+  });
 
-  renderList();
-  updateBottomBar();
+  draw();
   input.focus();
 }

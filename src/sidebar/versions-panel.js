@@ -1,6 +1,9 @@
 /**
- * Versions Panel — shows document snapshots with preview and restore
+ * The snapshots of what is open: a list to search, a preview of one, and
+ * what restores it. versions-modal.js puts them in a dialog.
  */
+
+import { escAttr, row, switchBox } from "../ui/controls.js";
 
 import { buildCreatedNote } from "./versions-created-note.js";
 import { buildMajorStar } from "./versions-major.js";
@@ -18,48 +21,20 @@ let searchQuery = "";
 let highlightChanges = false;
 let selectedSnapshotId = null;
 let hoveredSnapshotId = null;
-let previewOverlay = null;
 let previewHost = null;
-let panelContainer = null;
-let panelState = null;
-let panelHidePanel = null;
-let keyHandler = null;
+let onPick = null;
+let stopKeys = null;
 
-/**
- * Creates the versions panel inside the given container.
- */
-export function createVersionsPanel(container, state, hidePanel, options = {}) {
-  currentSnapshots = [];
-  selectedSnapshotId = null;
-  hoveredSnapshotId = null;
-  panelContainer = container;
-  panelState = state;
-  panelHidePanel = typeof hidePanel === "function" ? hidePanel : null;
-  // Modal callers pass a positioned host element so the preview overlay
-  // scopes inside the modal instead of covering the viewport.
-  previewHost = options.previewHost || document.body;
-
-  const fileName = getActiveFileName(state) || "Versions";
-
-  const showHighlightToggle = !isNotebookMode(state);
+/** Fill `container` with the list. `onPick(snap)` hears which one is
+ *  picked, null when none is; the arrow keys are heard on `keysFrom`. */
+export function createVersionsPanel(container, state, options) {
+  previewHost = options.previewHost;
+  onPick = options.onPick;
 
   container.innerHTML = `
-    <div class="versions-panel">
-      <div class="panel-title"><span class="panel-title-label">Snapshots of</span><span class="panel-title-filename">${escHtml(fileName)}</span></div>
-      <div class="versions-search-wrap">
-        <input type="text" class="versions-search" placeholder="Search snapshots..." />
-        ${showHighlightToggle ? `
-          <label class="versions-highlight-toggle">
-            <input type="checkbox" class="versions-highlight-checkbox" />
-            <span>Highlight changes</span>
-          </label>
-        ` : ""}
-      </div>
-      <div class="versions-list-container">
-        <div class="versions-empty">Loading...</div>
-      </div>
-    </div>
-  `;
+    <input class="ui-field versions-search" type="search" placeholder="Search versions" autocomplete="off" spellcheck="false" />
+    ${isNotebookMode(state) ? "" : row({ label: "Highlight changes", for: "versions-highlight", control: switchBox("versions-highlight", highlightChanges) })}
+    <div class="versions-list-container" tabindex="0"><p class="ui-help">Loading…</p></div>`;
 
   const searchInput = container.querySelector(".versions-search");
   searchInput.addEventListener("input", () => {
@@ -67,17 +42,13 @@ export function createVersionsPanel(container, state, hidePanel, options = {}) {
     applyFilter(container, state).catch((e) => console.error("Versions filter failed:", e));
   });
 
-  const highlightCheckbox = container.querySelector(".versions-highlight-checkbox");
-  if (highlightCheckbox) {
-    highlightCheckbox.checked = highlightChanges;
-    highlightCheckbox.addEventListener("change", () => {
-      highlightChanges = highlightCheckbox.checked;
-      refreshActivePreview(state);
-    });
-  }
+  container.querySelector("#versions-highlight")?.addEventListener("change", (e) => {
+    highlightChanges = e.target.checked;
+    refreshActivePreview(state);
+  });
 
   // Arrow key navigation
-  keyHandler = (e) => {
+  const onKey = (e) => {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     if (filteredSnapshots.length === 0) return;
     e.preventDefault();
@@ -95,10 +66,12 @@ export function createVersionsPanel(container, state, hidePanel, options = {}) {
     selectSnapshot(filteredSnapshots[nextIdx], container, state);
 
     // Scroll the active item into view
-    const activeLi = container.querySelector(".versions-list li.active");
+    const activeLi = container.querySelector(".versions-list [aria-current]");
     if (activeLi) activeLi.scrollIntoView({ block: "nearest" });
   };
-  document.addEventListener("keydown", keyHandler);
+  options.keysFrom.addEventListener("keydown", onKey);
+  stopKeys = () => options.keysFrom.removeEventListener("keydown", onKey);
+  container.querySelector(".versions-list-container").focus({ focusVisible: false });
 
   loadSnapshots(container, state);
 }
@@ -106,12 +79,12 @@ export function createVersionsPanel(container, state, hidePanel, options = {}) {
 async function loadSnapshots(container, state) {
   const docId = getActiveDocumentId(state);
   if (!docId) {
-    renderEmpty(container, "No document open");
+    renderEmpty(container, "Nothing is open.");
     return;
   }
 
   if (!IS_TAURI) {
-    renderEmpty(container, "Version history requires the desktop app");
+    renderEmpty(container, "Versions are kept by the app.");
     return;
   }
 
@@ -123,7 +96,7 @@ async function loadSnapshots(container, state) {
   }
 
   if (currentSnapshots.length === 0) {
-    renderEmpty(container, "No versions yet");
+    renderEmpty(container, "No versions yet.");
     appendCreatedNote(container, state);
     return;
   }
@@ -151,7 +124,7 @@ function isNotebookMode(state) {
 function renderEmpty(container, message) {
   const listContainer = container.querySelector(".versions-list-container");
   if (listContainer) {
-    listContainer.innerHTML = `<div class="versions-empty">${message}</div>`;
+    listContainer.innerHTML = `<p class="ui-help">${escAttr(message)}</p>`;
   }
 }
 
@@ -172,6 +145,7 @@ async function applyFilter(container, state) {
   }
   selectedSnapshotId = null;
   hoveredSnapshotId = null;
+  onPick?.(null);
   removePreview();
   renderSnapshotList(container, state);
 }
@@ -181,7 +155,7 @@ function renderSnapshotList(container, state) {
   if (!listContainer) return;
 
   if (filteredSnapshots.length === 0) {
-    listContainer.innerHTML = `<div class="versions-empty">${searchQuery ? "No matching snapshots" : "No versions yet"}</div>`;
+    listContainer.innerHTML = `<p class="ui-help">${searchQuery ? "No matches." : "No versions yet."}</p>`;
     appendCreatedNote(container, state);
     return;
   }
@@ -239,16 +213,18 @@ function selectSnapshot(snap, container, state) {
   // Update active state in list
   const items = container.querySelectorAll(".versions-list li");
   items.forEach((li) => {
-    li.classList.toggle("active", li.dataset.snapshotId == snap.id);
+    if (li.dataset.snapshotId == snap.id) li.setAttribute("aria-current", "true");
+    else li.removeAttribute("aria-current");
   });
 
-  showPreview(snap, state, true);
+  showPreview(snap, state);
+  onPick?.(snap);
 }
 
 function hoverSnapshot(snap, state) {
   if (snap.id === selectedSnapshotId) return;
   hoveredSnapshotId = snap.id;
-  showPreview(snap, state, false);
+  showPreview(snap, state);
 }
 
 function unhoverSnapshot(state) {
@@ -258,18 +234,15 @@ function unhoverSnapshot(state) {
   if (selectedSnapshotId !== null) {
     const selected = filteredSnapshots.find((s) => s.id === selectedSnapshotId);
     if (selected) {
-      showPreview(selected, state, true);
+      showPreview(selected, state);
       return;
     }
   }
   removePreview();
 }
 
-function showPreview(snap, state, committed) {
+function showPreview(snap, state) {
   removePreview();
-
-  previewOverlay = document.createElement("div");
-  previewOverlay.className = "version-preview-overlay";
 
   const previewContainer = document.createElement("div");
   previewContainer.className = "version-preview-container";
@@ -291,34 +264,7 @@ function showPreview(snap, state, committed) {
     previewContainer.appendChild(content);
   }
 
-  previewOverlay.appendChild(previewContainer);
-
-  if (committed) {
-    const restoreBar = document.createElement("div");
-    restoreBar.className = "version-restore-bar";
-
-    const restoreBtn = document.createElement("button");
-    restoreBtn.className = "version-restore-btn";
-    restoreBtn.textContent = `Restore current with ${formatTimestamp(snap.createdAt)} Snapshot`;
-    restoreBtn.addEventListener("click", () => {
-      restoreSnapshot(snap, state);
-    });
-
-    const newFileBtn = document.createElement("button");
-    newFileBtn.className = "version-restore-btn version-new-file-btn";
-    newFileBtn.textContent = "New File From Version";
-    newFileBtn.addEventListener("click", () => {
-      newFileFromSnapshot(snap, state);
-    });
-
-    restoreBar.appendChild(restoreBtn);
-    restoreBar.appendChild(newFileBtn);
-    previewOverlay.appendChild(restoreBar);
-  } else {
-    previewContainer.style.bottom = "0";
-  }
-
-  (previewHost || document.body).appendChild(previewOverlay);
+  previewHost?.replaceChildren(previewContainer);
 }
 
 function renderNotebookPreview(container, snap, _state) {
@@ -412,18 +358,14 @@ function refreshActivePreview(state) {
   if (targetId === null) return;
   const snap = currentSnapshots.find((s) => s.id === targetId);
   if (!snap) return;
-  const committed = hoveredSnapshotId === null;
-  showPreview(snap, state, committed);
+  showPreview(snap, state);
 }
 
 function removePreview() {
-  if (previewOverlay) {
-    previewOverlay.remove();
-    previewOverlay = null;
-  }
+  previewHost?.replaceChildren();
 }
 
-async function restoreSnapshot(snap, state) {
+export async function restoreSnapshot(snap, state) {
   const notebook = isNotebookMode(state);
   const docId = getActiveDocumentId(state);
   if (!docId) return;
@@ -431,9 +373,6 @@ async function restoreSnapshot(snap, state) {
   const content = snap.content;
   const isProject = typeof docId === "string" && docId.startsWith("project:");
   const isLocalSync = typeof docId === "string" && docId.startsWith("localsync:");
-
-  // Close the versions panel, then write + update the active surface.
-  if (panelState) panelState.emit("hide-panel");
 
   if (notebook) {
     if (IS_TAURI) {
@@ -519,14 +458,12 @@ async function restoreSnapshot(snap, state) {
   }
 }
 
-async function newFileFromSnapshot(snap, state) {
+export async function newFileFromSnapshot(snap, state) {
   const notebook = isNotebookMode(state);
   const origName = getActiveFileName(state) || (notebook ? "Notebook" : "Document");
   const stamp = snapshotStamp(snap.createdAt);
   const title = `${origName}-${stamp}`;
   const content = snap.content;
-
-  closeVersionsSurface();
 
   if (notebook) {
     const created = await state.createNotebook(title, null, { openImmediately: false });
@@ -547,16 +484,6 @@ async function newFileFromSnapshot(snap, state) {
   }
 }
 
-function closeVersionsSurface() {
-  // Centered modal owner: prefer the close callback when supplied.
-  if (panelHidePanel) {
-    try { panelHidePanel(); } catch (e) { console.error("Versions modal close failed:", e); }
-    return;
-  }
-  // Sidebar-style fallback.
-  if (panelState) panelState.emit("hide-panel");
-}
-
 /** ddmmyy-hhmm zero-padded — mirrors selection-extract's makeStamp but
  *  seeded from the snapshot's own createdAt so the new filename reflects
  *  the version it came from rather than the moment of extraction. */
@@ -571,19 +498,16 @@ function snapshotStamp(unixSeconds) {
  */
 export function cleanupVersionsPanel() {
   removePreview();
-  if (keyHandler) {
-    document.removeEventListener("keydown", keyHandler);
-    keyHandler = null;
-  }
+  stopKeys?.();
   currentSnapshots = [];
   filteredSnapshots = [];
   searchQuery = "";
   highlightChanges = false;
   selectedSnapshotId = null;
   hoveredSnapshotId = null;
-  panelContainer = null;
-  panelState = null;
-  panelHidePanel = null;
+  previewHost = null;
+  onPick = null;
+  stopKeys = null;
 }
 
 // ===== Time Formatting =====
@@ -615,7 +539,7 @@ function formatTimestamp(unixSeconds) {
   return `${dateStr}, ${timeStr}`;
 }
 
-function getActiveFileName(state) {
+export function getActiveFileName(state) {
   // Projects title by their tree node; Local Folder docs by filename.
   if (!state.currentNotebookFileId && state.currentProjectId && state.fileTree) {
     function searchNodes(nodes) {

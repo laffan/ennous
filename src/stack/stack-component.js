@@ -94,11 +94,8 @@ export class StackComponent {
     this._listBtn.className = "stack-floating-btn stack-list-btn";
     this._listBtn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="7" x2="19" y2="7"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="17" x2="19" y2="17"/></svg>`;
     this._listBtn.addEventListener("click", async () => {
-      if (!this._listView) {
-        const { createStackListView } = await import("./stack-list-view.js");
-        this._listView = createStackListView(this, this._state);
-      }
-      this._listView.toggle();
+      const { openStackList } = await import("./stack-list-view.js");
+      openStackList(this, this._state);
     });
     btnGroup.appendChild(this._listBtn);
 

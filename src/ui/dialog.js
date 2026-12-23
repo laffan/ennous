@@ -19,7 +19,8 @@ const open = [];
 export const isDialogOpen = () => open.length > 0;
 
 /**
- * `body` is HTML or an element; `head` HTML beside the title. `buttons`
+ * `body` is HTML or an element; `head` HTML beside the title, `foot` HTML
+ * at the left of the buttons. `buttons`
  * are the foot's, left to right after Cancel: `{ id, label, kind: "primary"
  * | "danger" | …, start, disabled, run }`, `start` putting one at the left.
  * `cancelLabel` null leaves Cancel out.
@@ -31,10 +32,12 @@ export const isDialogOpen = () => open.length > 0;
  *
  * It takes the place of any dialog already open, cancelling it, unless
  * `over`: a question about the one beneath. `light` dims the page only
- * just, for settings that preview on it. `onClose` runs however it goes.
+ * just, for settings that preview on it. `tall` keeps it one height, its
+ * body a `.ui-panes` whose columns scroll. `hold` is for something under
+ * way: only `close()` ends it. `onClose` runs however it goes.
  */
 export function openDialog({
-  title, head = "", body = "", buttons = [], cancelLabel = "Cancel", className = "", width, over = false, light = false, zIndex, onCancel, onClose,
+  title, head = "", body = "", foot = "", buttons = [], cancelLabel = "Cancel", className = "", width, tall = false, over = false, light = false, hold = false, zIndex, onCancel, onClose,
 }) {
   installDialogKeys();
   if (!over) for (const d of [...open]) d.cancel();
@@ -44,20 +47,21 @@ export function openDialog({
   backdrop.className = `ui ui-modal${light ? " is-light" : ""}`;
   if (zIndex) backdrop.style.zIndex = zIndex;
   const el = document.createElement("div");
-  el.className = `ui-dialog${className ? ` ${className}` : ""}`;
+  el.className = `ui-dialog${tall ? " is-tall" : ""}${className ? ` ${className}` : ""}`;
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-modal", "true");
   el.setAttribute("aria-label", title);
   if (width) el.style.setProperty("--ui-dialog-width", `${width}px`);
-  const foot = (b) => button(esc(b.label), { kind: `${b.kind || ""}${b.start ? " is-start" : ""}`, attrs: { "data-run": b.id, disabled: !!b.disabled } });
+  const footButton = (b) => button(esc(b.label), { kind: `${b.kind || ""}${b.start ? " is-start" : ""}`, attrs: { "data-run": b.id, disabled: !!b.disabled } });
   el.innerHTML = `<div class="ui-dialog-head"><h2 class="ui-title">${esc(title)}</h2>${head}</div><div class="ui-dialog-body"></div>
     <p class="ui-dialog-error" role="alert" hidden></p>
-    <div class="ui-dialog-foot">${buttons.filter((b) => b.start).map(foot).join("")}${
-      cancelLabel == null ? "" : button(esc(cancelLabel), { attrs: { "data-cancel": true } })}${buttons.filter((b) => !b.start).map(foot).join("")}</div>`;
+    <div class="ui-dialog-foot">${foot ? `<div class="is-start">${foot}</div>` : ""}${buttons.filter((b) => b.start).map(footButton).join("")}${
+      cancelLabel == null ? "" : button(esc(cancelLabel), { attrs: { "data-cancel": true } })}${buttons.filter((b) => !b.start).map(footButton).join("")}</div>`;
   const holder = el.querySelector(".ui-dialog-body");
   if (typeof body === "string") holder.innerHTML = body;
   else holder.append(body);
   if (!holder.childNodes.length) holder.remove();
+  if (hold) el.querySelector(".ui-dialog-foot").remove();
   backdrop.append(el);
   installSliderFill(el);
   installNumberFields(el);
@@ -75,7 +79,7 @@ export function openDialog({
     return true;
   }
   let busy = false;
-  const cancel = () => { if (!busy && close()) onCancel?.(); };
+  const cancel = () => { if (!hold && !busy && close()) onCancel?.(); };
   const buttonFor = (id) => el.querySelector(`[data-run="${id}"]`);
   const error = el.querySelector(".ui-dialog-error");
 
