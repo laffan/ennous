@@ -165,8 +165,9 @@ body.typing-fade .right-panel-trigger {
    the old .overview-header / .overview-refresh-btn block is gone
    since the outline auto-refreshes on every doc edit. */
 
-/* ===== Toggle Filters (grid inside options) ===== */
-.overview-filters {
+/* ===== Toggle Filters (grid inside options) =====
+   Also an .overview-options-group, whose column layout would win on order. */
+.overview-filters.overview-options-group {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3px;
