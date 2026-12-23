@@ -8,8 +8,8 @@
  * the timestamp. Each step is skipped when it is already so. The steps
  * run behind a fade to black (write-now-veil.js) that lifts once the
  * caret is waiting under the timestamp. Reached by tapping
- * Option three times (triple-tap-triggers.js) or from the command palette.
- * With `{ here: true }` — ⇧ held while Option is tapped three times, or
+ * Option five times (triple-tap-triggers.js) or from the command palette.
+ * With `{ here: true }` — ⇧ held while Option is tapped five times, or
  * "Write Now on This Desk" — the desk step is skipped and the document
  * is made on the desk in front.
  *

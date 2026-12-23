@@ -76,6 +76,20 @@ export function assignTripleTap(settings, action, gesture) {
   return next;
 }
 
+/** How to make the gesture `action` has, as a sentence opener — "Tap
+ *  Option five times", "Hold Shift and tap Option five times" — or ""
+ *  when it has none. */
+export function describeTripleTap(settings, action) {
+  const gesture = readTripleTaps(settings)[action];
+  if (!gesture) return "";
+  const five = gesture.endsWith(FIVE_TAP_SUFFIX);
+  const keys = (five ? gesture.slice(0, -FIVE_TAP_SUFFIX.length) : gesture).split("+")
+    .map((k) => ({ Alt: "Option", Meta: "Command" })[k] || k);
+  const tapped = keys.pop();
+  const held = keys.length ? `Hold ${keys.join(" and ")} and tap` : "Tap";
+  return `${held} ${tapped} ${five ? "five" : "three"} times`;
+}
+
 /** The five-tap gestures some action has — the taps the detector waits
  *  past three for (ui/triple-tap.js), as the plain gesture ("Alt"). */
 export function fiveTapBases(settings) {

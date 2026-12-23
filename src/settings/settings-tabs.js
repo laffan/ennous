@@ -10,6 +10,7 @@
  */
 import { DEFAULT_STOPWORDS } from "../editor/plugins/dry-highlight.js";
 import { renderFlagsTab } from "../overview/overview-settings.js";
+import { describeTripleTap } from "../ui/triple-tap-gestures.js";
 
 // ===== Shared helpers (also used by sibling tab files) =====
 export function escHtml(str) {
@@ -90,9 +91,16 @@ export function renderGeneralTab(settings) {
         <label>Desk</label>
         <select id="setting-write-now-desk">${writeNowDeskOptions(s)}</select>
       </div>
-      <p class="settings-help">Tap Option three times (or run Write Now from the command palette) for a fresh document on this desk: full screen, Midnight mode, the sidebar closed and Zen Focus on.</p>
+      <p class="settings-help">${writeNowTrigger(s)} for a fresh document on this desk: full screen, Midnight mode, the sidebar closed and Zen Focus on.</p>
     </div>
   `;
+}
+
+/** How Write Now is reached: its modifier tap, whichever one Shortcuts has
+ *  given it, and the command palette. */
+function writeNowTrigger(s) {
+  const tap = describeTripleTap(s, "writeNow");
+  return tap ? `${tap} (or run Write Now from the command palette)` : "Run Write Now from the command palette";
 }
 
 /** The Write Now desk choices: the desk in front at the time, or one of
