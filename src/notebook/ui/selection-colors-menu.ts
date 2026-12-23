@@ -1,10 +1,15 @@
-/* Combined Colors menu for the selection toolbar — text / bg / border
- * swatch rows plus the app-wide saved-style chips. Extracted from
- * selection-toolbar.ts to keep that file under the 700-line cap. */
+/* The selection's colours: rows of dots for text, background and border,
+ * and the text styles saved from them, which are the whole app's
+ * (`AppSettings.notebookTextStyles`). */
 
 import type { DrawingState } from "../state";
 import { COLOR_PALETTE, BACKGROUND_COLORS, TEXT_COLORS } from "../types";
-import { h } from "./dom-helpers";
+import { dotsHtml } from "./color-dots";
+import type { SelectionPopover } from "./selection-popovers";
+// @ts-ignore — sibling JS module
+import { button, escAttr, row } from "../../ui/controls.js";
+// @ts-ignore — sibling JS module
+import { ICON_CLOSE, iconButton } from "../../ui/icons.js";
 
 interface SavedTextStyle {
   id: string;
@@ -42,231 +47,82 @@ function genStyleId(): string {
   return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
 }
 
-function resolveBackground(bg: string | undefined): string | undefined {
-  if (!bg) return undefined;
-  return COLOR_PALETTE[bg] || bg;
+/** None goes last. For text it was the same as black, so it isn't there. */
+const withoutReset = (colors: readonly string[]) => colors.filter((c) => c !== "reset");
+const TEXT = withoutReset(TEXT_COLORS);
+const FILL = [...withoutReset(BACKGROUND_COLORS), "reset"];
+const css = (color: string) => COLOR_PALETTE[color] || color;
+
+/** The chip shows the style on itself. */
+function chip(s: SavedTextStyle, fallback: string): string {
+  const look = [
+    `color:${!s.color || s.color === "auto" ? fallback : css(s.color)}`,
+    s.backgroundColor && s.backgroundColor !== "auto" ? `background:${css(s.backgroundColor)}` : "",
+    s.borderColor ? `box-shadow:inset 0 0 0 ${s.borderWidth || 2}px ${css(s.borderColor)}` : "",
+    `font-size:${Math.max(10, Math.min(14, s.fontSize / 2))}px`,
+  ].filter(Boolean).join(";");
+  return `<span class="nb-style-chip"><button type="button" data-style="${escAttr(s.id)}" style="${escAttr(look)}" title="Use this style (${+s.fontSize}px)">Aa</button>${
+    iconButton(ICON_CLOSE, "Delete style", { attrs: `data-delete="${escAttr(s.id)}"` })}</span>`;
 }
 
-function makeSwatchRow(state: DrawingState, colors: readonly string[], onSelect: (c: string) => void): HTMLElement {
-  const theme = state.theme;
-  return h("div", {
-    style: { display: "flex", gap: "4px", alignItems: "center" },
-    children: colors.map((c) => {
-      if (c === "reset") {
-        const btn = h("button", {
-          title: "Reset",
-          style: { width: "14px", height: "14px", borderRadius: "50%", border: "1px solid #ccc", background: "#fff", cursor: "pointer", padding: "0", position: "relative" },
-          onClick: () => onSelect(c),
-        });
-        const slash = h("span", { style: { position: "absolute", top: "50%", left: "-1px", width: "14px", height: "1px", background: "red", transform: "rotate(45deg)", transformOrigin: "center" } });
-        btn.appendChild(slash);
-        return btn;
-      }
-      if (c === "auto") {
-        const btn = h("button", {
-          title: "Auto (theme foreground)",
-          style: { width: "14px", height: "14px", borderRadius: "50%", border: "1px solid #ccc", background: theme.foreground, cursor: "pointer", padding: "0", position: "relative", display: "flex", alignItems: "center", justifyContent: "center" },
-          onClick: () => onSelect(c),
-        });
-        btn.appendChild(h("span", { text: "A", style: { fontSize: "8px", fontWeight: "bold", color: theme.variant === "dark" ? "#000" : "#fff", lineHeight: "1", pointerEvents: "none" } }));
-        return btn;
-      }
-      if (c === "heading") {
-        const btn = h("button", {
-          title: "Heading (theme heading color)",
-          style: { width: "14px", height: "14px", borderRadius: "50%", border: "1px solid #ccc", background: theme.headingColor, cursor: "pointer", padding: "0", position: "relative", display: "flex", alignItems: "center", justifyContent: "center" },
-          onClick: () => onSelect(c),
-        });
-        btn.appendChild(h("span", { text: "H", style: { fontSize: "8px", fontWeight: "bold", color: theme.variant === "dark" ? "#000" : "#fff", lineHeight: "1", pointerEvents: "none" } }));
-        return btn;
-      }
-      return h("button", {
-        title: c,
-        style: { width: "14px", height: "14px", borderRadius: "50%", border: c === "white" ? "1px solid #ccc" : "none", background: COLOR_PALETTE[c] || "#ccc", cursor: "pointer", padding: "0" },
-        onClick: () => onSelect(c),
-      });
-    }),
-  });
-}
+/** `hasText` false: a drag area, which has a background and a border. */
+export function colorsPopover(state: DrawingState, hasText: boolean): SelectionPopover {
+  const el = document.createElement("div");
+  const dots = (label: string, set: string) => row({ label, control: `<div class="ui-dots" role="group" aria-label="${label}" data-set="${set}"></div>`, className: "is-form" });
+  el.innerHTML = `<h4 class="ui-label">Colours</h4>
+    ${hasText ? dots("Text", "text") : ""}${dots("Background", "background")}${dots("Border", "border")}
+    ${hasText ? `<h4 class="ui-label">Saved styles</h4><div class="nb-style-chips"></div>
+    <div class="nb-style-actions">${button("Save this style", { attrs: { "data-act": "save" } })}${button("Clear", { kind: "quiet", attrs: { "data-act": "clear", title: "Reset colours and text size" } })}</div>` : ""}`;
 
-/** Combined Colors menu — text/bg/border rows + saved-style chips. */
-export function makeColorsMenu(
-  state: DrawingState,
-  rerender: () => void,
-  opts: { hasColorable: boolean; hasBgable: boolean; hasText: boolean },
-): HTMLElement {
-  const theme = state.theme;
-  const muted = theme.variant === "dark" ? "rgba(255,255,255,0.5)" : "#666";
-  const panel = h("div", {
-    style: {
-      position: "absolute", left: "50%", transform: "translateX(-50%)",
-      bottom: "calc(100% + 4px)",
-      display: "flex", flexDirection: "column", gap: "6px", padding: "8px 10px",
-      background: theme.uiBackground, borderRadius: "8px",
-      boxShadow: "0 2px 8px rgba(0,0,0,0.15)", border: `1px solid ${theme.uiBorder}`,
-      zIndex: "300", whiteSpace: "nowrap",
-    },
-  });
-  panel.addEventListener("pointerdown", (e) => e.stopPropagation());
+  type Colored = { type: string; color?: string; strokeColor?: string; backgroundColor?: string; borderColor?: string; borderWidth?: number; fontSize: number };
+  const selected = () => state.shapes.filter((s) => state.selectedIds.has(s.id)) as unknown as Colored[];
+  const firstText = () => selected().find((s) => s.type === "text");
+  const name = (value: string | undefined, colors: string[]) => (value ? colors.find((c) => c === value || COLOR_PALETTE[c] === value) : "reset");
+  let drawn = "";
 
-  // Fixed-width labels keep the swatch rows aligned so the colour
-  // circles line up across "Text" and "Bg".
-  const labelStyle: Partial<CSSStyleDeclaration> = {
-    fontSize: "11px", color: muted, width: "42px", flexShrink: "0",
-    textTransform: "uppercase", letterSpacing: "0.5px",
-  };
-
-  function makeRow(label: string, swatches: HTMLElement): HTMLElement {
-    return h("div", {
-      style: { display: "flex", alignItems: "center", gap: "8px" },
-      children: [
-        h("span", { text: label, style: labelStyle }),
-        swatches,
-      ],
-    });
+  function sync(): void {
+    const text = firstText();
+    const shape = text || selected().find((s) => s.type === "drag-area");
+    if (!shape) return;
+    const now: Record<string, string> = {
+      text: dotsHtml(TEXT, name(text?.color, TEXT), state.theme),
+      // A drag area's own grey stands for none.
+      background: dotsHtml(FILL, text ? name(text.backgroundColor, FILL) : name(shape.strokeColor, FILL) || "reset", state.theme),
+      border: dotsHtml(FILL, name(shape.borderColor, FILL), state.theme),
+    };
+    const styles = hasText ? getSavedTextStyles().map((s) => chip(s, state.theme.foreground)).join("") || '<p class="ui-help">None yet.</p>' : "";
+    const key = Object.values(now).join() + styles;
+    if (key === drawn) return;
+    drawn = key;
+    for (const set of el.querySelectorAll<HTMLElement>("[data-set]")) set.innerHTML = now[set.dataset.set!];
+    const chips = el.querySelector(".nb-style-chips");
+    if (chips) chips.innerHTML = styles;
   }
 
-  if (opts.hasColorable) {
-    panel.appendChild(makeRow("Text", makeSwatchRow(state, TEXT_COLORS, (c) => {
-      state.changeSelectedColor(c === "reset" ? "black" : c);
-    })));
-  }
-
-  if (opts.hasBgable) {
-    panel.appendChild(makeRow("Bg", makeSwatchRow(state, BACKGROUND_COLORS, (c) => {
-      state.changeSelectedBackground(c);
-    })));
-    panel.appendChild(makeRow("Border", makeSwatchRow(state, BACKGROUND_COLORS, (c) => {
-      state.changeSelectedBorder(c);
-    })));
-  }
-
-  if (!opts.hasText) return panel;
-
-  // Divider above the saved-style chips.
-  panel.appendChild(h("div", {
-    style: {
-      height: "1px", background: theme.uiBorder, margin: "2px 0",
-    },
-  }));
-
-  const stylesRow = h("div", {
-    style: { display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap" },
-  });
-
-  const styles = getSavedTextStyles();
-  if (styles.length === 0) {
-    stylesRow.appendChild(h("span", {
-      text: "No saved styles",
-      style: { fontSize: "11px", color: muted, padding: "0 4px" },
-    }));
-  }
-
-  for (const s of styles) {
-    const wrap = h("div", { style: { position: "relative", display: "inline-flex" } });
-    const fg = s.color || theme.foreground;
-    const bg = resolveBackground(s.backgroundColor) || "transparent";
-    const borderStyle = s.borderColor
-      ? `${s.borderWidth || 2}px solid ${COLOR_PALETTE[s.borderColor] || s.borderColor}`
-      : bg === "transparent" ? "1px dashed rgba(0,0,0,0.15)" : "1px solid rgba(0,0,0,0.06)";
-    const chip = h("button", {
-      title: `Apply (${s.fontSize}px)`,
-      style: {
-        padding: "3px 10px",
-        border: borderStyle,
-        borderRadius: "10px",
-        background: bg,
-        color: fg,
-        fontSize: `${Math.max(10, Math.min(14, s.fontSize / 2))}px`,
-        fontWeight: "500",
-        cursor: "pointer",
-        fontFamily: "inherit",
-        lineHeight: "1.4",
-      },
-      children: ["Aa"],
-      onClick: () => {
-        state.applyTextStyle({
-          color: s.color,
-          backgroundColor: s.backgroundColor,
-          fontSize: s.fontSize,
-          borderColor: s.borderColor,
-          borderWidth: s.borderWidth,
-        });
-      },
-    });
-    wrap.appendChild(chip);
-
-    const del = h("button", {
-      title: "Delete style",
-      text: "×",
-      style: {
-        position: "absolute", top: "-6px", right: "-6px",
-        width: "14px", height: "14px", borderRadius: "50%",
-        border: "none", background: theme.uiBackground,
-        color: theme.foreground, fontSize: "11px", lineHeight: "12px",
-        cursor: "pointer", padding: "0",
-        boxShadow: "0 1px 2px rgba(0,0,0,0.25)",
-        display: "none",
-      },
-    });
-    del.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const remaining = getSavedTextStyles().filter((x) => x.id !== s.id);
-      setSavedTextStyles(remaining);
-      rerender();
-    });
-    wrap.addEventListener("mouseenter", () => { del.style.display = "block"; });
-    wrap.addEventListener("mouseleave", () => { del.style.display = "none"; });
-    wrap.appendChild(del);
-
-    stylesRow.appendChild(wrap);
-  }
-
-  const chipBtnStyle: Partial<CSSStyleDeclaration> = {
-    display: "inline-flex", alignItems: "center", gap: "3px",
-    padding: "3px 8px",
-    border: `1px solid ${theme.uiBorder}`,
-    borderRadius: "10px", background: "transparent",
-    color: theme.foreground, fontSize: "11px", fontWeight: "500",
-    cursor: "pointer", fontFamily: "inherit",
-  };
-
-  const addBtn = h("button", {
-    title: "Save current style",
-    style: chipBtnStyle,
-    children: ["+ Style"],
-    onClick: () => {
-      const firstText = state.shapes.find((sh) => state.selectedIds.has(sh.id) && sh.type === "text");
-      if (!firstText || firstText.type !== "text") return;
-      const entry: SavedTextStyle = {
-        id: genStyleId(),
-        color: firstText.color || "#000000",
-        backgroundColor: firstText.backgroundColor,
-        fontSize: firstText.fontSize,
-        borderColor: (firstText as unknown as { borderColor?: string }).borderColor,
-        borderWidth: (firstText as unknown as { borderWidth?: number }).borderWidth,
-      };
-      setSavedTextStyles([...getSavedTextStyles(), entry]);
-      rerender();
-    },
-  });
-  stylesRow.appendChild(addBtn);
-
-  const clearBtn = h("button", {
-    title: "Reset text color, background, and size",
-    style: chipBtnStyle,
-    children: ["Clear"],
-    onClick: () => {
+  el.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest("button");
+    if (!b) return;
+    const set = (b.closest("[data-set]") as HTMLElement | null)?.dataset.set;
+    const color = b.dataset.color!;
+    if (set === "text") state.changeSelectedColor(color);
+    else if (set === "background") state.changeSelectedBackground(color);
+    else if (set === "border") state.changeSelectedBorder(color);
+    else if (b.dataset.style) {
+      const s = getSavedTextStyles().find((x) => x.id === b.dataset.style);
+      if (s) state.applyTextStyle({ color: s.color, backgroundColor: s.backgroundColor, fontSize: s.fontSize, borderColor: s.borderColor, borderWidth: s.borderWidth });
+    } else if (b.dataset.delete) {
+      setSavedTextStyles(getSavedTextStyles().filter((x) => x.id !== b.dataset.delete));
+    } else if (b.dataset.act === "save") {
+      const t = firstText();
+      if (t) setSavedTextStyles([...getSavedTextStyles(), { id: genStyleId(), color: t.color || "#000000", backgroundColor: t.backgroundColor, fontSize: t.fontSize, borderColor: t.borderColor, borderWidth: t.borderWidth }]);
+    } else if (b.dataset.act === "clear") {
       state.changeSelectedColor("black");
       state.changeSelectedBackground("reset");
-      // Default seeded by addTextShape* in state.ts: state.fontSize,
-      // which tracks the user's Settings > Editor > Notebook text size.
+      // What new text gets: Settings › Editor › Notebook text size.
       state.changeSelectedFontSize(state.fontSize);
-    },
+    }
+    sync();
   });
-  stylesRow.appendChild(clearBtn);
-
-  panel.appendChild(stylesRow);
-
-  return panel;
+  sync();
+  return { el, sync };
 }

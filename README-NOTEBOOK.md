@@ -41,7 +41,7 @@ src/notebook/
   selection-raster.ts     Rasterize / Recognize-handwriting pipeline
   emoji-sticker.ts        Emoji-only text shapes → image stickers
   perf-hud.ts             On-canvas perf diagnostics (Settings > Debug > Performance HUD)
-  ui/                     Toolbar, selection toolbar + colors menu, shelf panel, inline
+  ui/                     Toolbar, selection toolbar + its popovers, shelf panel, inline
                           text editor, brainstorm input, bookmarks, status bar, icons, h(),
                           grab-popup (the grab's two-stage control bar),
                           proof-thumbnails + proof-rail-ink (proofread page rail),
@@ -353,8 +353,10 @@ pushes the stroke subset back down for the bbox — see README-DRAWING.md.
 
 ### Selection toolbar actions
 
-- A selection holding a **card** gets no Colors, Text size or Rasterize: a card carries its own colour and type size, and is the Doc's component rather than ink. A selection of cards alone gets no Delete either — each card's header has its own — so it shows no toolbar at all.
-- **Colors menu**: text / background / border swatch rows (first two swatches are theme-tracking "auto" and "heading" sentinels) plus saved `{color, backgroundColor, fontSize}` style chips, stored app-wide in `AppSettings.notebookTextStyles`.
+- A selection holding a **card** gets no Colours, Text size or Rasterize: a card carries its own colour and type size, and is the Doc's component rather than ink. A selection of cards alone gets no Delete either — each card's header has its own — so it shows no toolbar at all.
+- The bar's buttons are built again only when they aren't the same ones (`tools()` in `ui/selection-toolbar.ts`); otherwise a change — the camera's included — moves it and updates them in place. So a popover stays open on its button while what it edits changes. Popovers open **above** the bar where there is room, clear of the selection.
+- **Colours** (`ui/selection-colors-menu.ts`): text / background / border as rows of dots (the first two are the theme-tracking "auto" and "heading" sentinels, `ui/color-dots.ts`) plus saved `{color, backgroundColor, fontSize}` style chips, stored app-wide in `AppSettings.notebookTextStyles`.
+- **Text size** goes into the history when the slider is let go, so a drag is one undo.
 - **Rasterize / Recognize** (`selection-raster.ts`): both render the selection at 2× via `renderForExport` + `DrawingLayer.renderStrokesTo` (per-stroke render, from `drawing/stroke-paint.ts` — a done-canvas blit would leak overlapping unselected strokes). Rasterize bakes to an ImageShape sized to the original bounds; theme-tracking selections bake **twice** (light + dark) into an appearance-aware image. Recognize routes strokes → ML Kit Digital Ink (iPad only, real point timings from engine delta #21, dynamic ObjC lookup so the binary builds without the pod) and images → Apple Vision (adaptive-scale raster, dark themes inverted); both land results as a TextShape below the source. Entry points live in `src/recognition/` so Docs can adopt them later.
 - **Copy** (drag areas only, `drag-area-markdown.ts`): the box's text shapes as markdown, in reading order — cut into rows by vertical overlap (half the shorter height), each row left to right — with a nested box's contents in its place. Images and ink are left out; blocks are separated by a blank line. The button shows a tick for a moment after a copy.
 - **Emoji stickers**: a text shape whose content is only emoji (grapheme-cluster test in `emoji-sticker.ts`) rasterizes to a 100 px ImageShape on commit.

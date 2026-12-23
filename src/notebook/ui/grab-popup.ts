@@ -1,5 +1,5 @@
 /**
- * The grab's control bar — a fixed pill at the top centre of the canvas.
+ * The grab's control bar, fixed at the top centre of the canvas.
  *
  * A grab is the one canvas gesture that spans two pointer interactions
  * with a live buffer in between, so it needs somewhere permanent to say
@@ -17,57 +17,24 @@ import { h } from "./dom-helpers";
 import { applyGrab, cancelGrab } from "../state-splits";
 
 export function createGrabPopup(state: DrawingState): HTMLElement {
-  const label = h("span", {
-    style: { fontSize: "12px", fontWeight: "600", letterSpacing: "0.02em", whiteSpace: "nowrap" },
-  });
-
-  const mkBtn = (text: string, primary: boolean, onClick: () => void) =>
-    h("button", {
-      text,
-      style: {
-        border: "none", borderRadius: "6px", padding: "5px 12px",
-        fontSize: "12px", fontWeight: "600", cursor: "pointer",
-        fontFamily: "var(--ui-font-family)",
-        background: primary ? "#2563eb" : "transparent",
-        color: primary ? "#ffffff" : "inherit",
-      },
-      onClick: (e) => { e.stopPropagation(); onClick(); },
-    });
-
-  const applyBtn = mkBtn("Apply Grab", true, () => applyGrab(state));
-  const cancelBtn = mkBtn("Cancel", false, () => cancelGrab(state));
-
-  const root = h("div", {
-    style: {
-      position: "absolute", top: "16px", left: "50%", transform: "translateX(-50%)",
-      display: "none", alignItems: "center", gap: "10px",
-      padding: "6px 8px 6px 14px", borderRadius: "10px",
-      boxShadow: "0 4px 20px rgba(0,0,0,0.18)", zIndex: "160",
-      userSelect: "none", backdropFilter: "blur(8px)",
-      fontFamily: "var(--ui-font-family)",
-    },
-    children: [label, applyBtn, cancelBtn],
-  });
-  root.classList.add("notebook-grab-bar");
+  const label = h("span", { cls: "nb-notice-text" });
+  const applyBtn = h("button", { cls: "ui-button primary", text: "Apply grab", attrs: { type: "button" }, onClick: () => applyGrab(state) });
+  const cancelBtn = h("button", { cls: "ui-button quiet", text: "Cancel", attrs: { type: "button" }, onClick: () => cancelGrab(state) });
+  const root = h("div", { cls: "nb-notice nb-grab-bar ui ui-float ui-bar", attrs: { role: "status" }, children: [label, applyBtn, cancelBtn] });
 
   function update() {
     const g = state.grab;
     // Hidden while the band is actively being swept — the pill would
     // otherwise flicker in under the cursor on every drag.
     const visible = !!g && !state.grabBandDrag;
-    root.style.display = visible ? "flex" : "none";
+    root.hidden = !visible;
     if (!visible || !g) return;
-    const theme = state.theme;
-    root.style.background = theme.uiBackground;
-    root.style.color = theme.foreground;
-    root.style.border = `1px solid ${theme.uiBorder}`;
-    cancelBtn.style.color = theme.foreground;
     if (g.stage === "band") {
       label.textContent = "Adjust the grab, then apply";
-      applyBtn.style.display = "";
+      applyBtn.hidden = false;
     } else {
       label.textContent = `Click to place ${g.buffer.length} item${g.buffer.length === 1 ? "" : "s"}`;
-      applyBtn.style.display = "none";
+      applyBtn.hidden = true;
     }
   }
 

@@ -275,7 +275,7 @@ export function createShelfPanel(
     searchInput.style.border = `1px solid ${inputBorder}`;
     searchInput.style.background = inputBg;
     searchInput.style.color = fg;
-    docToggle.style.color = docMode ? theme.accent : muted;
+    docToggle.style.color = docMode ? fg : muted;
     docToggle.style.background = docMode ? (theme.variant === "dark" ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)") : "transparent";
     if (search && !searchClearBtn) {
       searchClearBtn = h("button", { text: "\u00d7", style: { position: "absolute", right: "14px", top: "50%", transform: "translateY(-50%)", border: "none", background: "none", cursor: "pointer", fontSize: "16px", color: muted }, onClick: () => { search = ""; searchInput.value = ""; rebuildBody(); } }) as HTMLButtonElement;
@@ -382,7 +382,7 @@ export function createShelfPanel(
       const tagBar = h("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px", paddingBottom: "8px" } });
       for (const tag of sortedTags) {
         const active = activeTag === tag;
-        tagBar.appendChild(h("button", { text: `#${tag}`, style: { padding: "2px 8px", border: "none", borderRadius: "10px", fontSize: "11px", cursor: "pointer", background: active ? theme.accent : (theme.variant === "dark" ? "rgba(255,255,255,0.08)" : "#f1f3f5"), color: active ? "#fff" : muted }, onClick: () => { activeTag = activeTag === tag ? null : tag; rebuildBody(); } }));
+        tagBar.appendChild(h("button", { text: `#${tag}`, style: { padding: "2px 8px", border: "none", borderRadius: "10px", fontSize: "11px", cursor: "pointer", background: `color-mix(in srgb, ${theme.foreground} ${active ? 14 : 5}%, transparent)`, color: active ? theme.foreground : muted }, onClick: () => { activeTag = activeTag === tag ? null : tag; rebuildBody(); } }));
       }
       body.appendChild(tagBar);
     }
@@ -624,7 +624,7 @@ export function createShelfPanel(
       if (tgt && tgt.closest("button")) return; // pin / collapse handled separately
       activate(node);
     });
-    const pinBtn = h("button", { title: isPinned ? "Unpin" : "Pin", style: { border: "none", background: "none", cursor: "pointer", padding: "0", opacity: isPinned ? "0.8" : "0.4", color: isPinned ? theme.accent : muted, display: "flex", alignItems: "center", width: "16px", height: "16px" }, onClick: () => { if (isPinned) pinned.delete(node.id); else pinned.add(node.id); rebuildBody(); } });
+    const pinBtn = h("button", { title: isPinned ? "Unpin" : "Pin", style: { border: "none", background: "none", cursor: "pointer", padding: "0", opacity: isPinned ? "0.8" : "0.4", color: isPinned ? theme.foreground : muted, display: "flex", alignItems: "center", width: "16px", height: "16px" }, onClick: () => { if (isPinned) pinned.delete(node.id); else pinned.add(node.id); rebuildBody(); } });
     pinBtn.appendChild(icon("pin", 12));
     row.appendChild(pinBtn);
     return row;

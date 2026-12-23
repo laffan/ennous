@@ -18,15 +18,7 @@ const LIFT = 56;
 
 export function createProofHoldMenu(state: DrawingState): { el: HTMLElement; destroy(): void } {
   const mkBtn = (text: string, kind: "split" | "grab") => {
-    const btn = h("button", {
-      text,
-      style: {
-        border: "none", borderRadius: "7px", padding: "8px 16px",
-        fontSize: "14px", fontWeight: "600", cursor: "pointer",
-        fontFamily: "var(--ui-font-family)", background: "transparent",
-        color: "inherit", touchAction: "manipulation",
-      },
-    });
+    const btn = h("button", { cls: "ui-button quiet", text, attrs: { type: "button", role: "menuitem" } });
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -37,20 +29,12 @@ export function createProofHoldMenu(state: DrawingState): { el: HTMLElement; des
 
   const splitBtn = mkBtn("Split", "split");
   const grabBtn = mkBtn("Grab", "grab");
-  const divider = h("span", { style: { width: "1px", alignSelf: "stretch", margin: "6px 0" } });
-
   const root = h("div", {
-    style: {
-      position: "absolute", display: "none", alignItems: "center", gap: "2px",
-      padding: "3px", borderRadius: "10px", zIndex: "160",
-      boxShadow: "0 4px 20px rgba(0,0,0,0.18)", userSelect: "none",
-      webkitUserSelect: "none", backdropFilter: "blur(8px)",
-      fontFamily: "var(--ui-font-family)", transform: "translate(-50%, -100%)",
-    },
-    children: [splitBtn, divider, grabBtn],
+    cls: "nb-hold-menu ui ui-float ui-bar",
+    attrs: { role: "menu", "aria-label": "Split or grab" },
+    children: [splitBtn, h("hr"), grabBtn],
   });
-  root.classList.add("notebook-proof-hold-menu");
-  root.setAttribute("role", "menu");
+  root.hidden = true;
 
   let shownCamera: DrawingState["camera"] | null = null;
 
@@ -68,7 +52,7 @@ export function createProofHoldMenu(state: DrawingState): { el: HTMLElement; des
   function update() {
     const m = state.proofHoldMenu;
     if (!m) {
-      root.style.display = "none";
+      root.hidden = true;
       shownCamera = null;
       return;
     }
@@ -78,17 +62,12 @@ export function createProofHoldMenu(state: DrawingState): { el: HTMLElement; des
     const host = root.parentElement;
     if (!host) return;
     const box = host.getBoundingClientRect();
-    const theme = state.theme;
-    root.style.background = theme.uiBackground;
-    root.style.color = theme.foreground;
-    root.style.border = `1px solid ${theme.uiBorder}`;
-    divider.style.background = theme.uiBorder;
     // Anchored by its bottom centre (the transform), kept on screen.
     const x = Math.max(70, Math.min(box.width - 70, m.client.x - box.left));
     const y = Math.max(56, m.client.y - box.top - LIFT);
     root.style.left = `${x}px`;
     root.style.top = `${y}px`;
-    root.style.display = "flex";
+    root.hidden = false;
     shownCamera = state.camera;
   }
 

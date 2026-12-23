@@ -74,4 +74,5 @@ export async function openApp({ width = 1300, height = 800, settings = {}, files
   return page;
 }
 
-export const closeApp = () => browser?.close();
+/** The last line of a test: a closed browser can still hold node open. */
+export const closeApp = async () => { await browser?.close(); process.exit(); };

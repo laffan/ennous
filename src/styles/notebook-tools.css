@@ -120,3 +120,41 @@
 .nb-layer .ui-icon-button { width: 24px; height: 24px; }
 .nb-layer .ui-icon-button svg { width: 16px; height: 16px; }
 .nb-layers .ui-button { margin-top: 8px; }
+.ui-popover.nb-fit { width: auto; padding: 4px; }
+.nb-popover .ui-row .ui-dots { flex: 1; flex-wrap: nowrap; }
+.nb-popover .ui-row .ui-dots button { flex: 0 1 24px; min-width: 0; }
+.nb-popover > div > h4:not(:first-child) { margin: 10px 0 4px; }
+.nb-popover > div > .ui-segmented { margin-bottom: 4px; }
+
+/* ---- Over the selection (ui/selection-toolbar.ts) ---- */
+
+.nb-selection { position: absolute; z-index: 200; -webkit-user-select: none; user-select: none; }
+.nb-selection.ui-bar { min-height: 34px; padding: 0 3px; }
+.nb-selection .ui-icon-button svg { width: 18px; height: 18px; }
+.nb-image-name { width: auto; min-width: 0; max-width: 220px; margin-left: 4px; background: none; }
+.nb-image-name:is(:hover, :focus) { background: var(--ui-field); }
+.nb-align { display: flex; gap: 2px; }
+.nb-align .ui-icon-button svg { width: 18px; height: 18px; }
+
+.nb-style-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.nb-style-chip { position: relative; display: flex; }
+.nb-style-chip > [data-style] { height: 26px; padding: 0 10px; border: 0; border-radius: var(--ui-radius); background: var(--ui-fill); font-weight: 500; }
+.nb-style-chip > .ui-icon-button { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--ui-surface); box-shadow: 0 0 0 1px var(--ui-line); opacity: 0; }
+.nb-style-chip > .ui-icon-button svg { width: 10px; height: 10px; }
+.nb-style-chip:is(:hover, :focus-within) > .ui-icon-button { opacity: 1; }
+@media (hover: none) { .nb-style-chip > .ui-icon-button { opacity: 1; } }
+.nb-style-actions { display: flex; gap: 6px; }
+
+/* Under a clicked ==highlight==. */
+.nb-highlight-picker { position: absolute; z-index: 300; display: flex; align-items: center; gap: 12px; padding: 4px 10px; }
+.nb-highlight-picker .ui-dots { flex-wrap: nowrap; }
+.nb-highlight-picker .ui-swatch { width: 22px; }
+
+/* ---- What the canvas is waiting for (grab, reorder, a held finger) ---- */
+
+.nb-notice { position: absolute; top: 68px; left: 50%; z-index: 200; transform: translateX(-50%); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+.nb-notice.ui-bar { gap: 6px; min-height: 38px; padding: 0 6px 0 12px; }
+.nb-notice-text { padding-right: 6px; font-weight: 500; }
+.nb-notice.nb-grab-bar { top: 16px; }
+.nb-hold-menu { position: absolute; z-index: 160; transform: translate(-50%, -100%); -webkit-user-select: none; user-select: none; }
+.nb-hold-menu .ui-button { height: 36px; padding: 0 14px; color: var(--ui-ink); font-size: 14px; font-weight: 600; touch-action: manipulation; }

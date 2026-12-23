@@ -30,14 +30,15 @@ export function besideSpot(anchor, panel, size, view) {
   };
 }
 
-/** The popover's place: under `anchor` when there is room, else above,
+/** The popover's place: under `anchor` when there is room, else above
+ *  (`above`: the other way about, for what mustn't cover what is below),
  *  lined up with its `align` edge and kept inside the window. */
-export function popoverSpot(anchor, size, view, align = "end") {
+export function popoverSpot(anchor, size, view, align = "end", preferAbove = false) {
   const left = align === "start" ? anchor.left : align === "center"
     ? anchor.left + anchor.width / 2 - size.width / 2 : anchor.right - size.width;
   const below = view.height - anchor.bottom - GAP - EDGE;
   const above = anchor.top - GAP - EDGE;
-  const under = below >= size.height || below >= above;
+  const under = preferAbove ? above < size.height && below > above : below >= size.height || below >= above;
   const height = Math.min(size.height, under ? below : above);
   return {
     left: Math.round(Math.max(EDGE, Math.min(left, view.width - size.width - EDGE))),
@@ -64,7 +65,7 @@ export function closePopover() {
   current?.close();
 }
 
-export function openPopover(anchor, content, { align = "end", label, className = "", onClose, onEscape, within, beside } = {}) {
+export function openPopover(anchor, content, { align = "end", label, className = "", onClose, onEscape, within, beside, above } = {}) {
   const again = current?.anchor === anchor;
   current?.close();
   if (again) return null;
@@ -84,7 +85,7 @@ export function openPopover(anchor, content, { align = "end", label, className =
     const from = anchor.getBoundingClientRect();
     const size = { width: el.offsetWidth, height: el.scrollHeight };
     const view = { width: window.innerWidth, height: window.innerHeight };
-    const spot = (beside && besideSpot(from, beside.getBoundingClientRect(), size, view)) || popoverSpot(clearOfBar(anchor, from), size, view, align);
+    const spot = (beside && besideSpot(from, beside.getBoundingClientRect(), size, view)) || popoverSpot(clearOfBar(anchor, from), size, view, align, above);
     el.style.left = `${spot.left}px`;
     el.style.top = `${spot.top}px`;
     el.style.maxHeight = `${spot.maxHeight}px`;
