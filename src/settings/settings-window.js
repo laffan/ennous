@@ -227,7 +227,7 @@ function render() {
 
   root.innerHTML = `
     <div class="settings-layout ui">
-      <select class="settings-tabs-dropdown" id="settings-tabs-dropdown" aria-label="Settings">
+      <select class="settings-tabs-dropdown" id="settings-tabs-dropdown" aria-label="Settings"> <!-- ui-ok: grouped, which select() is not -->
         ${groups.map(([name, tabs]) => `<optgroup label="${name}">${tabs.map(([tab, text]) =>
           `<option value="${tab}"${tab === id ? " selected" : ""}>${text}</option>`).join("")}</optgroup>`).join("")}
       </select>

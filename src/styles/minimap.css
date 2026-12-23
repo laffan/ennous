@@ -54,13 +54,13 @@
 }
 
 .notebook-minimap-pane.pinned {
-  border-color: #5a8ad8;
+  border-color: var(--fg);
 }
 
 .notebook-minimap-viewport {
   position: absolute;
-  border: 1.5px solid var(--accent, #5a8ad8);
-  background: rgba(90, 138, 216, 0.1);
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   border-radius: 2px;
   pointer-events: none;
   z-index: 2;

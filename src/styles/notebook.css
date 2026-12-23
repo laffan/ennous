@@ -111,9 +111,10 @@ body.notebook-mode .column-resizer {
   pointer-events: none;
 }
 
+.notebook-drawing-wrapper { --selection: #4285f4; } /* ui-ok: must tell from ink on the canvas */
 .notebook-drawing-wrapper .lasso {
-  fill: rgba(66, 133, 244, 0.08);
-  stroke: #4285f4;
+  fill: color-mix(in srgb, var(--selection) 8%, transparent);
+  stroke: var(--selection);
   stroke-dasharray: 4 4;
 }
 .notebook-drawing-wrapper .bbox {
@@ -122,8 +123,8 @@ body.notebook-mode .column-resizer {
    * new lasso. The explicit pointer-events keeps the bbox interactive
    * even when the SVG root is set to pointer-events: none (the case
    * outside pen mode — see drawing-layer.setInputEnabled). */
-  fill: rgba(66, 133, 244, 0.06);
-  stroke: #4285f4;
+  fill: color-mix(in srgb, var(--selection) 6%, transparent);
+  stroke: var(--selection);
   stroke-dasharray: 4 4;
   stroke-width: 1.5;
   cursor: move;
@@ -131,7 +132,7 @@ body.notebook-mode .column-resizer {
 }
 .notebook-drawing-wrapper .handle {
   fill: #fff;
-  stroke: #4285f4;
+  stroke: var(--selection);
   stroke-width: 1.5;
   pointer-events: auto;
 }
@@ -142,7 +143,7 @@ body.notebook-mode .column-resizer {
 .notebook-drawing-wrapper .handle.rotate { cursor: grab; }
 .notebook-drawing-wrapper .handle.rotate:active { cursor: grabbing; }
 .notebook-drawing-wrapper .handle-tether {
-  stroke: #4285f4;
+  stroke: var(--selection);
   stroke-width: 1;
   pointer-events: none;
 }
@@ -305,7 +306,7 @@ body.bookmark-stamping-nb .nb-bookmark {
   height: 100%;
   width: 40%;
   border-radius: 2px;
-  background: var(--accent, #5a8ad8);
+  background: var(--accent);
   animation: notebook-loading-slide 1.1s ease-in-out infinite;
 }
 @keyframes notebook-loading-slide {

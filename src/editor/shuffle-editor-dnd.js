@@ -8,6 +8,11 @@
  * code here any more.
  */
 
+import { button, escAttr, row } from "../ui/controls.js";
+import { openDialog } from "../ui/dialog.js";
+import { iconButton } from "../ui/icons.js";
+import { openPopover } from "../ui/popover.js";
+
 const DRAG_THRESHOLD = 5; // px of pointer travel before a press becomes a drag
 
 /* ===== Capitalization + combining ===== */
@@ -120,21 +125,9 @@ function el(tag, className) {
   return node;
 }
 
-const TOOLBAR_ICONS = {
-  shuffle: '<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
-  done: '<path d="M20 6 9 17l-5-5"/>',
-  cancel: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-};
+const SHUFFLE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>`;
 
-function iconBtn(name, title, extraClass) {
-  const b = el("button", `shuffle-editor-btn ${extraClass}`);
-  b.title = title;
-  b.setAttribute("aria-label", title);
-  b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TOOLBAR_ICONS[name]}</svg>`;
-  return b;
-}
-
-/** The current keyboard shortcuts, rendered into the "?" hover card so the
+/** The current keyboard shortcuts, listed behind the "?" so the
  *  reference stays next to the surface it describes. Keep in lockstep with
  *  installShuffleKeyboard (shuffle-editor-keys.js). */
 const isMacPlatform = /Mac/i.test((typeof navigator !== "undefined" && (navigator.platform || navigator.userAgent)) || "");
@@ -153,47 +146,27 @@ const SHUFFLE_SHORTCUTS = [
   { combos: [["Esc"]], label: "Cancel" },
 ];
 
-function escHtml(s) {
-  return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-}
-
-/** Build the "?" button whose hover card lists the shuffle shortcuts. */
+/** The "?" button, whose popover lists the shuffle shortcuts. */
 function buildHelpButton() {
-  const btn = el("button", "shuffle-editor-btn shuffle-editor-help");
+  const btn = el("button", "ui-icon-button");
   btn.type = "button";
+  btn.title = "Keyboard shortcuts";
   btn.setAttribute("aria-label", "Keyboard shortcuts");
-  const rows = SHUFFLE_SHORTCUTS.map(({ combos, label }) => {
-    const keys = combos
-      .map((combo) => combo.map((k) => `<kbd>${escHtml(k)}</kbd>`).join(""))
-      .join('<span class="shuffle-help-or">/</span>');
-    return `<div class="shuffle-help-row">
-      <span class="shuffle-help-label">${escHtml(label)}</span>
-      <span class="shuffle-help-keys">${keys}</span>
-    </div>`;
-  }).join("");
-  btn.innerHTML = `<span class="shuffle-help-glyph" aria-hidden="true">?</span>
-    <div class="shuffle-help-panel" role="tooltip">
-      <div class="shuffle-help-title">Keyboard shortcuts</div>
-      ${rows}
-    </div>`;
+  btn.textContent = "?";
+  btn.addEventListener("click", () => openPopover(btn, SHUFFLE_SHORTCUTS.map(({ combos, label }) =>
+    row({ label, control: `<span class="shuffle-keys">${combos.map((c) => c.map((k) => `<kbd>${k}</kbd>`).join("")).join("<i>/</i>")}</span>` })).join(""),
+  { align: "start", label: "Keyboard shortcuts", className: "shuffle-help" }));
   return btn;
 }
 
-/** The bottom toolbar: Shuffle + "?" pinned left, Cancel + Done right. */
+/** The bottom toolbar: Shuffle + "?" at the left, Cancel + Done right. */
 export function buildToolbar() {
-  const wrap = el("div", "shuffle-editor-toolbar");
-  const left = el("div", "shuffle-editor-toolbar-left");
-  const shuffleBtn = iconBtn("shuffle", "Shuffle the margin sentences", "shuffle-editor-shuffle");
-  left.appendChild(shuffleBtn);
-  left.appendChild(buildHelpButton());
-  const right = el("div", "shuffle-editor-toolbar-right");
-  const cancelBtn = iconBtn("cancel", "Cancel — discard changes", "shuffle-editor-cancel");
-  const doneBtn = iconBtn("done", "Done — choose a version", "shuffle-editor-done");
-  right.appendChild(cancelBtn);
-  right.appendChild(doneBtn);
-  wrap.appendChild(left);
-  wrap.appendChild(right);
-  return { el: wrap, shuffleBtn, cancelBtn, doneBtn };
+  const wrap = el("div", "ui shuffle-editor-toolbar");
+  wrap.innerHTML = `${iconButton(SHUFFLE_ICON, "Shuffle the margin sentences", { attrs: "data-shuffle" })}<span></span>${
+    button("Cancel", { attrs: { "data-cancel": true, title: "Discard changes" } })}${button("Done", { kind: "primary", attrs: { "data-done": true, title: "Choose a version" } })}`;
+  const shuffleBtn = wrap.querySelector("[data-shuffle]");
+  shuffleBtn.after(buildHelpButton());
+  return { el: wrap, shuffleBtn, cancelBtn: wrap.querySelector("[data-cancel]"), doneBtn: wrap.querySelector("[data-done]") };
 }
 
 /** Best-effort caret placement at a client point inside a contenteditable;
@@ -289,32 +262,15 @@ export function snapMarginToGutter(x, geo) {
   return clamp(x);
 }
 
-/** Build the close-time compare modal (original vs shuffled). Returns the
- *  backdrop element; the caller mounts it and tracks it for dismissal. */
-export function buildCompareModal(originalText, newText, handlers) {
-  const back = el("div", "shuffle-compare-backdrop");
-  const modal = el("div", "shuffle-compare-modal");
-  modal.innerHTML = `
-    <div class="shuffle-compare-cols">
-      <div class="shuffle-compare-col">
-        <div class="shuffle-compare-label">Original</div>
-        <div class="shuffle-compare-text" data-role="original"></div>
-      </div>
-      <div class="shuffle-compare-col">
-        <div class="shuffle-compare-label">Shuffled</div>
-        <div class="shuffle-compare-text" data-role="shuffled"></div>
-      </div>
-    </div>
-    <div class="shuffle-compare-btns">
-      <button class="shuffle-compare-cancel">Cancel</button>
-      <button class="shuffle-compare-keep-original">Keep Original</button>
-      <button class="shuffle-compare-keep-shuffled">Keep Shuffled</button>
-    </div>`;
-  modal.querySelector('[data-role="original"]').textContent = originalText;
-  modal.querySelector('[data-role="shuffled"]').textContent = newText || "(empty)";
-  back.appendChild(modal);
-  modal.querySelector(".shuffle-compare-cancel").addEventListener("click", handlers.onCancel);
-  modal.querySelector(".shuffle-compare-keep-original").addEventListener("click", handlers.onKeepOriginal);
-  modal.querySelector(".shuffle-compare-keep-shuffled").addEventListener("click", handlers.onKeepShuffled);
-  return back;
+/** Ask on the way out which version to keep, the two side by side. */
+export function openCompare(originalText, newText, { onCancel, onKeepOriginal, onKeepShuffled }) {
+  const side = (label, text) => `<section><h3 class="ui-help">${label}</h3><div class="shuffle-compare-text">${escAttr(text) || "(empty)"}</div></section>`;
+  return openDialog({
+    title: "Which version to keep?", width: 860, zIndex: "calc(var(--z-modal-top) + 3)", onCancel,
+    body: `<div class="shuffle-compare">${side("Original", originalText)}${side("Shuffled", newText)}</div>`,
+    buttons: [
+      { id: "original", label: "Keep original", run: () => { onKeepOriginal(); } },
+      { id: "shuffled", label: "Keep shuffled", kind: "primary", run: () => { onKeepShuffled(); } },
+    ],
+  });
 }

@@ -9,6 +9,7 @@
  * rendering) under the 700-line cap.
  */
 import { showPromptModal, showDeleteConfirmModal } from "../ui/dialog.js";
+import { openMenu } from "../ui/menu.js";
 import {
   createLocalFile, createLocalDir, renameLocalEntry, deleteLocalEntry,
   copyLocalEntry, writeFileBytes, localKindForName, openLocalEntry,
@@ -24,17 +25,6 @@ const HAMBURGER_SVG = `<svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="
 
 export function localRowMenuButtonHtml(label = "Menu") {
   return `<span class="tree-actions"><button class="tree-action-menu" data-local-sync-action="menu" data-tooltip="${label}" aria-label="${label}">${HAMBURGER_SVG}</button></span>`;
-}
-
-// ── Menu lifecycle ──────────────────────────────────────────────────
-let openMenu = null;
-function closeMenu() {
-  if (!openMenu) return;
-  document.removeEventListener("mousedown", openMenu.onDown, true);
-  document.removeEventListener("keydown", openMenu.onKey, true);
-  window.removeEventListener("blur", closeMenu);
-  openMenu.el.remove();
-  openMenu = null;
 }
 
 /** Join a directory rel-path with a child name ("" dir → bare name). */
@@ -61,23 +51,11 @@ function splitName(name, isDir) {
  *   ctx    = { state, refreshFilesPanel, hidePanel, onUnlink }
  */
 export function openLocalEntryMenu(anchorBtn, target, ctx) {
-  closeMenu();
   const { folder, relPath, name, isDir, isRoot } = target;
-  const menu = document.createElement("div");
-  menu.className = "tree-row-menu";
-
-  const add = (label, handler) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "tree-row-menu-item";
-    b.textContent = label;
-    b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeMenu();
-      Promise.resolve(handler()).catch((err) => console.error("Local Sync action failed:", err));
-    });
-    menu.appendChild(b);
-  };
+  const items = [];
+  const add = (label, handler) => items.push({ label, onPick: () => {
+    Promise.resolve(handler()).catch((err) => console.error("Local Sync action failed:", err));
+  } });
 
   // The directory new entries land in: the folder itself for a container
   // row, or the file's parent dir for a file row.
@@ -112,25 +90,7 @@ export function openLocalEntryMenu(anchorBtn, target, ctx) {
     add("Unlink Folder", () => ctx.onUnlink());
   }
 
-  document.body.appendChild(menu);
-  const rect = anchorBtn.getBoundingClientRect();
-  const mW = menu.offsetWidth, mH = menu.offsetHeight;
-  let top = rect.bottom + 4;
-  if (top + mH > window.innerHeight - 6) top = Math.max(6, rect.top - mH - 4);
-  let left = rect.right - mW;
-  if (left < 6) left = 6;
-  if (left + mW > window.innerWidth - 6) left = window.innerWidth - mW - 6;
-  menu.style.top = top + "px";
-  menu.style.left = left + "px";
-
-  const onDown = (e) => { if (!menu.contains(e.target)) closeMenu(); };
-  const onKey = (e) => { if (e.key === "Escape") closeMenu(); };
-  openMenu = { el: menu, onDown, onKey };
-  requestAnimationFrame(() => {
-    document.addEventListener("mousedown", onDown, true);
-    document.addEventListener("keydown", onKey, true);
-    window.addEventListener("blur", closeMenu);
-  });
+  openMenu(anchorBtn, items, { label: "Actions" });
 }
 
 // ── Action handlers ─────────────────────────────────────────────────

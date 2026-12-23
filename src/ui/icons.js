@@ -6,6 +6,7 @@ export const ICON_CHEVRON_DOWN = icon(`<path d="M6.5 9.5 12 15l5.5-5.5"/>`);
 export const ICON_CHEVRON_UP = icon(`<path d="M6.5 14.5 12 9l5.5 5.5"/>`);
 export const ICON_CHEVRON_LEFT = icon(`<path d="M14.5 6.5 9 12l5.5 5.5"/>`);
 export const ICON_PLUS = icon(`<path d="M12 6v12M6 12h12"/>`);
+export const ICON_MINUS = icon(`<path d="M6 12h12"/>`);
 export const ICON_MORE = icon(`<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/>`);
 export const ICON_EYE = icon(`<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/>`);
 export const ICON_EYE_OFF = icon(`<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM5 19 19 5"/><circle cx="12" cy="12" r="2.6"/>`);

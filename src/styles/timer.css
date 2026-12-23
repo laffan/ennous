@@ -520,7 +520,7 @@ html.dark-surface .timer-ring-track { stroke: rgba(255, 255, 255, 0.2); }
 .sidebar-timer,
 .timer-ring,
 .import-toast-break {
-  --timer-lead-blue: #2f7fe0;
+  --timer-lead-blue: #2f7fe0; /* ui-ok: one of the timer's signals, with the reds */
   --timer-alarm-red: #d2453b;
   --timer-break-red: #ff2a1f;
   --timer-break-fill: #d92b20;

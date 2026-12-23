@@ -14,6 +14,9 @@ import { findNode, findParentOfNode, overviewDocFileIdOf } from "../state/tree-h
 import { AppState } from "../state/state.js";
 import { multiWindowAvailable } from "../multi-window.js";
 import { NEW_WINDOW_SVG, typeIcons } from "./files-panel-shared.js";
+import { escAttr } from "../ui/controls.js";
+import { ICON_PLUS, iconButton } from "../ui/icons.js";
+import { openPopover } from "../ui/popover.js";
 
 export const ROW_COLORS = [
   { key: "red",    rgba: "rgba(255, 82, 82, 0.13)",   swatch: "#ef5350" },
@@ -86,7 +89,7 @@ const MENU_ICONS = {
 // ("Remove from Project") stay as labeled entries so their meaning
 // isn't lost behind a trash glyph.
 /** The "Add" row: a container's new-file actions as type icons,
- *  left-aligned, led by the footer's +. */
+ *  left-aligned, led by a +. */
 const ADD_ROW = {
   "new-doc-here": typeIcons.document,
   "new-notebook-here": typeIcons.notebook,
@@ -325,30 +328,11 @@ function isInsideArchive(tree, nodeId) {
   return false;
 }
 
-let openMenuEl = null;
-
-export function closeRowMenu() {
-  if (!openMenuEl) return;
-  openMenuEl.remove();
-  openMenuEl = null;
-  document.removeEventListener("mousedown", onDocMousedownCloseMenu, true);
-  document.removeEventListener("keydown", onDocKeydownCloseMenu, true);
-  window.removeEventListener("blur", closeRowMenu);
-}
-
-function onDocMousedownCloseMenu(e) {
-  if (openMenuEl && !openMenuEl.contains(e.target)) closeRowMenu();
-}
-function onDocKeydownCloseMenu(e) {
-  if (e.key === "Escape") closeRowMenu();
-}
-
 /** Open the labeled dropdown for `nodeId`, anchored beneath the clicked
  *  hamburger button. `dispatchRowAction` is the panel's own action
  *  router — keeping the dispatch path single-source so menu clicks and
  *  any future inline button clicks land in the same handler table. */
 export function openRowMenu(anchorBtn, nodeId, state, flagOnly, dispatchRowAction) {
-  closeRowMenu();
   let entries;
   let node = null;
   if (flagOnly) {
@@ -396,12 +380,8 @@ export function openRowMenu(anchorBtn, nodeId, state, flagOnly, dispatchRowActio
   }
   if (!entries.length) return;
 
-  const menu = document.createElement("div");
-  menu.className = "tree-row-menu";
-
-  // Partition: the standard flag / rename / delete actions render as a
-  // strip of icon buttons at the top; everything else keeps its labeled
-  // list entry below.
+  // The standard flag / rename / delete actions are a strip of icon buttons
+  // at the top; everything else is in the list below.
   const iconEntries = [];
   const addEntries = [];
   const listEntries = [];
@@ -414,69 +394,13 @@ export function openRowMenu(anchorBtn, nodeId, state, flagOnly, dispatchRowActio
   // pushes it there), so it goes last whatever its place in the list.
   iconEntries.sort((a, b) => (a.action === "open-in-new-window") - (b.action === "open-in-new-window"));
 
-  if (iconEntries.length) {
-    const iconRow = document.createElement("div");
-    iconRow.className = "tree-row-menu-icons";
-    for (const ent of iconEntries) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `tree-row-menu-icon-btn tree-row-menu-icon-${ent.action}`;
-      if (ent.action === "flag" && ent.label === "Unflag") btn.classList.add("active");
-      btn.dataset.treeAction = ent.action;
-      btn.title = ent.label;
-      btn.setAttribute("aria-label", ent.label);
-      btn.innerHTML = MENU_ICONS[ent.action];
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        closeRowMenu();
-        dispatchRowAction(ent.action, nodeId, { anchor: anchorBtn, targetType: ent.targetType, convertTargets: ent.convertTargets });
-      });
-      iconRow.appendChild(btn);
-    }
-    menu.appendChild(iconRow);
-  }
-
-  if (addEntries.length) {
-    const addRow = document.createElement("div");
-    addRow.className = "tree-row-menu-icons tree-row-menu-add";
-    addRow.setAttribute("aria-label", "Add");
-    const plus = document.createElement("span");
-    plus.className = "tree-row-menu-add-plus";
-    plus.setAttribute("aria-hidden", "true");
-    plus.textContent = "+";
-    addRow.appendChild(plus);
-    for (const ent of addEntries) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `tree-row-menu-icon-btn tree-row-menu-icon-${ent.action}`;
-      btn.dataset.treeAction = ent.action;
-      btn.title = ent.label;
-      btn.setAttribute("aria-label", ent.label);
-      btn.innerHTML = ADD_ROW[ent.action];
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        closeRowMenu();
-        dispatchRowAction(ent.action, nodeId, { anchor: anchorBtn });
-      });
-      addRow.appendChild(btn);
-    }
-    menu.appendChild(addRow);
-  }
-
-  for (const ent of listEntries) {
-    const item = document.createElement("button");
-    item.type = "button";
-    item.className = "tree-row-menu-item";
-    item.dataset.treeAction = ent.action;
-    if (ent.targetType) item.dataset.targetType = ent.targetType;
-    item.textContent = ent.label;
-    item.addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeRowMenu();
-      dispatchRowAction(ent.action, nodeId, { anchor: anchorBtn, targetType: ent.targetType, convertTargets: ent.convertTargets });
-    });
-    menu.appendChild(item);
-  }
+  const iconBtn = (ent, svg) => iconButton(svg, ent.label, {
+    className: `is-${ent.action}${ent.label === "Unflag" ? " is-on" : ""}`, attrs: `data-tree-action="${ent.action}"` });
+  const menu = document.createElement("div");
+  menu.innerHTML = `${iconEntries.length ? `<div class="tree-row-menu-icons">${iconEntries.map((e) => iconBtn(e, MENU_ICONS[e.action])).join("")}</div>` : ""}${
+    addEntries.length ? `<div class="tree-row-menu-icons" role="group" aria-label="Add">${ICON_PLUS}${addEntries.map((e) => iconBtn(e, ADD_ROW[e.action])).join("")}</div>` : ""}${
+    listEntries.length ? `<div class="ui-list">${listEntries.map((e) =>
+      `<button type="button" data-tree-action="${e.action}"${e.action === "permanent-delete" || e.action === "empty-trash" ? ' class="danger"' : ""}>${escAttr(e.label)}</button>`).join("")}</div>` : ""}`;
 
   // Color palette — last row of the menu for all non-trash nodes
   // (skipped for trashed items too — their menu is just destructive
@@ -484,31 +408,16 @@ export function openRowMenu(anchorBtn, nodeId, state, flagOnly, dispatchRowActio
   // The Archive's menu is Export Archive (and Organize Archive) alone.
   if (node && !isTrashId(nodeId) && !isArchiveId(nodeId) && !flagOnly && !state.isInTrash(nodeId)) {
     menu.appendChild(createColorPalette(node.bgColor || null, (colorKey) => {
-      closeRowMenu();
+      popover.close();
       dispatchRowAction("set-color", nodeId, { colorKey });
     }));
   }
-
-  document.body.appendChild(menu);
-  const rect = anchorBtn.getBoundingClientRect();
-  // Position the menu just below the hamburger, right-aligned to it,
-  // and clamped inside the viewport.
-  const menuW = menu.offsetWidth;
-  const menuH = menu.offsetHeight;
-  let top = rect.bottom + 4;
-  if (top + menuH > window.innerHeight - 6) top = Math.max(6, rect.top - menuH - 4);
-  let left = rect.right - menuW;
-  if (left < 6) left = 6;
-  if (left + menuW > window.innerWidth - 6) left = window.innerWidth - menuW - 6;
-  menu.style.top = top + "px";
-  menu.style.left = left + "px";
-  openMenuEl = menu;
-
-  // Defer the listeners by one frame so the click that opened the menu
-  // doesn't immediately close it via the mousedown-outside handler.
-  requestAnimationFrame(() => {
-    document.addEventListener("mousedown", onDocMousedownCloseMenu, true);
-    document.addEventListener("keydown", onDocKeydownCloseMenu, true);
-    window.addEventListener("blur", closeRowMenu);
+  menu.addEventListener("click", (e) => {
+    const action = e.target.closest("[data-tree-action]")?.dataset.treeAction;
+    if (!action) return;
+    const ent = entries.find((x) => x.action === action);
+    popover.close();
+    dispatchRowAction(action, nodeId, { anchor: anchorBtn, targetType: ent.targetType, convertTargets: ent.convertTargets });
   });
+  const popover = openPopover(anchorBtn, menu, { className: "ui-menu tree-row-menu", label: "Actions" });
 }

@@ -2,7 +2,7 @@
 // to its index.mjs path. Start npm run dev before running this harness.
 const { chromium } = await import(process.env.ENNOUS_PLAYWRIGHT_MODULE || 'playwright-core');
 import assert from 'node:assert/strict';
-const browser = await chromium.launch({executablePath:'/usr/bin/chromium', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
+const browser = await chromium.launch({executablePath:process.env.ENNOUS_CHROMIUM || '/usr/bin/chromium', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('PAGE ERROR',e.message));
 await page.route('**/harness', route => route.fulfill({contentType:'text/html',body:'<div id="app"><div id="editor-container"></div><div id="editor-empty-state"></div><div id="notebook-container"></div><div id="pdf-container"></div><div id="stack-container"></div></div>'}));

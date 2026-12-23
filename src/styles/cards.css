@@ -309,7 +309,7 @@
 .ennous-card-drop-line {
   position: fixed;
   height: 2px;
-  background: var(--card-drop, #4a90e2);
+  background: var(--card-drop, var(--fg));
   border-radius: 1px;
   pointer-events: none;
   z-index: var(--z-drag-ghost);

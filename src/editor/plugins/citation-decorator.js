@@ -139,7 +139,7 @@ function findEnnousPdf(registry, citekey, ref) {
 function makeBtn(label, onClick) {
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "citation-card-btn";
+  btn.className = "ui-button";
   btn.textContent = label;
   if (onClick) btn.addEventListener("click", onClick);
   else btn.disabled = true;
@@ -320,7 +320,7 @@ function showCardFor(span, citekey, url, appState) {
   if (cardAnchor === span && card) { cancelHide(); return; }
   destroyCard();
   card = document.createElement("div");
-  card.className = "citation-hover-card";
+  card.className = "ui ui-float citation-hover-card";
   card.addEventListener("mouseenter", cancelHide);
   card.addEventListener("mouseleave", scheduleHide);
   document.body.appendChild(card);

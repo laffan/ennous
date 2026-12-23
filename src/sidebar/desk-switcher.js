@@ -162,7 +162,7 @@ function openPopover() {
   if (!_container || !_state) return;
   closePopover();
   const popover = document.createElement("div");
-  popover.className = "desk-switcher-popover";
+  popover.className = "ui ui-float desk-switcher-popover";
   popover.appendChild(buildPopoverBody(_state));
   _container.appendChild(popover);
   placePopover(popover);
@@ -414,7 +414,7 @@ function beginInlineRename(selector, rename) {
   const current = nameEl?.textContent || "";
   const input = document.createElement("input");
   input.type = "text";
-  input.className = "desk-switcher-rename-input";
+  input.className = "ui-field desk-switcher-rename-input";
   input.value = current;
   // Hold the name's width so the popover — sized to its contents —
   // doesn't jump narrower when the input stands in for the name.

@@ -139,7 +139,7 @@
    being dragged — turns solid on every page, its grip filled. */
 .pdf-crop-edge {
   position: absolute;
-  border: 0 dashed var(--accent, #3b82f6);
+  border: 0 dashed var(--accent);
 }
 .pdf-crop-edge-t, .pdf-crop-edge-b { left: 0; right: 0; height: 0; }
 .pdf-crop-edge-l, .pdf-crop-edge-r { top: 0; bottom: 0; width: 0; }
@@ -149,7 +149,7 @@
 .pdf-crop-edge-r { right: 0; border-right-width: 2px; }
 .pdf-crop-grip {
   position: absolute;
-  border: 2px solid var(--accent, #3b82f6);
+  border: 2px solid var(--accent);
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
@@ -184,7 +184,7 @@
 [data-crop-edge="r"] .pdf-crop-edge-r .pdf-crop-grip,
 [data-crop-edge="b"] .pdf-crop-edge-b .pdf-crop-grip,
 [data-crop-edge="l"] .pdf-crop-edge-l .pdf-crop-grip {
-  background: var(--accent, #3b82f6);
+  background: var(--accent);
   transform: scale(1.15);
 }
 .pdf-crop-dragging .pdf-crop-grip { transition: none; }
@@ -252,7 +252,7 @@
   cursor: default;
 }
 .textLayer ::selection {
-  background: rgba(0, 90, 255, 0.25);
+  background: rgba(0, 90, 255, 0.25); /* ui-ok: selected text, as in any reader */
   color: transparent;
 }
 .textLayer br::selection { background: transparent; }

@@ -48,7 +48,7 @@ body.pdf-shelf-active #stack-container {
 
 /* The header is chrome — scope name, search, sort, buttons — so it takes
    the app's UI face; the cards below keep the style's writing face. Its
-   controls say `font: inherit`, so they follow this. */
+   controls are the shared ones. */
 .pdf-shelf-header {
   font-family: var(--ui-font-family);
   display: flex;
@@ -76,26 +76,7 @@ body.pdf-shelf-active #stack-container {
 
 /* Search input — filters cards by title/author plus bookmark names and
    cached annotation text. */
-.pdf-shelf-search {
-  flex: 1;
-  max-width: 340px;
-  box-sizing: border-box;
-  padding: 5px 10px;
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 5px;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: 12px;
-  outline: none;
-}
-.pdf-shelf-search:focus {
-  border-color: var(--fg);
-}
-.pdf-shelf-search::placeholder {
-  color: var(--fg);
-  opacity: 0.4;
-}
+.pdf-shelf-header .pdf-shelf-search { flex: 1; max-width: 340px; }
 
 .pdf-shelf-actions {
   display: flex;
@@ -103,24 +84,7 @@ body.pdf-shelf-active #stack-container {
   gap: 10px;
 }
 
-.pdf-shelf-count {
-  font-size: 12px;
-  opacity: 0.6;
-}
-
-.pdf-shelf-btn {
-  background: transparent;
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  color: var(--fg);
-  border-radius: 5px;
-  padding: 5px 12px;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.pdf-shelf-btn:hover {
-  background: rgba(128, 128, 128, 0.12);
-}
+.pdf-shelf-count { white-space: nowrap; color: var(--ui-ink-2); }
 
 .pdf-shelf-grid {
   display: grid;
@@ -275,7 +239,7 @@ body.pdf-shelf-active #stack-container {
 }
 
 .pdf-shelf-hl {
-  background: color-mix(in srgb, var(--accent, #4a86e8) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
   color: inherit;
   border-radius: 2px;
   padding: 0 1px;

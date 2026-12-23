@@ -209,7 +209,7 @@ body.multi-select-active #notebook-container {
   height: 0;
   margin: -1px 0;
   padding: 0;
-  border-top: 2px solid var(--accent, #4285f4);
+  border-top: 2px solid var(--accent);
 }
 
 /* Flag + color row — the Flag button first, then the palette, which
@@ -231,11 +231,8 @@ body.multi-select-active #notebook-container {
    left rail so the user sees the whole batch at a glance, even with
    the editor area replaced by the listing view. */
 .sl-item.multi-selected > .sl-item-content {
-  background: rgba(70, 130, 220, 0.14);
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
   border-radius: 4px;
-}
-[data-theme="light"] .sl-item.multi-selected > .sl-item-content {
-  background: rgba(70, 130, 220, 0.18);
 }
 
 /* ===== Drag-select rectangle ===== */

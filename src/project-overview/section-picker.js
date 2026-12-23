@@ -106,7 +106,7 @@ export function createSectionPicker({ view, sections, onPick }) {
     current = linkedTarget;
     if (!el) {
       el = document.createElement("div");
-      el.className = "po-section-picker";
+      el.className = "ui ui-float po-section-picker";
       el.setAttribute("role", "listbox");
       // Choosing must not take the focus — the selection is what gets
       // linked.

@@ -33,8 +33,7 @@ export const newLayerId = () => `layer_${Date.now().toString(36)}_${Math.random(
 
 /** One blend mode for the layer (`data-layer-field`, bound by
  *  `bindFields` with everything else that is a plain field). */
-export const blendField = (layer) => selectField(`style-blend-${layer.id}`, "Blend", BLENDS, layer.blend || "normal")
-  .replace("<select", '<select data-layer-field="blend"');
+export const blendField = (layer) => selectField(`style-blend-${layer.id}`, "Blend", BLENDS, layer.blend || "normal", { "data-layer-field": "blend" });
 export const blendSelect = (field, value, label) => select(null, BLENDS, value, { "data-layer-field": field, "aria-label": label });
 export const fieldSwitch = (field, checked, label) => switchBox(null, checked, { "data-layer-field": field, "aria-label": label });
 

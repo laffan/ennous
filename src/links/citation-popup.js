@@ -33,15 +33,15 @@ export function openCitationPopup(opts) {
   let active = 0;
 
   const el = document.createElement("div");
-  el.className = "wikilink-popup citation-popup";
+  el.className = "ui ui-float wikilink-popup citation-popup";
   document.body.appendChild(el);
 
   const inputRow = document.createElement("div");
   inputRow.className = "citation-popup-input-row";
   const input = document.createElement("input");
   input.type = "text";
-  input.className = "citation-popup-input";
-  input.placeholder = "Search Zotero library...";
+  input.className = "ui-field";
+  input.placeholder = "Search Zotero library";
   input.value = opts.initialQuery || "";
   inputRow.appendChild(input);
   el.appendChild(inputRow);

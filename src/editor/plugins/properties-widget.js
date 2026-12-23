@@ -208,8 +208,8 @@ export function buildPropertiesDOM(view, initialEntries, text, editAnnotation) {
 
   function buildValueEl(entry, idx) {
     if (entry.type === "checkbox") {
-      const wrap = el("div", "cm-property-value");
-      const box = el("input", "cm-property-checkbox", { type: "checkbox" });
+      const wrap = el("div", "ui cm-property-value");
+      const box = el("input", "ui-switch cm-property-checkbox", { type: "checkbox", role: "switch" });
       box.checked = !!entry.value;
       box.addEventListener("change", () => {
         entry.value = box.checked;

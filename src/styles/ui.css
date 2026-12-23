@@ -64,6 +64,9 @@
 }
 .ui-popover.ui-menu { width: max-content; min-width: 160px; max-width: 280px; padding: 4px; }
 .ui-popover.ui-menu > .ui-list { max-height: 320px; overflow-y: auto; }
+.ui-popover.ui-stepper-popover { width: auto; padding: 4px; }
+.ui-stepper-popover > div { display: flex; align-items: center; }
+.ui-stepper-popover output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 /* Over a dimmed page, sized by --ui-dialog-width (ui/dialog.js). */
 .ui-modal {
   position: fixed;

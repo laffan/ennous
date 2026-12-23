@@ -99,8 +99,10 @@ export function mountPresetRail(rail, state, { getDraft, onPick }) {
     nameInput.select();
   }
   function stopNaming() {
+    const had = document.activeElement === nameInput;
     naming.hidden = true;
     addBtn.hidden = false;
+    if (had) addBtn.focus();
   }
   function commitNaming() {
     const name = nameInput.value.trim();

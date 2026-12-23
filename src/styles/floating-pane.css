@@ -131,8 +131,8 @@
 }
 
 .floating-pane-btn.pin-active {
-  opacity: 0.85;
-  color: #4a9eff;
+  opacity: 1;
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
 }
 
 .floating-pane-btn.gutter-active {
@@ -153,62 +153,6 @@
    it visually a "pull-down to expand" affordance. */
 .floating-pane.collapsed .fp-btn-collapse svg {
   transform: rotate(180deg);
-}
-
-/* ── Font-size popover ────────────────────────────────────────────── */
-/* `top` / `left` are written inline by `positionPopover` from the "A"
-   button's own rect — the title bar is a full-width bar in one form and a
-   floating centred pill in another (see the `.docked-*` rules below), so a
-   fixed corner offset only ever lands under one of them. The values here
-   are just the pre-measure fallback. */
-
-.fp-size-popover {
-  position: absolute;
-  top: 32px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
-  background: var(--panel-bg, var(--bg, #1e1e1e));
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 8px;
-  z-index: 5;
-  user-select: none;
-  /* Chrome, not text: the pane root inherits the style's writing face,
-     and the popover and its buttons would otherwise pick it up. */
-  font-family: var(--ui-font-family);
-}
-
-.fp-size-step {
-  font-family: inherit;
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  color: var(--fg, #ccc);
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  padding: 0;
-}
-
-.fp-size-step:hover {
-  background: rgba(128, 128, 128, 0.18);
-}
-
-.fp-size-label {
-  min-width: 36px;
-  text-align: center;
-  font-size: 11px;
-  color: var(--fg, #ccc);
-  opacity: 0.75;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Gutter pane ──────────────────────────────────────────────────────
@@ -260,14 +204,13 @@
    already correspond to viewport coords — no scroll-driven CSS
    translates needed. */
 
-/* ── Pinned pane (global / cross-document) — blue border ──────────── */
-/* Earlier styling tinted the titlebar blue; the user moved the
-   "this pane persists across documents" affordance to the pane border
-   so the header reads the same as any other pane. */
+/* ── Pinned pane (global / cross-document) — ink border ───────────── */
+/* "This pane persists across documents" is on the border, so the header
+   reads the same as any other pane's. */
 
 .floating-pane.pinned {
-  border-color: rgba(74, 158, 255, 0.7);
-  box-shadow: 0 0 0 1px rgba(74, 158, 255, 0.5), 0 4px 16px rgba(0, 0, 0, 0.3);
+  border-color: color-mix(in srgb, var(--fg) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 45%, transparent), 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
 /* ── Content area ─────────────────────────────────────────────────── */
@@ -541,7 +484,7 @@ body.text-drag-active .floating-pane:not(.active) .floating-pane-content {
   pointer-events: none;
   opacity: 0;
   transition: opacity 120ms ease;
-  z-index: 9999;
+  z-index: var(--z-modal-top);
 }
 .pane-dock-overlay.visible {
   opacity: 1;
@@ -554,7 +497,7 @@ body.text-drag-active .floating-pane:not(.active) .floating-pane-content {
    visual cue. */
 .pane-dock-zone {
   position: absolute;
-  background: rgba(66, 153, 225, 0.18);
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
   transition: opacity 120ms ease, background 80ms ease;
   box-sizing: border-box;
   /* Hidden by default during a drag — the pointermove handler toggles
@@ -567,7 +510,7 @@ body.text-drag-active .floating-pane:not(.active) .floating-pane-content {
   opacity: 1;
 }
 .pane-dock-zone.active {
-  background: rgba(66, 153, 225, 0.55);
+  background: color-mix(in srgb, var(--fg) 30%, transparent);
 }
 
 /* Docked panes: pin to the named edge, remove the floating shadow so

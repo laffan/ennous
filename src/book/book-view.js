@@ -334,8 +334,7 @@ function onKey(e) {
   }
   if (e.key === "Escape") {
     stop(e);
-    if (stylePanel?.isOpen()) stylePanel.close();
-    else if (writing || (a && a !== document.body)) { reader.blur(); a?.blur?.(); }
+    if (writing || (a && a !== document.body)) { reader.blur(); a?.blur?.(); }
     else if (supporting?.isOpen()) supporting.setOpen(false);
     else void closeBookView({ back: true });
     return;

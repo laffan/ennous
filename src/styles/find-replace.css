@@ -118,5 +118,5 @@
 .find-cells-row svg { width: 16px; height: 16px; }
 .find-cells-indent { flex: none; width: 28px; }
 
-.quick-find-bar { position: fixed; z-index: 9000; width: 224px; }
+.quick-find-bar { position: fixed; z-index: var(--z-modal-top); width: 224px; }
 .quick-find-bar [aria-expanded="false"] svg { transform: rotate(-90deg); }

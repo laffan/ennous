@@ -1,7 +1,7 @@
 /**
  * Floating pane manager — draggable reference panes over the editor/canvas.
  * Attach: anchors to canvas (notebooks) or scroll (docs).
- * Pin: persists across document switches (blue header).
+ * Pin: persists across document switches (ink border).
  * Attach and pin are mutually exclusive.
  */
 

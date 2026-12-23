@@ -20,6 +20,7 @@
 
 import { findNode, findParentOfNode } from "../state/tree-helpers.js";
 import { escHtml } from "../sidebar/files-panel-shared.js";
+import { select } from "../ui/controls.js";
 import { showPromptModal } from "../ui/dialog.js";
 import { getPdfMeta, isPdfDownloaded, getPdfBookmarks } from "../sync/pdf-sync.js";
 import { enforceFlaggedPdfOrder } from "../state/state-pdf-aliases.js";
@@ -224,18 +225,16 @@ function render() {
   // on search input, so the search field keeps focus while typing.
   _host.innerHTML = `
     <div class="pdf-shelf-inner">
-      <header class="pdf-shelf-header">
+      <header class="ui pdf-shelf-header">
         <div class="pdf-shelf-title">
           <span class="pdf-shelf-scope">${escHtml(scopeName)}</span>
-          <input type="text" class="pdf-shelf-search" placeholder="Search bookmarks &amp; annotations…" value="${escHtml(_query)}" />
+          <input type="text" class="ui-field pdf-shelf-search" placeholder="Search bookmarks and annotations" value="${escHtml(_query)}" />
         </div>
         <div class="pdf-shelf-actions">
           <span class="pdf-shelf-count"></span>
-          <select class="pdf-shelf-sort" title="Sort PDFs">
-            ${SORT_OPTIONS.map((o) => `<option value="${o.key}"${o.key === _sortMode ? " selected" : ""}>${o.label}</option>`).join("")}
-          </select>
-          ${_selected.size >= 2 ? `<button type="button" class="pdf-shelf-btn" data-shelf-stack>Create Stack from Selected</button>` : ""}
-          <button type="button" class="pdf-shelf-btn" data-shelf-close>Close</button>
+          ${select("pdf-shelf-sort", SORT_OPTIONS.map((o) => [o.key, o.label]), _sortMode, { "aria-label": "Sort PDFs" })}
+          ${_selected.size >= 2 ? `<button type="button" class="ui-button" data-shelf-stack>Create stack from selected</button>` : ""}
+          <button type="button" class="ui-button" data-shelf-close>Close</button>
         </div>
       </header>
       <div class="pdf-shelf-body"></div>
@@ -244,7 +243,7 @@ function render() {
 
   _host.querySelector("[data-shelf-close]")?.addEventListener("click", () => closePdfShelf());
   _host.querySelector("[data-shelf-stack]")?.addEventListener("click", () => createStackFromSelected(cards));
-  const sortSel = _host.querySelector(".pdf-shelf-sort");
+  const sortSel = _host.querySelector("#pdf-shelf-sort");
   sortSel?.addEventListener("change", () => { _sortMode = sortSel.value; render(); });
 
   // Search re-renders just the body (grid ⇄ results), so the input keeps

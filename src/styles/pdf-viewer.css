@@ -115,8 +115,8 @@
   border-radius: 2px;
 }
 .pdf-link:hover {
-  background: rgba(66, 133, 244, 0.14);
-  box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.14);
+  background: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 }
 
 /* Open-in-Zotero button on page hover (bottom-right corner) */
@@ -583,7 +583,7 @@ html.ios:not(.phone) .floating-pane.docked.docked-bottom .pdf-zoom-toolbar::afte
   transition: border-color 0.15s, transform 0.1s;
 }
 .pdf-thumb-cell:hover {
-  border-color: var(--accent, #3b82f6);
+  border-color: var(--accent);
   transform: scale(1.03);
 }
 .pdf-thumb-canvas { display: block; width: 100%; height: auto; }
@@ -763,31 +763,5 @@ body.pdf-mode .column-resizer { display: none !important; }
   background: color-mix(in srgb, var(--theme-bg, #fff) 72%, transparent);
   backdrop-filter: blur(3px);
 }
-.proofread-progress-box {
-  min-width: 260px;
-  padding: 18px 22px;
-  border-radius: 10px;
-  background: var(--panel-bg, #fff);
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.25));
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
-  font-family: var(--ui-font-family);
-  color: var(--fg, #222);
-}
-.proofread-progress-label {
-  font-size: 13px;
-  margin-bottom: 10px;
-}
-.proofread-progress-track {
-  height: 4px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--panel-border, rgba(128, 128, 128, 0.25));
-}
-.proofread-progress-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 2px;
-  background: var(--accent, #5a8ad8);
-  transition: width 0.15s linear;
-}
+.proofread-progress p { margin: 0 0 10px; }
 

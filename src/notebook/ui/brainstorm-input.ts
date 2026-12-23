@@ -31,7 +31,7 @@ export function createBrainstormInput(state: DrawingState): HTMLElement {
       display: "flex", alignItems: "center", gap: "0",
       background: "#fff", borderRadius: "8px",
       boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-      border: "1px solid #4285f4",
+      border: "1px solid rgba(0,0,0,0.3)",
       overflow: "hidden",
     },
   });
@@ -49,7 +49,7 @@ export function createBrainstormInput(state: DrawingState): HTMLElement {
   // text shape), the input switches to a red border — a visual cue that
   // typing here won't go where the cursor is. Click the input again to
   // re-engage. The brainstormMode flag itself stays on either way.
-  const FOCUS_BORDER = "1px solid #4285f4";
+  const FOCUS_BORDER = "1px solid rgba(0,0,0,0.3)";
   const BLUR_BORDER = "3px solid #e53935";
   input.addEventListener("focus", () => { inputRow.style.border = FOCUS_BORDER; });
   input.addEventListener("blur", () => { inputRow.style.border = BLUR_BORDER; });

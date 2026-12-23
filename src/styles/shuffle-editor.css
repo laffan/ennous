@@ -59,12 +59,12 @@
   transition: background 100ms ease;
 }
 .shuffle-gap:hover {
-  background: color-mix(in srgb, #4a90d9 12%, transparent);
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
   cursor: text;
 }
 
 /* A sentence node. Shared base; column nodes flow full-width, margin nodes
- * are absolutely-placed light-blue chips. */
+ * are absolutely-placed chips. */
 .shuffle-node {
   position: relative;
   box-sizing: border-box;
@@ -120,8 +120,8 @@
 .shuffle-node-tool:hover { opacity: 1; }
 .shuffle-node-tool.active {
   opacity: 1;
-  border-color: var(--accent, #4a90d9);
-  background: color-mix(in srgb, var(--accent, #4a90d9) 22%, var(--bg));
+  border-color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 22%, var(--bg));
 }
 
 /* Inline markdown rendered inside a node's text (collapses back to raw
@@ -139,7 +139,7 @@
   padding-left: 8px;
 }
 .shuffle-md-link {
-  color: var(--accent, #4a90d9);
+  color: var(--fg);
   text-decoration: underline;
 }
 .shuffle-md-highlight {
@@ -148,7 +148,7 @@
   padding: 0 1px;
 }
 .shuffle-md-flag {
-  background: color-mix(in srgb, var(--accent, #4a90d9) 22%, transparent);
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
   color: var(--fg);
   border-radius: 3px;
   padding: 0 4px;
@@ -166,31 +166,31 @@
   background: color-mix(in srgb, var(--fg) 7%, transparent);
 }
 .shuffle-node.in-editor.editing {
-  background: color-mix(in srgb, #4a90d9 8%, transparent);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
 /* Keyboard focus ring for cmd/shift arrow navigation. */
 .shuffle-node.in-editor.focused {
-  background: color-mix(in srgb, #4a90d9 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #4a90d9 55%, var(--bg));
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 40%, var(--bg));
 }
 
 .shuffle-node.in-margin {
   position: absolute;
   padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, #4a90d9 45%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, var(--bg));
   border-radius: 8px;
-  background: color-mix(in srgb, #4a90d9 14%, var(--bg));
+  background: var(--bg);
   color: var(--fg);
   font-size: 0.92em;
   line-height: 1.45;
   transition: box-shadow 120ms ease, border-color 120ms ease;
 }
 .shuffle-node.in-margin:hover {
-  border-color: color-mix(in srgb, #4a90d9 70%, var(--bg));
-  box-shadow: 0 2px 10px rgba(74, 144, 217, 0.25);
+  border-color: color-mix(in srgb, var(--fg) 32%, var(--bg));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
 }
 .shuffle-node.in-margin.editing {
-  border-color: color-mix(in srgb, #4a90d9 80%, var(--bg));
+  border-color: color-mix(in srgb, var(--fg) 45%, var(--bg));
 }
 
 /* The translucent clone that tracks the cursor mid-drag, keeping the grab
@@ -208,135 +208,38 @@
  * column. Lives in the flow at the computed insertion index. */
 .shuffle-drop-preview {
   pointer-events: none;
-  background: color-mix(in srgb, #4a90d9 12%, transparent);
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
 }
 
-/* Bottom toolbar — Shuffle pinned left, Done pinned right. */
+/* Bottom toolbar — Shuffle and "?" at the left, Cancel and Done right. */
 .shuffle-editor-toolbar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   display: flex;
-  justify-content: space-between;
-  padding: 16px 20px;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px max(16px, env(safe-area-inset-bottom));
   pointer-events: none;
   z-index: calc(var(--z-modal-top) + 1);
 }
-.shuffle-editor-toolbar-left,
-.shuffle-editor-toolbar-right {
-  display: flex;
-  gap: 10px;
-  pointer-events: none;
-}
-
-/* "?" help button — hover surfaces a card of the current shortcuts. */
-.shuffle-editor-help {
-  position: relative;
-  font-size: 18px;
-  font-weight: 600;
-}
-.shuffle-help-glyph {
-  line-height: 1;
-  pointer-events: none;
-}
-.shuffle-help-panel {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  min-width: 300px;
-  white-space: nowrap;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--panel-border);
-  background: var(--bg);
-  color: var(--fg);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-  font-family: var(--ui-font-family);
-  font-size: 12.5px;
-  font-weight: 400;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(4px);
-  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
-  z-index: 1;
-}
-.shuffle-editor-help:hover .shuffle-help-panel,
-.shuffle-editor-help:focus-visible .shuffle-help-panel {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-.shuffle-help-title {
-  font-size: 10.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  opacity: 0.6;
-  margin-bottom: 8px;
-}
-/* Description column first, then the keys — both left-aligned. The label
-   column is fixed-width so the keycaps line up down the card. */
-.shuffle-help-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
-  padding: 3px 0;
-}
-.shuffle-help-label {
-  flex: 0 0 auto;
-  min-width: 160px;
-  text-align: left;
-  opacity: 0.9;
-}
-.shuffle-help-keys {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.shuffle-help-or {
-  opacity: 0.4;
-  margin: 0 1px;
-}
-.shuffle-help-panel kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.shuffle-editor-toolbar > span { flex: 1; }
+.shuffle-editor-toolbar > button { pointer-events: auto; }
+.ui-popover.shuffle-help { width: 300px; }
+.shuffle-help .ui-row { min-height: 30px; padding: 3px 0; border: 0; }
+.shuffle-keys { display: flex; align-items: center; gap: 3px; }
+.shuffle-keys i { margin: 0 1px; color: var(--ui-ink-2); font-style: normal; }
+.shuffle-keys kbd {
+  display: grid;
+  place-items: center;
   min-width: 18px;
-  height: 20px;
-  padding: 0 5px;
-  background: color-mix(in srgb, var(--fg) 12%, transparent);
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  font-family: var(--ui-font-family);
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--ui-field);
+  font: inherit;
   font-size: 11px;
-  line-height: 1;
-  color: var(--fg);
-}
-/* Icon buttons — no outline until hover; render in the app's UI font. */
-.shuffle-editor-btn {
-  pointer-events: auto;
-  font-family: var(--ui-font-family);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--fg);
-  opacity: 0.7;
-  cursor: pointer;
-  transition: opacity 100ms ease, border-color 100ms ease, background 100ms ease;
-}
-.shuffle-editor-btn:hover {
-  opacity: 1;
-  border-color: var(--panel-border);
-  background: color-mix(in srgb, var(--fg) 6%, var(--bg));
 }
 
 /* Hide the same floating chrome Zen / Selection Focus hide. */
@@ -349,59 +252,21 @@ body.shuffle-editor-active .column-mover {
   display: none !important;
 }
 
-/* Compare modal — original beside shuffled on close. */
-.shuffle-compare-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--z-modal-top) + 3);
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.shuffle-compare-modal {
-  width: min(900px, 90vw);
-  max-height: 80vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--panel-border);
-  border-radius: 12px;
-  padding: 20px 22px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-}
-.shuffle-compare-cols { display: flex; gap: 16px; flex: 1; min-height: 0; }
-.shuffle-compare-col { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.shuffle-compare-label {
-  font-size: 0.8em;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  opacity: 0.6;
-  margin-bottom: 6px;
-}
+/* On the way out: the original beside the shuffled. */
+.shuffle-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.shuffle-compare section { display: grid; grid-template-rows: auto 1fr; gap: 6px; min-width: 0; }
+.shuffle-compare h3 { margin: 0; font-weight: 400; }
 .shuffle-compare-text {
-  flex: 1;
+  max-height: 56vh;
   overflow-y: auto;
-  white-space: pre-wrap;
-  line-height: 1.55;
   padding: 12px;
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--fg) 3%, transparent);
+  border-radius: var(--ui-radius);
+  background: var(--ui-field);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
 }
-.shuffle-compare-btns { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
-.shuffle-compare-btns button {
-  font-family: var(--ui-font-family);
-  font-size: 0.9em;
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--panel-border);
-  background: color-mix(in srgb, var(--fg) 6%, var(--bg));
-  color: var(--fg);
-  cursor: pointer;
-}
-.shuffle-compare-keep-shuffled {
-  border-color: var(--accent, #4a90d9) !important;
-  background: color-mix(in srgb, var(--accent, #4a90d9) 18%, var(--bg)) !important;
+@media (max-width: 640px) {
+  .shuffle-compare { grid-template-columns: 1fr; }
+  .shuffle-compare-text { max-height: 26vh; }
 }

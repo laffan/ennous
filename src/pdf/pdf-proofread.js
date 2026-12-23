@@ -100,19 +100,16 @@ function nextFrame() {
 function makeProgressOverlay(total) {
   const el = document.createElement("div");
   el.className = "proofread-progress";
-  el.innerHTML = `<div class="proofread-progress-box">
-      <div class="proofread-progress-label">Preparing proof…</div>
-      <div class="proofread-progress-track"><div class="proofread-progress-fill"></div></div>
-    </div>`;
+  el.innerHTML = `<div class="ui ui-dialog"><p>Preparing proof…</p><div class="ui-progress"><i></i></div></div>`;
   document.body.appendChild(el);
-  const label = el.querySelector(".proofread-progress-label");
-  const fill = el.querySelector(".proofread-progress-fill");
+  const label = el.querySelector("p");
+  const bar = el.querySelector(".ui-progress");
   return {
     step(done, pageNumber) {
       label.textContent = pageNumber && pageNumber !== done
         ? `Rendering page ${pageNumber} (${done} of ${total})…`
         : `Rendering page ${done} of ${total}…`;
-      fill.style.width = `${Math.round((done / total) * 100)}%`;
+      bar.style.setProperty("--p", `${Math.round((done / total) * 100)}%`);
     },
     done() { el.remove(); },
   };

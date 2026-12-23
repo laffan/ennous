@@ -4,7 +4,7 @@
  * Extracted so the lifecycle file stays under the repo's 700-line cap.
  * Installs a capture-phase keydown listener for the open overlay:
  *
- *   • Escape — close (or dismiss the compare modal).
+ *   • Escape — close. (The comparison is a dialog, with keys of its own.)
  *   • Cmd/Ctrl+Z — structural undo; Cmd/Ctrl+Shift+Z — structural redo
  *     (both yield to native text undo while a node is being edited).
  *   • Cmd/Ctrl+↑/↓ — shift the current sentence; Shift+↑/↓ — move the focus.
@@ -16,9 +16,10 @@
 
 export function installShuffleKeyboard(active, ctrl, hooks) {
   const onKeydown = (e) => {
+    if (active.compare) return;
     if (e.key === "Escape") {
       e.preventDefault(); e.stopPropagation();
-      if (active.compare) hooks.dismissCompare(); else hooks.beginClose();
+      hooks.beginClose();
       return;
     }
     const meta = e.metaKey || e.ctrlKey;
@@ -35,7 +36,7 @@ export function installShuffleKeyboard(active, ctrl, hooks) {
       ctrl.arrowNav(e.key === "ArrowUp" ? -1 : 1, meta);
       return;
     }
-    if (active.compare || editing) return;
+    if (editing) return;
     // Hover wins; fall back to the focused (selected) sentence.
     const target = active.hoverNode || active.focusNode;
     if (meta || e.shiftKey || e.altKey || !target) return;

@@ -231,24 +231,8 @@
   display: flex;
   flex-direction: column;
   padding: 6px;
-  box-sizing: border-box;
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.3));
-  border-radius: 10px;
-  background: var(--theme-bg, var(--bg));
-  color: var(--fg);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.18);
-  font-family: var(--ui-font-family);
-  font-size: 12.5px;
 }
-.po-picker-head {
-  flex: none;
-  padding: 4px 8px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  opacity: 0.45;
-}
+.po-picker-head { flex: none; padding: 4px 8px 6px; font-size: 12px; color: var(--ui-ink-2); }
 .po-picker-list { overflow-y: auto; min-height: 0; }
 .po-picker-group {
   padding: 6px 8px 2px calc(8px + var(--depth, 0) * 14px);
@@ -271,7 +255,7 @@
   cursor: pointer;
 }
 .po-picker-item svg { flex: none; width: 13px; height: 13px; opacity: 0.6; }
-.po-picker-item.active { background: rgba(128, 128, 128, 0.16); }
+.po-picker-item.active { background: var(--ui-selected); }
 .po-picker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .po-picker-item.placeholder .po-picker-name { font-style: italic; opacity: 0.75; }
 .po-picker-note { flex: none; font-size: 11px; opacity: 0.45; }

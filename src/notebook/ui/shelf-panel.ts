@@ -529,7 +529,7 @@ export function createShelfPanel(
     const flagHexes = allFlagHexes(node.excerpt || node.label, flagColors);
     if (!flagHexes.length && node.flagHexes) flagHexes.push(...node.flagHexes);
     const isSelected = state.selectedIds.has(node.shapeId);
-    const selectedBg = theme.variant === "dark" ? "rgba(120, 180, 255, 0.14)" : "rgba(66, 133, 244, 0.12)";
+    const selectedBg = `color-mix(in srgb, ${theme.foreground} 14%, transparent)`;
     const rowBg = isSelected ? selectedBg : "transparent";
     const row = h("div", { style: { display: "flex", alignItems: "center", gap: "4px", padding: "4px 0", cursor: "pointer", fontSize: "13px", borderBottom: `1px solid ${subtleBorder}`, paddingLeft: (node.depth * 16) + "px", color: fg, background: rowBg } });
     if (node.type === "drag-area" || node.type === "thumb-stack") {

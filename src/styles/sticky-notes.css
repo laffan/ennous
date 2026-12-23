@@ -16,8 +16,7 @@
  * scopes keep their hue identity in either appearance. This is separate
  * from Styles: a sticky never picks up a style's colours. */
 
-.sticky-note,
-.sticky-context-menu {
+.sticky-note {
   --sticky-ink: #1a1a1a;
   --sticky-ink-dim: rgba(0, 0, 0, 0.5);
   --sticky-ink-faint: rgba(0, 0, 0, 0.35);
@@ -30,11 +29,9 @@
   --sticky-paper-file: #ffe4ec;
   --sticky-paper-desk: #fff6c4;
   --sticky-paper-global: #dcebfa;
-  --sticky-menu-bg: #ffffff;
 }
 
-html[data-theme="dark"] .sticky-note,
-html[data-theme="dark"] .sticky-context-menu {
+html[data-theme="dark"] .sticky-note {
   --sticky-ink: #efe9e4;
   --sticky-ink-dim: rgba(255, 255, 255, 0.45);
   --sticky-ink-faint: rgba(255, 255, 255, 0.32);
@@ -49,7 +46,6 @@ html[data-theme="dark"] .sticky-context-menu {
   --sticky-paper-file: #46262f;
   --sticky-paper-desk: #453d22;
   --sticky-paper-global: #1f3242;
-  --sticky-menu-bg: #24242a;
 }
 
 #sticky-container {
@@ -143,77 +139,8 @@ html[data-theme="dark"] .sticky-context-menu {
   visibility: visible;
 }
 
-/* ── Context switcher menu ─────────────────────────────────────────────
-   Lives in #sticky-container (the note is overflow:hidden and would clip
-   it) and is positioned to the context button. Paper-on-glass styling to
-   match the notes: the same appearance-keyed palette, independent of the
-   editor theme. */
-
-.sticky-context-menu {
-  position: absolute;
-  pointer-events: auto;
-  min-width: 132px;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: var(--sticky-menu-bg);
-  border: 1px solid var(--sticky-edge-strong);
-  border-radius: 8px;
-  box-shadow: 0 8px 22px var(--sticky-shadow-strong);
-  font-family: var(--ui-font-family);
-}
-
-.sticky-context-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px 6px 8px;
-  background: none;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 12.5px;
-  color: var(--sticky-ink);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.sticky-context-option:hover:not(:disabled) {
-  background: var(--sticky-wash);
-}
-
-.sticky-context-option.current {
-  font-weight: 600;
-}
-
-.sticky-context-option:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.sticky-ctx-ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-
-.sticky-ctx-ico svg {
-  width: 15px;
-  height: 15px;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sticky-context-option.current .sticky-ctx-ico svg {
-  stroke-width: 1.9;
-}
+/* Whose note it is (sticky-context-menu.js). */
+.sticky-scope-menu svg { stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .sticky-note-btn {
   width: 15px;

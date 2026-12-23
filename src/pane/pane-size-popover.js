@@ -6,6 +6,8 @@
  */
 import { panes } from "./pane-state.js";
 import { applyTooltip } from "../tooltips.js";
+import { ICON_MINUS, ICON_PLUS, iconButton } from "../ui/icons.js";
+import { openPopover } from "../ui/popover.js";
 
 export const FP_SIZE_MIN = 10;
 export const FP_SIZE_MAX = 48;
@@ -56,99 +58,16 @@ export function bumpPaneFontSize(pane, delta, allPanes, schedulePersist) {
 }
 
 export function togglePaneSizePopover(pane, anchorBtn, schedulePersist) {
-  // Toggle: clicking the A button while the popover is open just closes it.
-  const existing = pane.el.querySelector(".fp-size-popover");
-  if (existing) { existing.remove(); return; }
-
-  const popover = document.createElement("div");
-  popover.className = "fp-size-popover";
-
-  const minus = document.createElement("button");
-  minus.className = "fp-size-step";
-  minus.type = "button";
-  minus.textContent = "−"; // minus sign
-  applyTooltip(minus, "Smaller (⌘ to apply to all panes)");
-
-  const label = document.createElement("span");
-  label.className = "fp-size-label";
-
-  const plus = document.createElement("button");
-  plus.className = "fp-size-step";
-  plus.type = "button";
-  plus.textContent = "+";
-  applyTooltip(plus, "Larger (⌘ to apply to all panes)");
-
-  function refreshLabel() { label.textContent = Math.round(effectivePaneFontSize(pane)) + "px"; }
-  refreshLabel();
-
-  minus.addEventListener("click", (e) => {
-    e.stopPropagation();
-    bumpPaneFontSize(pane, -FP_SIZE_STEP, e.metaKey || e.ctrlKey, schedulePersist);
-    refreshLabel();
+  const size = () => `${Math.round(effectivePaneFontSize(pane))}px`;
+  const el = document.createElement("div");
+  el.innerHTML = `${iconButton(ICON_MINUS, "Smaller", { attrs: `data-by="${-FP_SIZE_STEP}"` })}<output>${size()}</output>${
+    iconButton(ICON_PLUS, "Larger", { attrs: `data-by="${FP_SIZE_STEP}"` })}`;
+  for (const b of el.querySelectorAll("button")) applyTooltip(b, `${b.getAttribute("aria-label")} (⌘ to apply to all panes)`);
+  el.addEventListener("click", (e) => {
+    const by = Number(e.target.closest("[data-by]")?.dataset.by);
+    if (!by) return;
+    bumpPaneFontSize(pane, by, e.metaKey || e.ctrlKey, schedulePersist);
+    el.querySelector("output").textContent = size();
   });
-  plus.addEventListener("click", (e) => {
-    e.stopPropagation();
-    bumpPaneFontSize(pane, FP_SIZE_STEP, e.metaKey || e.ctrlKey, schedulePersist);
-    refreshLabel();
-  });
-
-  popover.appendChild(minus);
-  popover.appendChild(label);
-  popover.appendChild(plus);
-  popover.addEventListener("pointerdown", (e) => e.stopPropagation());
-  pane.el.appendChild(popover);
-  positionPopover(pane, popover, anchorBtn);
-
-  // Close when the user taps anywhere outside the popover or its anchor.
-  setTimeout(() => {
-    const off = (e) => {
-      if (popover.contains(e.target)) return;
-      if (e.target === anchorBtn || anchorBtn.contains(e.target)) return;
-      popover.remove();
-      document.removeEventListener("pointerdown", off, true);
-    };
-    document.addEventListener("pointerdown", off, true);
-  }, 0);
-}
-
-/**
- * Park the popover under the button that opened it.
- *
- * The CSS used to pin it to the pane's own top-right corner, which is
- * only where the "A" button is while the title bar runs the full width
- * of the pane. A docked pane on iPad floats its title bar as a centred
- * pill (see the `.docked-*` rules in floating-pane.css), so the button
- * moves and the popover stayed behind — anchored to a header that isn't
- * there any more. Measuring the button covers both forms, and any
- * future one, for the cost of two rects.
- *
- * Coordinates are pane-relative because the popover is a child of the
- * pane (which clips with `overflow: hidden`), so the horizontal clamp
- * keeps it inside the pane's box rather than the viewport's.
- */
-function positionPopover(pane, popover, anchorBtn) {
-  const paneRect = pane.el.getBoundingClientRect();
-  const btnRect = anchorBtn.getBoundingClientRect();
-  if (!paneRect.width || !btnRect.width) return;
-  // A canvas-attached pane is drawn through `transform: scale(zoom)`, so
-  // its client rects are in screen px while `style.top` is in the pane's
-  // own layout px. Divide the measured offsets back out by that scale.
-  const scale = pane.el.offsetWidth ? paneRect.width / pane.el.offsetWidth : 1;
-  const paneW = pane.el.offsetWidth || paneRect.width;
-  const paneH = pane.el.offsetHeight || paneRect.height;
-  const w = popover.offsetWidth || 0;
-  const h = popover.offsetHeight || 0;
-  const margin = 6;
-  // Right-align to the button, then clamp both edges into the pane.
-  let left = (btnRect.right - paneRect.left) / scale - w;
-  left = Math.max(margin, Math.min(left, paneW - w - margin));
-  // Below the button, unless that would run past the pane's bottom edge
-  // (a short pane, or a title bar docked at the bottom) — then above.
-  let top = (btnRect.bottom - paneRect.top) / scale + margin;
-  if (top + h > paneH - margin) {
-    top = Math.max(margin, (btnRect.top - paneRect.top) / scale - h - margin);
-  }
-  popover.style.top = top + "px";
-  popover.style.left = left + "px";
-  popover.style.right = "auto";
+  openPopover(anchorBtn, el, { label: "Text size", className: "ui-stepper-popover" });
 }

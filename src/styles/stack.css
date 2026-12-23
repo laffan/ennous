@@ -99,7 +99,7 @@
   animation: stack-spine-flash 1.2s ease-out;
 }
 @keyframes stack-spine-flash {
-  0% { background: rgba(59, 130, 246, 0.25); }
+  0% { background: color-mix(in srgb, var(--fg) 22%, transparent); }
   100% { background: var(--spine-bg, rgba(128, 128, 128, 0.06)); }
 }
 
@@ -281,7 +281,7 @@
 .stack-spine-dupe-btn { opacity: 0.25; }
 .stack-spine-dupe-btn:hover { opacity: 0.7; }
 .stack-spine-popout-btn { opacity: 0.25; }
-.stack-spine-popout-btn:hover { opacity: 0.7; color: var(--accent, #3b82f6); }
+.stack-spine-popout-btn:hover { opacity: 0.7; color: var(--accent); }
 .stack-spine-close-btn { opacity: 0.25; }
 .stack-spine-close-btn:hover { opacity: 0.7; color: #ef4444; }
 
@@ -379,7 +379,7 @@ body.stack-resizing .stack-column,
   position: fixed;
   width: 50px;
   pointer-events: none;
-  z-index: 9000;
+  z-index: var(--z-drag-ghost);
   background: var(--spine-bg, rgba(128, 128, 128, 0.06));
   border: 1px solid var(--panel-border);
   border-radius: 4px;
@@ -399,7 +399,7 @@ body.stack-resizing .stack-column,
   width: 3px;
   flex-shrink: 0;
   height: 100%;
-  background: var(--accent, #3b82f6);
+  background: var(--accent);
   border-radius: 2px;
 }
 

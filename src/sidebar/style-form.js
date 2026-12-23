@@ -14,7 +14,7 @@ export const percent = (v) => `${Math.round(v * 100)}%`;
 export const field = (label, control, { id, help } = {}) =>
   row({ label, control, for: id, help, className: "is-form" });
 
-export const selectField = (id, label, options, value) => field(label, select(id, options, value), { id });
+export const selectField = (id, label, options, value, attrs) => field(label, select(id, options, value, attrs), { id });
 export const sliderField = (id, label, opts) => field(label, slider({ id, ...opts }), { id });
 /** On or off: the label is the sentence, so it gets the width. */
 export const switchField = (id, label, checked, help) => row({ label, control: switchBox(id, checked), for: id, help });

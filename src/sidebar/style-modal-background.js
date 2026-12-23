@@ -95,10 +95,8 @@ function imageOptions(layer) {
   return field("Image", `${button(layer.src ? "Replace" : "Choose", { attrs: { "data-image": "choose" } })}${
       layer.src ? button("Remove", { kind: "quiet", attrs: { "data-image": "clear" } }) : ""}<input type="file" accept="image/*" hidden />`)
     + (layer.src ? `<img class="style-image-preview" src="${escAttr(layer.src)}" alt="" />` : "")
-    + selectField("style-image-fit", "Display", [["cover", "Cover"], ["contain", "Contain"], ["100% 100%", "Stretch"], ["auto", "Original size"]], layer.fit || "cover")
-      .replace("<select", '<select data-layer-field="fit"')
-    + selectField("style-image-repeat", "Repeat", [["no-repeat", "Don’t repeat"], ["repeat", "Tile"], ["repeat-x", "Tile across"], ["repeat-y", "Tile down"]], layer.repeat || "no-repeat")
-      .replace("<select", '<select data-layer-field="repeat"')
+    + selectField("style-image-fit", "Display", [["cover", "Cover"], ["contain", "Contain"], ["100% 100%", "Stretch"], ["auto", "Original size"]], layer.fit || "cover", { "data-layer-field": "fit" })
+    + selectField("style-image-repeat", "Repeat", [["no-repeat", "Don’t repeat"], ["repeat", "Tile"], ["repeat-x", "Tile across"], ["repeat-y", "Tile down"]], layer.repeat || "no-repeat", { "data-layer-field": "repeat" })
     + blendField(layer)
     + appearanceTable([opacityRow(layer),
       ["Invert", fieldSwitch("lightInvert", layer.lightInvert, "Invert, light"), fieldSwitch("darkInvert", layer.darkInvert, "Invert, dark")]]);

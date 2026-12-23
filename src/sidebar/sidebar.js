@@ -11,7 +11,7 @@ import { openSettingsWindow } from "../settings/settings-ui.js";
 import { createFilesPanel, refreshFilesPanel, initFilesPanelReveal } from "./files-panel.js";
 import { createFindPanel, closeFindPanel } from "./find-panel.js";
 import { cleanupVersionsPanel } from "./versions-panel.js";
-import { showRatchetDropdownCentered } from "./ratchet-dropdown.js";
+import { openRatchetDialog } from "./ratchet-dialog.js";
 import { attachGripResize, applyPanelWidth } from "./panel-resizer.js";
 import { mountDeskSwitcher } from "./desk-switcher.js";
 import { mountAddPopup } from "./add-popup.js";
@@ -348,7 +348,7 @@ export function createSidebar(state) {
   });
   state.on("show-ratchet-dropdown", () => {
     if (state.ratchetMode) { state.stopRatchet(); return; }
-    showRatchetDropdownCentered(state, () => {});
+    openRatchetDialog(state);
   });
   state.on("export-current-file", async () => {
     if (state.currentStackFileId) {

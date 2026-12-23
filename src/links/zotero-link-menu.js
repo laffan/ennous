@@ -38,13 +38,12 @@ import { addPdfAliasToProject } from "../state/state-pdf-aliases.js";
 // user activation.
 import { importFileIntoPdf, importPdfFileForReference, referencePdfMeta } from "../pdf/pdf-manual-import.js";
 import { applyTooltip } from "../tooltips.js";
+import { ICON_OPEN } from "../ui/icons.js";
+import { openPopover, rectAnchor } from "../ui/popover.js";
 import { openZoteroUrl, zoteroAppName } from "../zotero/zotero-helper-links.js";
 
-const OPEN_ICON = `<svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5H2v7.5h7.5V7"/><path d="M7 1.5h3.5V5"/><path d="M10.5 1.5 5.5 6.5"/></svg>`;
-
 let _state = null;
-let _menuEl = null;
-let _menuCleanup = null;
+let _menu = null; // the popover
 
 /** Whether a cached Zotero attachment looks like a PDF. Prefers the
  *  fetch-time `isPdf` flag but falls back to content type / filename /
@@ -105,65 +104,12 @@ export function initZoteroLinkMenu(state) {
 
 // ── Popup plumbing ──────────────────────────────────────────────────
 
-export function closeZoteroLinkMenu() {
-  if (_menuCleanup) { _menuCleanup(); _menuCleanup = null; }
-  if (_menuEl) { _menuEl.remove(); _menuEl = null; }
-}
-
 /** `anchor` is either `{ x, y }` viewport coords (raw-text clicks) or
  *  an element / rect-carrying object (rendered link widgets). */
-function anchorRect(anchor) {
-  if (!anchor) return { left: 20, top: 20, bottom: 20 };
-  if (typeof anchor.getBoundingClientRect === "function") {
-    const r = anchor.getBoundingClientRect();
-    return { left: r.left, top: r.top, bottom: r.bottom };
-  }
-  if (typeof anchor.x === "number") {
-    return { left: anchor.x, top: anchor.y, bottom: anchor.y + 4 };
-  }
-  return { left: anchor.left || 20, top: anchor.top || 20, bottom: anchor.bottom || 24 };
-}
-
-function mountMenu(el, anchor) {
-  closeZoteroLinkMenu();
-  _menuEl = el;
-  document.body.appendChild(el);
-  positionMenu(el, anchor);
-
-  // Dismiss on `pointerdown`, not `mousedown`. The menu is opened
-  // mid-gesture — from a link tap's `mousedown` (docs) or `pointerdown`
-  // (notebook canvas) — and on iPad the *same tap's* synthetic
-  // `mousedown` is delivered after `touchend`, well past the frame that
-  // arms this listener, so a `mousedown` dismiss fires on the opening
-  // tap and closes the menu instantly (works on Mac, where the synthetic
-  // mousedown fires synchronously before the rAF). `pointerdown` is the
-  // gesture's very first event and isn't delayed/synthesized on touch,
-  // so the opening tap's pointerdown has already fired before the rAF
-  // arms this — only a *subsequent* tap dismisses.
-  const onDown = (e) => { if (_menuEl && !_menuEl.contains(e.target)) closeZoteroLinkMenu(); };
-  const onKey = (e) => {
-    if (e.key === "Escape") { e.stopPropagation(); closeZoteroLinkMenu(); }
-  };
-  requestAnimationFrame(() => {
-    document.addEventListener("pointerdown", onDown, true);
-    document.addEventListener("keydown", onKey, true);
-  });
-  _menuCleanup = () => {
-    document.removeEventListener("pointerdown", onDown, true);
-    document.removeEventListener("keydown", onKey, true);
-  };
-}
-
-function positionMenu(el, anchor) {
-  const r = anchorRect(anchor);
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  let top = r.bottom + 6;
-  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
-  let left = Math.min(r.left, window.innerWidth - w - 8);
-  if (left < 8) left = 8;
-  el.style.top = `${top}px`;
-  el.style.left = `${left}px`;
+function menuAnchor(anchor) {
+  if (anchor instanceof Element) return anchor;
+  const r = anchor?.getBoundingClientRect?.() || anchor || {};
+  return rectAnchor(new DOMRect(r.x ?? r.left ?? 20, r.y ?? r.top ?? 20, r.width || 0, r.height || 4));
 }
 
 // ── Actions ─────────────────────────────────────────────────────────
@@ -207,21 +153,12 @@ function sanitizeFilename(s) {
 
 // ── Menu ────────────────────────────────────────────────────────────
 
-function makeRow(label, onClick) {
+function makeRow(label, icon, onClick) {
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "zotero-link-menu-row";
-  btn.innerHTML = `<span class="zotero-link-menu-label"></span>`;
-  btn.querySelector(".zotero-link-menu-label").textContent = label;
-  if (onClick) btn.addEventListener("click", onClick);
-  else btn.disabled = true;
+  btn.innerHTML = `<span class="ui-list-name">${label}</span>${icon}`;
+  btn.addEventListener("click", () => { _menu?.close(); onClick(); });
   return btn;
-}
-
-function makeSpinner() {
-  const s = document.createElement("span");
-  s.className = "citation-card-spinner";
-  return s;
 }
 
 // Import strip glyphs — download (a globe: it comes over the network
@@ -238,13 +175,12 @@ const IMPORT_ICONS = {
 function makeImportIcon(kind, spec) {
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = `zotero-link-menu-icon zotero-link-menu-icon-${kind}`;
+  btn.className = "ui-icon-button";
   // Through the app's tooltip helper, not a bare `title`: iPadOS draws no
   // `title` tooltip, and the helper paints one on press-and-hold there.
   applyTooltip(btn, spec.title);
   btn.setAttribute("aria-label", spec.title);
-  if (spec.busy) btn.appendChild(makeSpinner());
-  else btn.innerHTML = IMPORT_ICONS[kind];
+  btn.innerHTML = spec.busy ? `<span class="citation-card-spinner"></span>` : IMPORT_ICONS[kind];
   if (spec.run) btn.addEventListener("click", spec.run);
   else btn.disabled = true;
   return btn;
@@ -255,16 +191,8 @@ function makeImportIcon(kind, spec) {
 function makeImportBlock({ download, clipboard, file }) {
   const block = document.createElement("div");
   block.className = "zotero-link-menu-import";
-  const label = document.createElement("div");
-  label.className = "zotero-link-menu-import-label";
-  label.textContent = "Import PDF";
-  block.appendChild(label);
-  const strip = document.createElement("div");
-  strip.className = "zotero-link-menu-import-icons";
-  strip.appendChild(makeImportIcon("download", download));
-  strip.appendChild(makeImportIcon("clipboard", clipboard));
-  strip.appendChild(makeImportIcon("file", file));
-  block.appendChild(strip);
+  block.innerHTML = `<span>Import PDF</span>`;
+  block.append(makeImportIcon("download", download), makeImportIcon("clipboard", clipboard), makeImportIcon("file", file));
   return block;
 }
 
@@ -273,7 +201,7 @@ function makeImportBlock({ download, clipboard, file }) {
  *  so); it must reach the picker without awaiting anything first. */
 function importAction(page, projectId, source, run) {
   return async () => {
-    closeZoteroLinkMenu();
+    _menu?.close();
     const fileId = await run(source);
     if (!fileId) return;
     await aliasPdfIntoProject(fileId, projectId);
@@ -290,16 +218,13 @@ function importAction(page, projectId, source, run) {
 export async function openZoteroLinkMenu(url, anchor) {
   const parsed = parseZoteroUrl(url);
   const el = document.createElement("div");
-  el.className = "zotero-link-menu";
-
-  const zRow = makeRow(`Open in ${zoteroAppName()}`, () => {
-    closeZoteroLinkMenu();
-    void openInZotero(url);
+  el.className = "ui-list";
+  el.appendChild(makeRow(`Open in ${zoteroAppName()}`, ICON_OPEN, () => { void openInZotero(url); }));
+  const menu = openPopover(menuAnchor(anchor), el, {
+    align: "start", className: "ui-menu", label: "Zotero link", onClose: () => { if (_menu === menu) _menu = null; },
   });
-  zRow.appendChild(document.createRange().createContextualFragment(OPEN_ICON));
-  el.appendChild(zRow);
-
-  mountMenu(el, anchor);
+  if (!menu) return;
+  _menu = menu;
   if (!parsed || !_state) return;
 
   // ── Ennous row (async resolve) ──────────────────────────────────────
@@ -313,24 +238,25 @@ export async function openZoteroLinkMenu(url, anchor) {
       (r) => r.key === parsed.key || (r.attachments || []).some((a) => a.key === parsed.key),
     ) || null;
   } catch { /* Zotero not configured — the menu stays Zotero-only */ }
-  if (_menuEl !== el || !pdfSync) return;
+  if (_menu !== menu || !pdfSync) return;
 
   const pdfAtt = ref?.attachments?.find(attachmentIsPdf) || null;
   // Capture the project context now, at open time — the download may
   // outlive the click, and the active file could change before it lands.
   const projectId = projectContextId();
 
-  const slot = document.createElement("div");
-  el.appendChild(slot);
-  positionMenu(el, anchor);
+  let shown = null;
+  function show(row) {
+    shown?.remove();
+    el.appendChild(shown = row);
+    menu.place();
+  }
 
   function renderEnnousRow() {
-    slot.innerHTML = "";
     const entry = findRegistryEntry(pdfSync.getPdfRegistry(), parsed.key, ref);
 
     if (entry && pdfSync.isPdfDownloaded(entry.fileId)) {
-      slot.appendChild(makeRow("Open in Ennous", () => {
-        closeZoteroLinkMenu();
+      show(makeRow("Open in Ennous", "", () => {
         void openPdfInEnnous(entry.fileId, parsed.page);
       }));
       return;
@@ -342,13 +268,13 @@ export async function openZoteroLinkMenu(url, anchor) {
       const fill = (source) => importAction(parsed.page, projectId, source, async (src) =>
         ((await importFileIntoPdf(_state, entry.fileId, { source: src })) ? entry.fileId : null));
       const inFlight = pdfSync.getPdfDownloadProgress(entry.fileId) !== null;
-      if (inFlight) watchDownload(pdfSync, entry.fileId, parsed.page, el, renderEnnousRow, projectId);
-      slot.appendChild(makeImportBlock({
+      if (inFlight) watchDownload(pdfSync, entry.fileId, parsed.page, menu, renderEnnousRow, projectId);
+      show(makeImportBlock({
         download: inFlight
           ? { title: "Downloading\u2026", busy: true }
           : { title: "Download failed \u2014 retry", run: () => {
               pdfSync.triggerBackgroundDownload(entry.fileId, _state);
-              watchDownload(pdfSync, entry.fileId, parsed.page, el, renderEnnousRow, projectId);
+              watchDownload(pdfSync, entry.fileId, parsed.page, menu, renderEnnousRow, projectId);
               renderEnnousRow();
             } },
         clipboard: { title: "Paste PDF from clipboard", run: fill("clipboard") },
@@ -382,7 +308,7 @@ export async function openZoteroLinkMenu(url, anchor) {
           // or an app quit mid-download; watchDownload re-aliases on
           // completion (dedup-safe) for the already-in-flight paths.
           void aliasPdfIntoProject(result.fileId, projectId);
-          watchDownload(pdfSync, result.fileId, parsed.page, el, renderEnnousRow, projectId);
+          watchDownload(pdfSync, result.fileId, parsed.page, menu, renderEnnousRow, projectId);
         }
       } catch (err) {
         console.error("Download to Ennous failed:", err);
@@ -398,7 +324,7 @@ export async function openZoteroLinkMenu(url, anchor) {
       : parsed.kind === "open-pdf" ? { zoteroAttKey: parsed.key } : { zoteroItemKey: parsed.key };
     const create = (source) => importAction(parsed.page, projectId, source, async (src) =>
       (await importPdfFileForReference(_state, meta, { source: src }))?.fileId || null);
-    slot.appendChild(makeImportBlock({
+    show(makeImportBlock({
       download,
       clipboard: { title: "Paste PDF from clipboard", run: create("clipboard") },
       file: { title: "Import PDF file\u2026", run: create("file") },
@@ -406,7 +332,6 @@ export async function openZoteroLinkMenu(url, anchor) {
   }
 
   renderEnnousRow();
-  positionMenu(el, anchor);
 }
 
 // One download watch at a time — a second watched link supersedes the
@@ -419,20 +344,20 @@ let _watchUnsub = null;
  *  still showing. When the link lived inside a project, the PDF is also
  *  aliased into that project on completion. A failed download stops the
  *  watch (the open menu repaints to the retry row). */
-function watchDownload(pdfSync, fileId, page, menuEl, repaint, projectId) {
+function watchDownload(pdfSync, fileId, page, menu, repaint, projectId) {
   if (!_state?.on) return;
   _watchUnsub?.();
   const handler = () => {
     if (pdfSync.isPdfDownloaded(fileId)) {
       _watchUnsub?.();
       void aliasPdfIntoProject(fileId, projectId);
-      if (_menuEl === menuEl) closeZoteroLinkMenu();
+      menu.close();
       void openPdfInEnnous(fileId, page);
       return;
     }
     const failed = pdfSync.getPdfDownloadProgress(fileId) === null;
     if (failed) _watchUnsub?.();
-    if (_menuEl === menuEl) repaint();
+    if (_menu === menu) repaint();
   };
   _state.on("files-changed", handler);
   _watchUnsub = () => { _state.off?.("files-changed", handler); _watchUnsub = null; };

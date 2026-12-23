@@ -55,7 +55,7 @@ export function openWikilinkPopup(opts) {
   let active = 0;
 
   const el = document.createElement("div");
-  el.className = "wikilink-popup";
+  el.className = "ui ui-float wikilink-popup";
   el.setAttribute("role", "listbox");
   document.body.appendChild(el);
 

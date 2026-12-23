@@ -249,7 +249,7 @@
 
 .tree-pane-tooltip {
   position: fixed;
-  z-index: 9999;
+  z-index: var(--z-modal-top);
   pointer-events: none;
   padding: 4px 8px;
   font-size: 11px;
@@ -359,112 +359,19 @@
   stroke-linejoin: round;
 }
 
-/* Hamburger menu dropdown — anchored to body so it can escape any
-   parent overflow / transform contexts in the sidebar. Position is set
-   inline by JS. */
-.tree-row-menu {
-  position: fixed;
-  z-index: var(--z-modal-top, 9999);
-  background: var(--panel-bg, var(--bg));
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 6px;
-  padding: 4px 0;
-  min-width: 140px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  font-family: system-ui, sans-serif;
-  font-size: 12px;
-  color: var(--fg);
-  user-select: none;
-}
-
-/* Icon strip at the top of the row menu — the flag / rename / delete
-   trio promoted from labeled entries to one-tap icon buttons. */
-.tree-row-menu-icons {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 8px 6px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--panel-border, rgba(128, 128, 128, 0.25));
-}
-
-.tree-row-menu-icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 24px;
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  color: inherit;
-  cursor: pointer;
-  padding: 0;
-}
-
-.tree-row-menu-icon-btn svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.tree-row-menu-icon-btn:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
-
+/* Over its list, the commonest actions and then "add to it", as icons
+   (files-panel-row-menu.js). */
+.ui-popover.tree-row-menu { max-width: none; }
+.tree-row-menu-icons { display: flex; align-items: center; gap: 2px; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--ui-line); }
+.tree-row-menu-icons > svg { width: 16px; height: 16px; margin: 0 4px 0 6px; color: var(--ui-ink-2); }
+.tree-row-menu-icons .ui-icon-button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 /* Open in New Window stands apart from the edits, at the row's right. */
-.tree-row-menu-icon-open-in-new-window {
-  margin-left: auto;
-}
-
-/* Active flag (row is currently flagged → button unflags) renders
-   filled so the state is readable at a glance. */
-.tree-row-menu-icon-flag.active svg path {
-  fill: currentColor;
-}
-
-.tree-row-menu-icon-delete:hover {
-  color: #e5484d;
-}
-
-/* The "Add" row — a container's new Doc / Notebook / Stack, left-aligned,
-   led by the footer's + at half strength. */
-.tree-row-menu-add { justify-content: flex-start; }
-.tree-row-menu-add-plus {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 24px;
-  margin-right: 2px;
-  font-size: 18px;
-  line-height: 1;
-  opacity: 0.5;
-}
-
-.tree-row-menu-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: none;
-  color: inherit;
-  padding: 5px 12px;
-  cursor: pointer;
-  font: inherit;
-  line-height: 1.4;
-}
-
-.tree-row-menu-item:hover {
-  background: rgba(128, 128, 128, 0.15);
-}
+.tree-row-menu-icons .is-open-in-new-window { margin-left: auto; }
+.tree-row-menu-icons .is-on svg path { fill: currentColor; }
+.tree-row-menu-icons .is-delete:hover { color: var(--ui-danger, #c4262e); }
 
 /* ===== Row color palette in the hamburger menu ===== */
-.tree-row-menu-colors.ui-dots { flex-wrap: nowrap; margin: 0; padding: 2px 6px 4px; }
+.tree-row-menu-colors.ui-dots { flex-wrap: nowrap; margin: 0; padding: 4px 2px 2px; }
 .tree-row-menu-colors.ui-dots button { flex: 1 1 0; min-width: 0; }
 
 /* ===== Row background color (applied via --item-bg on .sl-item) ===== */
@@ -787,31 +694,22 @@
   width: max-content;
   box-sizing: border-box;
   z-index: 50;
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   padding: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
-.desk-switcher-popover-body { display: flex; flex-direction: column; gap: 2px; }
+.desk-switcher-popover-body { display: flex; flex-direction: column; gap: 1px; }
 
 .desk-switcher-row {
   display: flex;
   align-items: center;
   gap: 4px;
   width: 100%;
-  border-radius: 4px;
-  color: var(--fg);
-  font-family: inherit;
-  font-size: 13px;
+  border-radius: var(--ui-radius);
   text-align: left;
 }
 
-.desk-switcher-row:hover { background: rgba(128, 128, 128, 0.12); }
+.desk-switcher-row:hover { background: var(--ui-hover); }
+.desk-switcher-row.active { background: var(--ui-selected); font-weight: 600; }
 
 .desk-switcher-row-pick {
   display: flex;
@@ -842,8 +740,9 @@ button.desk-switcher-row.desk-switcher-add {
   font-family: inherit;
   font-size: 13px;
   text-align: left;
-  border-top: 1px solid var(--panel-border, rgba(128, 128, 128, 0.2));
-  margin-top: 2px;
+  border-top: 1px solid var(--ui-line);
+  border-radius: 0 0 var(--ui-radius) var(--ui-radius);
+  margin-top: 4px;
   padding-top: 8px;
 }
 /* Add section and Dashboard follow Add desk under the same rule, not a
@@ -909,17 +808,10 @@ button.desk-switcher-row.desk-switcher-dashboard {
   justify-content: center;
 }
 
-.desk-switcher-action:hover { opacity: 1; background: rgba(128, 128, 128, 0.18); }
+.desk-switcher-action:hover { opacity: 1; background: var(--ui-hover); }
 
 .desk-switcher-rename-input {
   flex: 1;
-  font: inherit;
-  font-size: 13px;
-  background: var(--theme-bg, var(--bg));
-  border: 1px solid var(--fg);
-  border-radius: 3px;
-  padding: 2px 4px;
-  color: var(--fg);
   min-width: 0;
 }
 
@@ -940,7 +832,7 @@ button.desk-switcher-row.desk-switcher-dashboard {
 .desk-switcher-row:hover .desk-switcher-drag-handle,
 .desk-switcher-row:focus-within .desk-switcher-drag-handle { opacity: 0.45; }
 .desk-switcher-drag-handle:hover { opacity: 0.9 !important; }
-.desk-switcher-row.dragging { opacity: 0.6; background: rgba(128, 128, 128, 0.18); }
+.desk-switcher-row.dragging { opacity: 0.6; background: var(--ui-selected); }
 .drag-handle-icon { fill: currentColor; stroke: none; }
 
 /* A desk section (state/desk-sections.js): a full-width label bar
@@ -955,11 +847,8 @@ button.desk-switcher-row.desk-switcher-dashboard {
 .desk-switcher-section:first-child { margin-top: 0; }
 .desk-switcher-section:hover { background: none; }
 .desk-switcher-section-name {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.6;
+  font-size: 12px;
+  color: var(--ui-ink-2);
 }
 .desk-switcher-section .desk-switcher-action { padding: 2px 4px; }
 

@@ -37,7 +37,7 @@
 
 import {
   splitIntoSentences, capitalizeFirst, combineInto, startDragGesture,
-  buildToolbar, placeCaretAtPoint, fakeCenterEvent, buildCompareModal,
+  buildToolbar, placeCaretAtPoint, fakeCenterEvent, openCompare,
   findFreeMarginSpot, snapMarginToGutter,
 } from "./shuffle-editor-dnd.js";
 import {
@@ -155,7 +155,7 @@ function enterShuffleEditor(state) {
     ctrl.createMarginNodeAt(e.clientX, e.clientY);
   });
 
-  active.cleanups = [installShuffleKeyboard(active, ctrl, { beginClose, dismissCompare })];
+  active.cleanups = [installShuffleKeyboard(active, ctrl, { beginClose })];
 
   const onResize = () => ctrl.reflowOnResize();
   window.addEventListener("resize", onResize);
@@ -168,6 +168,7 @@ function exitShuffleEditor() {
   active = null;
   for (const fn of (a.cleanups || [])) { try { fn(); } catch (_) {} }
   if (a.ghost) { try { a.ghost.remove(); } catch (_) {} }
+  a.compare?.close();
   a.overlay.remove();
   document.body.classList.remove("shuffle-editor-active");
   a.state._shuffleEditorPayload = null;
@@ -667,18 +668,11 @@ function beginClose() {
 }
 
 function showCompare(originalText, newText) {
-  active.compare = buildCompareModal(originalText, newText, {
-    onCancel: () => dismissCompare(),
+  active.compare = openCompare(originalText, newText, {
+    onCancel: () => { if (active) active.compare = null; },
     onKeepOriginal: () => finalize(null),
     onKeepShuffled: () => finalize(newText),
   });
-  active.overlay.appendChild(active.compare);
-}
-
-function dismissCompare() {
-  if (!active || !active.compare) return;
-  active.compare.remove();
-  active.compare = null;
 }
 
 /** `content === null` keeps the original (no write-back); a string writes

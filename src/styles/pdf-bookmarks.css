@@ -117,16 +117,6 @@
   border-color: transparent;
 }
 
-/* Sort dropdown in the shelf header — matches .pdf-shelf-btn chrome. */
-.pdf-shelf-sort {
-  cursor: pointer;
-}
-.pdf-shelf-sort:hover { background-color: rgba(128, 128, 128, 0.12); }
-.pdf-shelf-sort option {
-  background: var(--theme-bg, var(--bg));
-  color: var(--fg);
-}
-
 /* ===== Clip bookmarks (a point on a page) =====
  *
  * A dot at the clipped point, a dashed line running left, and a clip

@@ -91,13 +91,13 @@
 }
 
 .cmd-floating-button.active {
-  background: var(--accent, #5a8ad8);
+  background: var(--accent);
   color: #fff;
   opacity: 1;
 }
 
 .cmd-floating-button:not(.cmd-palette-button).active {
-  box-shadow: 0 0 0 30px rgba(90, 138, 216, 0.3);
+  box-shadow: 0 0 0 30px color-mix(in srgb, var(--fg) 14%, transparent);
 }
 
 /* ===== Panel (LEFT side) — now the sidebar itself ===== */
@@ -683,7 +683,7 @@ body.notebook-mode #panel-overlay.panel-inset {
 }
 
 .recent-files-row.flagged .recent-files-label {
-  color: var(--accent, #d97706);
+  color: var(--accent);
 }
 
 .recent-files-actions {
@@ -725,5 +725,5 @@ body.notebook-mode #panel-overlay.panel-inset {
 
 .recent-files-row.flagged .recent-files-flag {
   opacity: 1;
-  color: var(--accent, #d97706);
+  color: var(--accent);
 }

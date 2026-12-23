@@ -75,7 +75,7 @@ export function renderShelfDocMode(
   blocks.sort((a, b) => a.minY - b.minY || a.minX - b.minX);
   // Same selected tint the outline rows use, and a softer one on hover.
   const dark = theme.variant === "dark";
-  const selectedBg = dark ? "rgba(120, 180, 255, 0.14)" : "rgba(66, 133, 244, 0.12)";
+  const selectedBg = `color-mix(in srgb, ${theme.foreground} 14%, transparent)`;
   const hoverBg = dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)";
   for (const b of blocks) {
     const rest = state.selectedIds.has(b.el.dataset.shapeId || "") ? selectedBg : "transparent";

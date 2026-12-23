@@ -65,7 +65,7 @@ function showDockOverlay(show) {
 }
 
 /** Reveal each drop zone only while the cursor is within `NEAR_PX` of
- *  its matching edge so the four blue trapezoids surface lazily as the
+ *  its matching edge so the four trapezoids surface lazily as the
  *  user approaches a corner instead of flooding the canvas for the
  *  entire drag. The left edge is measured from the sidebar's right
  *  edge (containerEl.left + leftInset), not the window edge, so a

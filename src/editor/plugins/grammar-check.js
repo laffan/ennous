@@ -34,7 +34,7 @@ export function setProofreadLoadingModal(visible) {
   if (!_modalEl) {
     if (!visible) return;
     _modalEl = document.createElement("div");
-    _modalEl.className = "ennous-proofread-loading-modal";
+    _modalEl.className = "ui ui-float ennous-proofread-loading-modal";
     const spinner = document.createElement("span");
     spinner.className = "ennous-proofread-loading-spinner";
     const label = document.createElement("span");

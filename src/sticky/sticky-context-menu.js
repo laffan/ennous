@@ -9,20 +9,12 @@
  * into its owner.
  *
  *   {
- *     appState(), currentFileContext(), container(), nextZ(),
- *     activate(note), labelFor(note), refreshVisibility(), persist(),
- *     stickiesChanged(),
+ *     appState(), currentFileContext(), activate(note), labelFor(note),
+ *     refreshVisibility(), persist(), stickiesChanged(),
  *   }
  */
+import { openMenu } from "../ui/menu.js";
 import { CTX_ICON, CTX_MENU, ctxIconFor } from "./sticky-shared.js";
-
-let activeMenu = null;
-let activeMenuCleanup = null;
-
-export function closeContextMenu() {
-  if (activeMenu) { activeMenu.remove(); activeMenu = null; }
-  if (activeMenuCleanup) { activeMenuCleanup(); activeMenuCleanup = null; }
-}
 
 /** Does scope `key` describe the note's current attachment? Project and
  *  file notes both read as "Document" (they share the pink body). */
@@ -40,65 +32,15 @@ function contextAvailable(key, hooks) {
   return true;
 }
 
+/** The scopes there are to choose from right now, the note's own marked. */
 export function toggleContextMenu(note, anchorBtn, hooks) {
-  if (activeMenu && activeMenu._noteId === note.id) { closeContextMenu(); return; }
-  closeContextMenu();
   hooks.activate(note);
-
-  const menu = document.createElement("div");
-  menu.className = "sticky-context-menu";
-  menu._noteId = note.id;
-  for (const opt of CTX_MENU) {
-    const isCurrent = contextKeyMatches(note.kind, opt.key);
-    const available = contextAvailable(opt.key, hooks);
-    const row = document.createElement("button");
-    row.className = "sticky-context-option" + (isCurrent ? " current" : "");
-    row.innerHTML = `<span class="sticky-ctx-ico">${CTX_ICON[opt.key]}</span><span>${opt.label}</span>`;
-    if (!available && !isCurrent) row.disabled = true;
-    row.addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeContextMenu();
-      if (available && !isCurrent) changeContext(note, opt.key, hooks);
-    });
-    menu.appendChild(row);
-  }
-
-  // The note itself is overflow:hidden, so the menu lives in the
-  // full-screen sticky container and is positioned to the button. It
-  // must out-stack the notes too — every note carries an inline
-  // z-index from zCounter, and a z:auto sibling would paint *behind*
-  // the very note that opened it (the menu overlaps the note body).
-  const rect = anchorBtn.getBoundingClientRect();
-  menu.style.left = Math.round(rect.left) + "px";
-  menu.style.top = Math.round(rect.bottom + 4) + "px";
-  menu.style.zIndex = hooks.nextZ();
-  hooks.container().appendChild(menu);
-  activeMenu = menu;
-  // Nudge back on screen if it would spill off the right / bottom edge.
-  const mrect = menu.getBoundingClientRect();
-  if (mrect.right > window.innerWidth - 8) {
-    menu.style.left = Math.round(window.innerWidth - 8 - mrect.width) + "px";
-  }
-  if (mrect.bottom > window.innerHeight - 8) {
-    menu.style.top = Math.round(rect.top - 4 - mrect.height) + "px";
-  }
-
-  const onDown = (e) => {
-    // Clicks inside the menu are handled by the option buttons; clicks on
-    // a context button are left for its own handler to toggle the menu.
-    if (e.target instanceof Element
-        && e.target.closest(".sticky-context-menu, .sticky-note-context")) return;
-    closeContextMenu();
-  };
-  const onKey = (e) => { if (e.key === "Escape") closeContextMenu(); };
-  setTimeout(() => {
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey, true);
-  }, 0);
-  activeMenuCleanup = () => {
-    window.removeEventListener("pointerdown", onDown, true);
-    window.removeEventListener("keydown", onKey, true);
-  };
+  openMenu(anchorBtn, CTX_MENU
+    .map((opt) => ({ ...opt, current: contextKeyMatches(note.kind, opt.key) }))
+    .filter((opt) => opt.current || contextAvailable(opt.key, hooks))
+    .map(({ key, label, current }) => ({
+      label, current, icon: CTX_ICON[key], onPick: () => { if (!current) changeContext(note, key, hooks); },
+    })), { align: "start", label: "Belongs to", className: "ui-menu sticky-scope-menu" });
 }
 
 /** Re-attach the note to a new scope, repaint its colour + glyph, and

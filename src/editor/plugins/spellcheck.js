@@ -246,23 +246,17 @@ function applySpellReplacement(view, issue, replacement) {
 async function openSpellPopover(view, issue, anchorX, anchorY) {
   closeSpellPopover();
   const el = document.createElement("div");
-  el.className = "ennous-spellcheck-popover";
+  el.className = "ui ui-float ui-popover ui-menu ennous-spellcheck-popover";
   el.setAttribute("role", "menu");
 
-  const header = document.createElement("div");
-  header.className = "ennous-spellcheck-popover-header";
-  header.textContent = issue.word;
-  el.appendChild(header);
-
-  const loading = document.createElement("div");
-  loading.className = "ennous-spellcheck-popover-loading";
-  loading.textContent = "Loading…";
-  el.appendChild(loading);
+  const note = document.createElement("p");
+  note.className = "ui-help";
+  note.textContent = "Loading…";
+  el.appendChild(note);
 
   // Initial paint at click point so the popover appears immediately;
   // it'll fill in once suggestions resolve. Clamp on the right so wide
   // suggestion lists never overflow the viewport.
-  el.style.position = "fixed";
   el.style.left = `${anchorX}px`;
   el.style.top = `${anchorY}px`;
   el.style.visibility = "hidden";
@@ -307,20 +301,13 @@ async function openSpellPopover(view, issue, anchorX, anchorY) {
   const suggestions = await fetchSuggestions(issue.word);
   if (_popoverEl !== el) return; // closed while we were fetching
 
-  loading.remove();
-
-  if (!suggestions.length) {
-    const empty = document.createElement("div");
-    empty.className = "ennous-spellcheck-popover-empty";
-    empty.textContent = "No suggestions";
-    el.appendChild(empty);
-  } else {
+  note.textContent = suggestions.length ? `Instead of “${issue.word}”` : `No suggestions for “${issue.word}”`;
+  if (suggestions.length) {
     const list = document.createElement("div");
-    list.className = "ennous-spellcheck-popover-list";
+    list.className = "ui-list";
     for (const sugg of suggestions) {
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "ennous-spellcheck-popover-row";
       row.textContent = sugg;
       const commit = () => {
         _popoverPressedAt = Date.now();

@@ -121,11 +121,7 @@
   opacity: 0.3;
 }
 
-.cm-property-checkbox {
-  margin: 5px 6px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
+.cm-property-checkbox { margin: 5px 6px; }
 
 /* Native date / datetime pickers + number spinners follow the app theme
    (the root theme is dark; data-theme overrides flip it). */
@@ -153,7 +149,7 @@
 
 /* Tag chips read as tags: tinted, with a leading `#`. */
 .cm-property-chip-tag {
-  background: rgba(100, 140, 200, 0.18);
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
 }
 
 .cm-property-chip-tag .cm-property-chip-label::before {

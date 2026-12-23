@@ -178,7 +178,7 @@ export function createSettingsPanel(state: DrawingState, mountOverlayOn?: HTMLEl
       "Inter", "Source Sans Pro", "Source Serif Pro", "Libre Franklin",
       "Libre Baskerville", "Karla", "Lora", "Helvetica", "EB Garamond", "Fira Code",
     ];
-    const ffSelect = document.createElement("select");
+    const ffSelect = document.createElement("select"); // ui-ok: this panel is not opened from anywhere
     ffSelect.style.width = "100%"; // the look is the app-wide one (styles/select.css)
     for (const ff of fontFamilies) {
       const opt = document.createElement("option");
