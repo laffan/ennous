@@ -15,12 +15,13 @@
 export function bindSyncTab(saveSetting, settings, render) {
 
   // Sub-tab nav switching (Recovery / iCloud / Log).
-  document.querySelectorAll(".sync-subtab").forEach((btn) => {
+  document.querySelectorAll("#sync-subtabs [data-value]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const id = btn.dataset.syncSubtab;
+      const id = btn.dataset.value;
       const { setSyncSubTab } = await import("./settings-tabs-sync.js");
       setSyncSubTab(id);
       render();
+      document.querySelector(`#sync-subtabs [data-value="${id}"]`)?.focus();
     });
   });
 

@@ -15,20 +15,15 @@
 .settings-modal {
   position: relative;
   width: 92%;
-  max-width: 640px;
+  max-width: 760px;
   height: 85%;
-  max-height: 580px;
+  max-height: 640px;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   /* Neutral dark/light palette matching desktop settings window */
   --bg: #1a1a1a;
   --fg: #e0e0e0;
-  --sidebar-fg: #888;
-  --panel-border: #333;
-  --tab-bg: #111;
-  --tab-hover: rgba(128, 128, 128, 0.15);
-  --tab-active: rgba(128, 128, 128, 0.25);
   background: var(--bg);
   color: var(--fg);
 }
@@ -36,11 +31,6 @@
 [data-theme="light"] .settings-modal {
   --bg: #fafafa;
   --fg: #1a1a1a;
-  --sidebar-fg: #888;
-  --panel-border: #ddd;
-  --tab-bg: #f0f0f0;
-  --tab-hover: rgba(128, 128, 128, 0.1);
-  --tab-active: rgba(128, 128, 128, 0.2);
 }
 
 .settings-modal-root {
@@ -50,24 +40,16 @@
 
 .settings-modal-close {
   position: absolute;
-  top: 8px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   z-index: var(--z-modal-content);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  font-size: 20px;
-  opacity: 0.5;
-  border-radius: 6px;
 }
 
-.settings-modal-close:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.15);
+/* The pane scrolls under the close button: keep its controls clear. */
+@media (min-width: 601px) {
+  .settings-modal .settings-content { padding-right: 52px; }
+}
+/* On the narrow layout it sits on the menu's line instead. */
+@media (max-width: 600px) {
+  .settings-modal .settings-layout .settings-tabs-dropdown { padding-right: 66px; background-position: right 48px center; }
 }

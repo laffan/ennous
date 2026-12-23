@@ -7,7 +7,8 @@
  * take effect.
  */
 
-import { escHtml, escAttr } from "./settings-tabs.js";
+import { escHtml, escAttr, group, note } from "./settings-markup.js";
+import { row, select } from "../ui/controls.js";
 import { TRIPLE_TAP_ACTIONS, TRIPLE_TAP_GESTURES, readTripleTaps } from "../ui/triple-tap-gestures.js";
 
 export const shortcutCategories = [
@@ -233,28 +234,16 @@ export function renderShortcutsTab(settings, searchQuery = "", filetype = "all")
   const conflictItems = all.filter((s) => s.conflict);
   const conflictKeys = new Set(conflictItems.map((s) => s.key));
 
-  const filetypeOptions = SHORTCUT_FILETYPES
-    .map(([id, label]) => `<option value="${id}"${ft === id ? " selected" : ""}>${escHtml(label)}</option>`)
-    .join("");
-
-  let html = `
-    <div class="settings-section shortcut-search-section">
-      <div class="shortcut-search-row">
-        <input type="text" id="shortcut-search-input" placeholder="Search shortcuts…" value="${escAttr(searchQuery)}" autocomplete="off" spellcheck="false" />
-        <select id="shortcut-filetype-filter" class="shortcut-filetype-filter" title="Filter shortcuts by filetype">${filetypeOptions}</select>
-      </div>
-    </div>
-  `;
+  let html = `<div class="settings-inline shortcut-search">
+      <input type="search" class="ui-field" id="shortcut-search-input" placeholder="Search shortcuts" aria-label="Search shortcuts" value="${escAttr(searchQuery)}" autocomplete="off" spellcheck="false" />
+      ${select("shortcut-filetype-filter", SHORTCUT_FILETYPES, ft, { "aria-label": "File type" })}
+    </div>`;
 
   html += renderTripleTaps(settings, q);
 
   // Pinned conflicts — always visible at the top when any exist.
   if (conflictItems.length > 0) {
-    html += `<div class="settings-section shortcut-conflicts-section"><h2>Conflicts</h2>`;
-    for (const item of conflictItems) {
-      html += renderShortcutRow(settings, item, q, item.categoryName);
-    }
-    html += `</div>`;
+    html += group("Conflicts", conflictItems.map((item) => shortcutRow(settings, item, q, item.categoryName)));
   }
 
   // Regular categories — exclude items already shown in the Conflicts section
@@ -263,20 +252,15 @@ export function renderShortcutsTab(settings, searchQuery = "", filetype = "all")
   for (const category of shortcutCategories) {
     const items = category.shortcuts
       .filter((def) => !conflictKeys.has(def.key))
-      .map((def) => ({ ...def, conflict: null }))
       .filter(matchesFiletype)
       .filter(matchesQuery);
     if (items.length === 0) continue;
     anyMatches = true;
-    html += `<div class="settings-section"><h2>${category.name}</h2>`;
-    for (const item of items) {
-      html += renderShortcutRow(settings, item, q);
-    }
-    html += `</div>`;
+    html += group(category.name, items.map((item) => shortcutRow(settings, item, q)));
   }
 
   if (q && !anyMatches && conflictItems.filter(matchesQuery).length === 0) {
-    html += `<div class="settings-section"><p class="settings-help">No shortcuts match "${escHtml(searchQuery)}".</p></div>`;
+    html += note(`No shortcuts match “${escHtml(searchQuery)}”.`);
   }
 
   return html;
@@ -288,33 +272,26 @@ export function renderShortcutsTab(settings, searchQuery = "", filetype = "all")
  *  them. */
 function renderTripleTaps(settings, q) {
   const taps = readTripleTaps(settings);
-  const rows = TRIPLE_TAP_ACTIONS.filter((a) => !q || "modifier taps triple tap five".includes(q) || a.label.toLowerCase().includes(q));
-  if (!rows.length) return "";
-  const options = (current) => [`<option value=""${current ? "" : " selected"}>None</option>`,
-    ...TRIPLE_TAP_GESTURES.map((g) => `<option value="${g.id}"${current === g.id ? " selected" : ""}>${escHtml(g.label)}</option>`)].join("");
-  return `<div class="settings-section"><h2>Modifier taps</h2>
-    <p class="settings-help">Three (or five) quick taps of a modifier key, with nothing else pressed — or, for the ⇧ + … and ⌥ + … gestures, with that key held while the other is tapped. A key with a five-tap action waits a moment after its third tap to see whether more are coming. Campfire Cursor and Edge Lights turn on with the settings last used on this desk, or off.</p>
-    ${rows.map((a) => `<div class="settings-row">
-      <label>${highlightMatch(a.label, q)}</label>
-      <select class="triple-tap-select" data-triple-action="${a.id}">${options(taps[a.id])}</select>
-    </div>`).join("")}
-  </div>`;
+  const shown = TRIPLE_TAP_ACTIONS.filter((a) => !q || "modifier taps triple tap five".includes(q) || a.label.toLowerCase().includes(q));
+  if (!shown.length) return "";
+  const gestures = [["", "None"], ...TRIPLE_TAP_GESTURES.map((g) => [g.id, escHtml(g.label)])];
+  return group("Modifier taps", [
+    note("Tap a modifier key three or five times, quickly, with nothing else pressed. For ⇧ + … and ⌥ + …, hold that key while you tap the other. A key with a five-tap action waits a moment after its third tap. Campfire Cursor and Edge Lights turn on with the settings last used on this desk, or off."),
+    ...shown.map((a) => row({
+      label: highlightMatch(a.label, q), for: `triple-tap-${a.id}`,
+      control: select(`triple-tap-${a.id}`, gestures, taps[a.id], { class: "triple-tap-select", "data-triple-action": a.id }),
+    })),
+  ]);
 }
 
-function renderShortcutRow(settings, def, query, categoryLabel) {
-  const labelHtml = highlightMatch(def.label, query);
-  const categoryTag = categoryLabel
-    ? ` <span class="shortcut-category-tag">${escHtml(categoryLabel)}</span>`
-    : "";
-  return `<div class="shortcut-row-wrap" data-shortcut-key="${escAttr(def.key)}">
-    <div class="shortcut-row-inner">
-      <label>${labelHtml}${categoryTag}</label>
-      <div class="shortcut-display">
-        ${renderShortcutKeys(settings[def.key])}
-      </div>
-    </div>
-    ${def.conflict ? `<div class="shortcut-conflict">Conflicts with "${escHtml(def.conflict)}"</div>` : ""}
-  </div>`;
+function shortcutRow(settings, def, query, categoryName) {
+  const keys = settings[def.key];
+  return row({
+    label: highlightMatch(def.label, query),
+    help: def.conflict ? `${escHtml(categoryName)}. <span class="settings-danger">Conflicts with “${escHtml(def.conflict)}”</span>` : "",
+    control: `<button type="button" class="shortcut-record${keys ? "" : " is-unset"}" data-shortcut-key="${escAttr(def.key)}"
+      aria-label="${escAttr(def.label)}: ${keys ? escAttr(keys) : "not set"}. Record a new shortcut">${keys ? keycaps(keys) : "Record"}</button>`,
+  });
 }
 
 function highlightMatch(text, query) {
@@ -336,16 +313,19 @@ const ARROW_GLYPHS = {
   ArrowRight: "→",
 };
 
-export function renderShortcutKeys(shortcut) {
-  if (!shortcut) return `<span class="shortcut-keys"><kbd>None</kbd></span>`;
+function keycaps(shortcut) {
   const isMac = navigator.platform.includes("Mac");
-  const parts = shortcut.split("+").map((p) => {
+  return shortcut.split("+").map((p) => {
     let d = ARROW_GLYPHS[p] || p;
     if (/^(CmdOrCtrl|Mod)$/.test(d)) d = isMac ? "⌘" : "Ctrl";
     else if (/^(Cmd|Meta)$/.test(d)) d = isMac ? "⌘" : "Win";
     else if (/^Ctrl$/.test(d)) d = isMac ? "⌃" : "Ctrl";
     else d = d.replace("Shift", "⇧").replace("Alt", isMac ? "⌥" : "Alt");
-    return `<kbd>${d}</kbd>`;
-  });
-  return `<span class="shortcut-keys">${parts.join("")}</span>`;
+    return `<kbd>${escHtml(d)}</kbd>`;
+  }).join("");
+}
+
+/** Keycaps to read, not to press — the Show Shortcuts modal's rows. */
+export function renderShortcutKeys(shortcut) {
+  return `<span class="shortcut-keys">${shortcut ? keycaps(shortcut) : "<kbd>None</kbd>"}</span>`;
 }

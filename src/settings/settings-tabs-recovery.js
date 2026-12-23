@@ -18,7 +18,8 @@
  * snapshot file after confirmation.
  */
 
-import { escHtml } from "./settings-tabs.js";
+import { button, row } from "../ui/controls.js";
+import { ICON_CLOSE, escHtml, group, note } from "./settings-markup.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -27,31 +28,12 @@ async function invoke(cmd, args) {
   return call(cmd, args);
 }
 
-// Feather-style outline icons, sized for the 24×24 viewBox.
-const ICON_RESTORE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>`;
-const ICON_TRASH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`;
-
 export function renderRecoverySubTab() {
-  return `
-    <div class="settings-section">
-      <h2>Desk Recovery</h2>
-      <p class="settings-help">
-        While a Local desk is being edited, Ennous automatically archives the
-        whole desk every 30 minutes (keeping the newest 16 snapshots per
-        desk). Each snapshot carries everything — documents, notebooks,
-        images, and the desk's per-file version history — so a desk that a
-        sync provider damages can be brought back wholesale.
-      </p>
-      <p class="settings-help">
-        Recovering builds a <strong>new</strong> desk from the snapshot;
-        the folder on disk and the desk it came from are never touched.
-      </p>
-      <div class="recovery-list" id="recovery-list">
-        <p class="recovery-empty">Loading…</p>
-      </div>
-      <div id="recovery-status" class="sync-status"></div>
-    </div>
-  `;
+  return group("Desk recovery", [
+    note("While you edit a local desk, Ennous saves a snapshot of all of it every 30 minutes and keeps the newest 16: documents, notebooks, images and version history. Recovering builds a <strong>new</strong> desk from the snapshot, so the original and its folder are never touched."),
+    `<div id="recovery-list"><p class="ui-help">Loading…</p></div>
+     <p id="recovery-status" class="ui-help settings-status" role="status"></p>`,
+  ]);
 }
 
 /** Bind the sub-tab when it's on screen — a no-op on other tabs. */
@@ -89,51 +71,38 @@ function setStatus(msg, kind = "") {
   const el = document.getElementById("recovery-status");
   if (!el) return;
   el.textContent = msg;
-  el.className = `sync-status${kind ? ` ${kind}` : ""}`;
+  el.className = `ui-help settings-status${kind === "error" ? " settings-danger" : ""}`;
 }
 
 async function paintList() {
   const host = document.getElementById("recovery-list");
   if (!host) return;
   if (!IS_TAURI) {
-    host.innerHTML = `<p class="recovery-empty">Recovery snapshots are only available in the app.</p>`;
+    host.innerHTML = `<p class="ui-help">Recovery snapshots are only available in the app.</p>`;
     return;
   }
   let snapshots = [];
   try {
     snapshots = (await invoke("desk_recovery_list")) || [];
   } catch (e) {
-    host.innerHTML = `<p class="recovery-empty">Couldn't read the snapshots: ${escHtml(String(e))}</p>`;
+    host.innerHTML = `<p class="ui-help">Couldn't read the snapshots: ${escHtml(String(e))}</p>`;
     return;
   }
   if (snapshots.length === 0) {
-    host.innerHTML = `<p class="recovery-empty">No snapshots yet. Editing a Local desk creates one automatically within a minute, then every 30 minutes while the editing continues.</p>`;
+    host.innerHTML = `<p class="ui-help">No snapshots yet. Editing a Local desk creates one automatically within a minute, then every 30 minutes while the editing continues.</p>`;
     return;
   }
-  host.innerHTML = `
-    <div class="recovery-row recovery-head">
-      <span>Desk</span>
-      <span>Snapshot</span>
-      <span></span>
-    </div>
-    ${snapshots.map((s) => `
-      <div class="recovery-row" data-desk="${escHtml(s.deskId)}" data-file="${escHtml(s.file)}">
-        <span class="recovery-name" title="${escHtml(s.name)}">${escHtml(s.name)}</span>
-        <span class="recovery-time">${escHtml(fmtDate(s.archivedAt))} · ${s.files} file${s.files === 1 ? "" : "s"} · ${escHtml(fmtBytes(s.bytes))}</span>
-        <span class="recovery-actions">
-          <button class="recovery-icon-btn" data-recovery-action="restore" title="Recover — create a new desk from this snapshot">${ICON_RESTORE}</button>
-          <button class="recovery-icon-btn recovery-icon-danger" data-recovery-action="delete" title="Delete this snapshot">${ICON_TRASH}</button>
-        </span>
-      </div>
-    `).join("")}
-  `;
+  host.innerHTML = snapshots.map((s, i) => row({
+    label: escHtml(fmtDate(s.archivedAt)),
+    help: `${escHtml(s.name)} · ${s.files} file${s.files === 1 ? "" : "s"} · ${escHtml(fmtBytes(s.bytes))}`,
+    attrs: { "data-snapshot": i },
+    control: button("Recover", { attrs: { "data-recovery-action": "restore", title: "Create a new desk from this snapshot" } })
+      + `<button type="button" class="ui-icon-button danger" data-recovery-action="delete" title="Delete this snapshot" aria-label="Delete this snapshot">${ICON_CLOSE}</button>`,
+  })).join("");
 
   host.querySelectorAll("[data-recovery-action]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const row = btn.closest(".recovery-row");
-      const entry = snapshots.find(
-        (s) => s.deskId === row?.dataset.desk && s.file === row?.dataset.file,
-      );
+      const entry = snapshots[+btn.closest("[data-snapshot]")?.dataset.snapshot];
       if (!entry) return;
       if (btn.dataset.recoveryAction === "restore") void restoreSnapshot(entry, btn);
       else void deleteSnapshot(entry);

@@ -318,28 +318,7 @@
   background: rgba(128, 128, 128, 0.2);
 }
 
-/* ===== Settings tab styles ===== */
-.zotero-credentials {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.zotero-test-btn {
-  margin-top: 8px;
-  padding: 8px 14px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-  white-space: nowrap;
-  align-self: flex-start;
-}
-.zotero-test-btn:hover { background: rgba(128, 128, 128, 0.15); }
-
+/* A line of progress or outcome under a modal's fields. */
 .zotero-status {
   font-size: 12px;
   padding: 4px 0;
@@ -347,101 +326,6 @@
 }
 .zotero-status.success { color: #4caf50; }
 .zotero-status.error { color: #f44336; }
-
-.zotero-ref-info {
-  padding: 12px 14px;
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  background: rgba(128, 128, 128, 0.06);
-  font-size: 13px;
-  margin: 12px 0;
-  line-height: 1.7;
-  color: var(--fg);
-}
-.zotero-ref-info strong {
-  font-weight: 600;
-}
-.zotero-ref-info .zotero-ref-detail {
-  opacity: 0.6;
-  font-size: 12px;
-}
-
-.zotero-progress {
-  margin: 10px 0;
-}
-.zotero-progress-bar {
-  height: 4px;
-  background: rgba(128, 128, 128, 0.2);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-bottom: 6px;
-}
-.zotero-progress-fill {
-  height: 100%;
-  background: var(--fg);
-  border-radius: 2px;
-  transition: width 0.3s ease;
-  width: 0%;
-}
-.zotero-progress-text {
-  font-size: 11px;
-  opacity: 0.6;
-}
-/* The message and the running download's Cancel, side by side. */
-.zotero-progress-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.zotero-cancel-btn {
-  flex: none;
-  padding: 3px 10px;
-  border: 1px solid var(--panel-border, rgba(128, 128, 128, 0.4));
-  background: transparent;
-  color: var(--fg);
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 12px;
-  font-family: system-ui, sans-serif;
-}
-.zotero-cancel-btn:hover:not(:disabled) { background: rgba(128, 128, 128, 0.12); }
-.zotero-cancel-btn:disabled { opacity: 0.4; cursor: default; }
-.zotero-cancel-btn[hidden] { display: none; }
-
-.zotero-download-btn {
-  display: block;
-  width: 100%;
-  padding: 10px;
-  margin-top: 8px;
-  border: 1px dashed var(--panel-border);
-  background: transparent;
-  color: var(--fg);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: system-ui, sans-serif;
-}
-.zotero-download-btn:hover:not(:disabled) {
-  background: rgba(128, 128, 128, 0.1);
-}
-.zotero-download-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Update Data beside Re-download All, once a file is on this device. */
-.zotero-btn-row {
-  display: flex;
-  gap: 8px;
-}
-.zotero-btn-row .zotero-download-btn { flex: 1 1 0; width: auto; }
-.zotero-download-btn.zotero-secondary-btn {
-  border-style: solid;
-  border-color: transparent;
-  opacity: 0.7;
-}
-.zotero-download-btn.zotero-secondary-btn:hover:not(:disabled) { opacity: 1; }
 
 /* ===== Highlight browser pane ===== */
 

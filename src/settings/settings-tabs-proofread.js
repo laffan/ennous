@@ -1,12 +1,13 @@
 /**
- * Proofread settings tab — checkbox-per-rule for the harper-core grammar
+ * Proofread settings tab — a switch per rule for the harper-core grammar
  * checker. Settings round-trip through `proofreadDisabledRules` (a list
  * of harper rule names that are explicitly OFF). The Rust
  * `list_grammar_rules` command returns the curated rule list at render
  * time so this tab automatically picks up rules added in a future
  * harper upgrade without a code change here.
  */
-import { escAttr, escHtml } from "./settings-tabs.js";
+import { row, switchBox } from "../ui/controls.js";
+import { escHtml, group, note } from "./settings-markup.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -31,13 +32,13 @@ async function fetchRules() {
   return _cachedRules;
 }
 
-/** Split a CamelCase identifier into space-separated words. Handles
- *  consecutive capitals (`AnA` → "An A", `WhomSubjectOfVerb` →
- *  "Whom Subject Of Verb") and acronyms-followed-by-words. */
+/** A rule's CamelCase name as words: "RepeatedWords" → "Repeated words".
+ *  A single capital stays one (`AnA` → "An A"). */
 function humanizeRuleName(name) {
   return name
     .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2");
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
+    .replace(/ ([A-Z][a-z]+)/g, (word) => (word === " Oxford" ? word : word.toLowerCase()));
 }
 
 /** Per-rule descriptions for the curated set in `commands/grammar.rs`.
@@ -84,61 +85,21 @@ function descriptionFor(rule) {
 
 export function renderProofreadTab(settings) {
   const disabled = new Set(settings.proofreadDisabledRules || []);
-  const rules = _cachedRules || [];
-  // Each row reuses the `.settings-row` shape from D.R.Y.'s Detection
-  // section — left-aligned label, right-aligned control, thin
-  // border-bottom between rows — and stacks a small dimmed
-  // description under the rule name.
-  const rulesHtml = rules.length
-    ? rules.map((rule) => `
-        <div class="settings-row proofread-rule-row">
-          <div class="proofread-rule-label">
-            <div class="proofread-rule-name">${escHtml(humanizeRuleName(rule))}</div>
-            <div class="proofread-rule-description">${escHtml(descriptionFor(rule))}</div>
-          </div>
-          <input type="checkbox" id="proofread-rule-${escAttr(rule)}"
-                 data-rule="${escAttr(rule)}"
-                 ${disabled.has(rule) ? "" : "checked"} />
-        </div>
-      `).join("")
-    : `<p class="settings-help">Loading rules…</p>`;
+  const rules = (_cachedRules || []).map((rule) => row({
+    label: escHtml(humanizeRuleName(rule)), for: `proofread-rule-${rule}`, help: escHtml(descriptionFor(rule)),
+    control: switchBox(`proofread-rule-${rule}`, !disabled.has(rule), { "data-rule": rule }),
+  }));
 
-  return `
-    <div class="settings-section">
-      <h2>System spelling &amp; grammar</h2>
-      <div class="settings-row">
-        <label for="setting-system-text-checks">Show the system's spelling and grammar underlines</label>
-        <input type="checkbox" id="setting-system-text-checks" ${settings.systemTextChecks !== false ? "checked" : ""} />
-      </div>
-      <p class="settings-help">
-        The underlines the operating system draws in any text field, with
-        its suggestions on right-click. On the Mac, grammar is checked too
-        once <em>Check Grammar With Spelling</em> is ticked in the
-        right-click menu's Spelling and Grammar submenu. They stand down
-        while Spellcheck or Proofread mode is on.
-      </p>
-    </div>
-    <div class="settings-section">
-      <h2>Proofread mode</h2>
-      <p class="settings-help">
-        Proofread mode is a single doc-only toggle accessed from the
-        command palette. While it's on, harper-core underlines spelling
-        and grammar issues. Hover an underline for a tooltip with the
-        rule's message and replacement suggestions.
-      </p>
-    </div>
-    <div class="settings-section">
-      <h2>Grammar rules</h2>
-      <p class="settings-help">
-        Toggle individual harper rules. Unchecked rules are skipped on
-        every grammar pass. <em>Long Sentences</em> defaults to off
-        because it tends to be noisy for longform writing.
-      </p>
-      <div class="proofread-rules-list">
-        ${rulesHtml}
-      </div>
-    </div>
-  `;
+  return group("System", row({
+    label: "Spelling and grammar underlines", for: "setting-system-text-checks",
+    help: "The ones the operating system draws in any text field, with suggestions on right-click. On the Mac, grammar needs <em>Check Grammar With Spelling</em> ticked in the right-click menu, under Spelling and Grammar. They pause while Spellcheck or Proofread mode is on.",
+    control: switchBox("setting-system-text-checks", settings.systemTextChecks !== false),
+  }))
+  + group("Proofread mode", note("Turn it on from the command palette, in a document. Hover an underline to see the message and suggested replacements."))
+  + group("Grammar rules", [
+    note("Which ones Proofread mode checks. Long sentences starts off, because it is noisy in longer writing."),
+    ...(rules.length ? rules : [note("Loading rules…")]),
+  ]);
 }
 
 export async function bindProofreadTab(saveSetting, settings, rerender) {
@@ -149,12 +110,13 @@ export async function bindProofreadTab(saveSetting, settings, rerender) {
       saveSetting("systemTextChecks", systemChecks.checked);
     });
   }
+  if (!systemChecks) return; // another tab is showing
   if (!_cachedRules) {
     await fetchRules();
     rerender();
     return;
   }
-  document.querySelectorAll('.proofread-rule-row input[type="checkbox"]').forEach((cb) => {
+  document.querySelectorAll("[data-rule]").forEach((cb) => {
     cb.addEventListener("change", () => {
       const rule = cb.dataset.rule;
       const list = new Set(settings.proofreadDisabledRules || []);

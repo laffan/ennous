@@ -14,7 +14,7 @@
  * show it (`debugTabVisible`).
  */
 import "./settings-credits.css";
-import { escHtml, escAttr } from "./settings-tabs.js";
+import { escHtml, escAttr, group, note } from "./settings-markup.js";
 
 const TAPS_TO_TOGGLE = 5;
 const TAP_WINDOW_MS = 3000;
@@ -33,19 +33,13 @@ async function buildLabel() {
 }
 
 export function renderCreditsTab() {
-  return `
-    <div class="settings-section credits-about">
-      <h2>Ennous</h2>
-      <p class="credits-version" id="credits-version" role="button" tabindex="0">Version…</p>
-      <p class="settings-help" id="credits-debug-note" hidden></p>
-    </div>
-    <div class="settings-section">
-      <h2>Acknowledgements</h2>
-      <p class="settings-help">Ennous is built with the fonts, data and open-source libraries below. Open an entry for its license.</p>
-      <input type="search" class="settings-input credits-filter" id="credits-filter" placeholder="Filter by name or license…" autocomplete="off" spellcheck="false" />
-      <div id="credits-list" class="credits-list"><p class="settings-help">Loading…</p></div>
-    </div>
-  `;
+  return group("Ennous", `<p class="credits-version" id="credits-version" role="button" tabindex="0">Version…</p>
+      <p class="ui-help" id="credits-debug-note" hidden></p>`)
+  + group("Acknowledgements", [
+    note("Ennous is built with the fonts, data and open-source libraries below. Open an entry for its license."),
+    `<input type="search" class="ui-field" id="credits-filter" placeholder="Filter by name or license" aria-label="Filter by name or license" autocomplete="off" spellcheck="false" />
+      <div id="credits-list"><p class="ui-help">Loading…</p></div>`,
+  ]);
 }
 
 function itemHtml(item, groupIndex, itemIndex) {
@@ -67,9 +61,9 @@ function fillItem(details, data) {
   if (!item) return;
   const link = item.url
     ? `<p><a href="#" class="credits-link" data-url="${escAttr(item.url)}">${escHtml(item.url)}</a></p>` : "";
-  const note = item.note ? `<p class="settings-help">${escHtml(item.note)}</p>` : "";
+  const note = item.note ? `<p class="ui-help">${escHtml(item.note)}</p>` : "";
   const texts = (item.texts || []).map((t) => `<pre class="credits-text">${escHtml(data.texts[t] || "")}</pre>`).join("");
-  body.innerHTML = link + note + (texts || (item.note ? "" : `<p class="settings-help">License: ${escHtml(item.license)}</p>`));
+  body.innerHTML = link + note + (texts || (item.note ? "" : `<p class="ui-help">License: ${escHtml(item.license)}</p>`));
 }
 
 async function openLink(url) {
@@ -134,14 +128,14 @@ export async function bindCreditsTab({ settings, saveSetting, rerender }) {
   try {
     data = (await import("./credits-data.json")).default;
   } catch (e) {
-    list.innerHTML = `<p class="settings-help">Couldn't load the list: ${escHtml(e?.message || String(e))}</p>`;
+    list.innerHTML = `<p class="ui-help">Couldn't load the list: ${escHtml(e?.message || String(e))}</p>`;
     return;
   }
   if (!list.isConnected) return; // The tab was left while it loaded.
-  list.innerHTML = data.groups.map((group, g) => `
+  list.innerHTML = data.groups.map((part, g) => `
     <section class="credits-group">
-      <h3>${escHtml(group.title)} <span class="credits-group-count">${group.items.length}</span></h3>
-      ${group.items.map((item, i) => itemHtml(item, g, i)).join("")}
+      <h3 class="ui-label">${escHtml(part.title)} <span class="credits-group-count">${part.items.length}</span></h3>
+      ${part.items.map((item, i) => itemHtml(item, g, i)).join("")}
     </section>`).join("");
   list.addEventListener("toggle", (e) => {
     if (e.target?.open && e.target.classList?.contains("credits-item")) fillItem(e.target, data);

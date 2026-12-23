@@ -3,6 +3,9 @@
  * Replaces the former Overview settings tab in the settings window.
  */
 
+import { button, escAttr, row } from "../ui/controls.js";
+import { ICON_CLOSE, group, note } from "../settings/settings-markup.js";
+
 /** Fixed flag types that cannot be removed (only color can be changed) */
 const FIXED_FLAGS = ["TODO", "MISSING", "COMMENT"];
 
@@ -14,57 +17,35 @@ const DEFAULT_FLAG_COLORS = {
   RESEARCH: "#66aaff",
 };
 
+const NEW_FLAG_COLOR = "#66aaff";
+const DEFAULT_CUSTOM_FLAGS = [
+  { name: "REWRITE", color: "#ff66aa" },
+  { name: "RESEARCH", color: "#66aaff" },
+];
+
+/** Flags are matched whatever their case (overview-parser.js) and stored
+ *  in capitals; here they read as words. */
+const asWord = (name) => name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+
 export function renderFlagsTab(settings) {
   const flagColors = settings.flagColors || { ...DEFAULT_FLAG_COLORS };
-  const customFlags = settings.customFlags || [
-    { name: "REWRITE", color: "#ff66aa" },
-    { name: "RESEARCH", color: "#66aaff" },
-  ];
+  const customFlags = settings.customFlags || DEFAULT_CUSTOM_FLAGS;
+  const swatch = (color, name, data) =>
+    `<input type="color" class="ui-swatch" value="${escAttr(color)}" aria-label="${escAttr(asWord(name))} colour" ${data} />`;
 
-  let fixedHtml = "";
-  for (const name of FIXED_FLAGS) {
-    const color = flagColors[name] || DEFAULT_FLAG_COLORS[name] || "#4488ff";
-    fixedHtml += `
-      <div class="settings-row flag-row">
-        <span class="flag-name-fixed">${name}</span>
-        <span class="flag-preview" style="background:${color};color:${getFgColor(color)};padding:2px 8px;border-radius:3px;font-size:11px;">${name}</span>
-        <input type="color" class="flag-color-input" data-flag-fixed="${name}" value="${color}" />
-      </div>
-    `;
-  }
-
-  let customHtml = "";
-  customFlags.forEach((flag, i) => {
-    const color = flagColors[flag.name.toUpperCase()] || flag.color || "#66aaff";
-    customHtml += `
-      <div class="settings-row flag-row" data-flag-index="${i}">
-        <input type="text" class="flag-name-input" data-flag-idx="${i}" value="${flag.name}" placeholder="FLAG NAME" />
-        <span class="flag-preview" style="background:${color};color:${getFgColor(color)};padding:2px 8px;border-radius:3px;font-size:11px;">${flag.name}</span>
-        <input type="color" class="flag-color-input-custom" data-flag-idx="${i}" value="${color}" />
-        <button class="flag-delete-btn" data-flag-idx="${i}" title="Remove flag">×</button>
-      </div>
-    `;
-  });
-
-  return `
-    <div class="settings-section">
-      <h2>Built-in Flags</h2>
-      <p class="settings-hint">These flags are always available. You can change their colors.</p>
-      ${fixedHtml}
-    </div>
-
-    <div class="settings-section">
-      <h2>Custom Flags</h2>
-      <p class="settings-hint">Add your own flag types using <code>==NAME: message==</code> syntax in your documents.</p>
-      <div id="custom-flags-list">
-        ${customHtml}
-      </div>
-      <div class="flag-actions-row">
-        <button id="flag-add-btn" class="flag-action-btn">+ Add Flag</button>
-        <button id="flag-reset-btn" class="flag-action-btn flag-reset">Reset to Defaults</button>
-      </div>
-    </div>
-  `;
+  return group("Built-in", FIXED_FLAGS.map((name) => row({
+    label: asWord(name),
+    control: swatch(flagColors[name] || DEFAULT_FLAG_COLORS[name], name, `data-flag-fixed="${name}"`),
+  })))
+  + group("Custom", [
+    note("Write <code>==NAME: message==</code> in a document to use one."),
+    ...customFlags.map((flag, i) => row({
+      label: `<input type="text" class="ui-field flag-name" data-flag-idx="${i}" value="${escAttr(asWord(flag.name))}" placeholder="Name" aria-label="Flag name" maxlength="25" autocomplete="off" spellcheck="false" />`,
+      control: swatch(flagColors[flag.name.toUpperCase()] || flag.color || NEW_FLAG_COLOR, flag.name, `data-flag-idx="${i}"`)
+        + `<button type="button" class="ui-icon-button danger flag-delete" data-flag-idx="${i}" title="Remove flag" aria-label="Remove ${escAttr(asWord(flag.name))}">${ICON_CLOSE}</button>`,
+    })),
+    `<div class="settings-actions settings-spread">${button("Add flag", { id: "flag-add-btn" })}${button("Reset to defaults", { id: "flag-reset-btn", kind: "quiet" })}</div>`,
+  ]);
 }
 
 /**
@@ -74,124 +55,78 @@ export function renderFlagsTab(settings) {
  * @param {function} rerender - Function to re-render the settings UI
  */
 export function bindFlagsTab(saveSetting, settings, rerender) {
-  // Fixed flag color pickers
-  document.querySelectorAll(".flag-color-input").forEach(input => {
+  const colorsNow = () => ({ ...(settings.flagColors || DEFAULT_FLAG_COLORS) });
+  const flagsNow = () => [...(settings.customFlags || DEFAULT_CUSTOM_FLAGS)];
+  const save = (colors, flags) => {
+    if (flags) saveSetting("customFlags", flags);
+    saveSetting("flagColors", colors);
+  };
+
+  document.querySelectorAll("[data-flag-fixed]").forEach((input) => {
     input.addEventListener("input", () => {
-      const name = input.dataset.flagFixed;
-      const colors = { ...(settings.flagColors || { ...DEFAULT_FLAG_COLORS }) };
-      colors[name] = input.value;
-      saveSetting("flagColors", colors);
-      settings.flagColors = colors;
-      rerender();
+      save({ ...colorsNow(), [input.dataset.flagFixed]: input.value });
     });
   });
 
-  // Custom flag name inputs
-  document.querySelectorAll(".flag-name-input").forEach(input => {
+  // No redraw as a colour changes: it would close the picker being dragged.
+  document.querySelectorAll(".ui-swatch[data-flag-idx]").forEach((input) => {
+    input.addEventListener("input", () => {
+      const flags = flagsNow();
+      const flag = flags[+input.dataset.flagIdx];
+      flags[+input.dataset.flagIdx] = { ...flag, color: input.value };
+      save({ ...colorsNow(), [flag.name.toUpperCase()]: input.value }, flags);
+    });
+  });
+
+  document.querySelectorAll(".flag-name").forEach((input) => {
     input.addEventListener("change", () => {
-      const idx = parseInt(input.dataset.flagIdx);
-      const customFlags = [...(settings.customFlags || [])];
-      const colors = { ...(settings.flagColors || { ...DEFAULT_FLAG_COLORS }) };
-      const oldName = customFlags[idx].name.toUpperCase();
+      const idx = +input.dataset.flagIdx;
+      const flags = flagsNow();
+      const colors = colorsNow();
+      const oldName = flags[idx].name.toUpperCase();
       const newName = input.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 25);
-      if (!newName || FIXED_FLAGS.includes(newName)) {
-        input.value = customFlags[idx].name;
+      const taken = FIXED_FLAGS.includes(newName)
+        || flags.some((f, i) => i !== idx && f.name.toUpperCase() === newName);
+      if (!newName || taken) {
+        input.value = asWord(oldName);
         return;
       }
-      // Move color from old key to new key
-      const oldColor = colors[oldName] || customFlags[idx].color;
+      // The colour moves with the name.
+      const color = colors[oldName] || flags[idx].color;
       delete colors[oldName];
-      colors[newName] = oldColor;
-      customFlags[idx] = { name: newName, color: oldColor };
-      input.value = newName;
-      settings.customFlags = customFlags;
-      settings.flagColors = colors;
-      saveSetting("customFlags", customFlags);
-      saveSetting("flagColors", colors);
+      colors[newName] = color;
+      flags[idx] = { name: newName, color };
+      save(colors, flags);
       rerender();
     });
   });
 
-  // Custom flag color pickers
-  document.querySelectorAll(".flag-color-input-custom").forEach(input => {
-    input.addEventListener("input", () => {
-      const idx = parseInt(input.dataset.flagIdx);
-      const customFlags = [...(settings.customFlags || [])];
-      const colors = { ...(settings.flagColors || { ...DEFAULT_FLAG_COLORS }) };
-      const name = customFlags[idx].name.toUpperCase();
-      colors[name] = input.value;
-      customFlags[idx] = { ...customFlags[idx], color: input.value };
-      settings.customFlags = customFlags;
-      settings.flagColors = colors;
-      saveSetting("customFlags", customFlags);
-      saveSetting("flagColors", colors);
-      rerender();
-    });
-  });
-
-  // Delete buttons
-  document.querySelectorAll(".flag-delete-btn").forEach(btn => {
+  document.querySelectorAll(".flag-delete").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const idx = parseInt(btn.dataset.flagIdx);
-      const customFlags = [...(settings.customFlags || [])];
-      const colors = { ...(settings.flagColors || { ...DEFAULT_FLAG_COLORS }) };
-      const name = customFlags[idx].name.toUpperCase();
-      delete colors[name];
-      customFlags.splice(idx, 1);
-      settings.customFlags = customFlags;
-      settings.flagColors = colors;
-      saveSetting("customFlags", customFlags);
-      saveSetting("flagColors", colors);
+      const flags = flagsNow();
+      const colors = colorsNow();
+      const [gone] = flags.splice(+btn.dataset.flagIdx, 1);
+      delete colors[gone.name.toUpperCase()];
+      save(colors, flags);
       rerender();
     });
   });
 
-  // Add flag button
-  const addBtn = document.getElementById("flag-add-btn");
-  if (addBtn) {
-    addBtn.addEventListener("click", () => {
-      const customFlags = [...(settings.customFlags || [])];
-      const colors = { ...(settings.flagColors || { ...DEFAULT_FLAG_COLORS }) };
-      let name = "NEWFLAG";
-      let n = 1;
-      while (colors[name] || FIXED_FLAGS.includes(name)) {
-        name = "NEWFLAG" + n++;
-      }
-      customFlags.push({ name, color: "#66aaff" });
-      colors[name] = "#66aaff";
-      settings.customFlags = customFlags;
-      settings.flagColors = colors;
-      saveSetting("customFlags", customFlags);
-      saveSetting("flagColors", colors);
-      rerender();
-    });
-  }
+  document.getElementById("flag-add-btn")?.addEventListener("click", () => {
+    const flags = flagsNow();
+    const colors = colorsNow();
+    let name = "NEWFLAG";
+    for (let n = 1; colors[name] || FIXED_FLAGS.includes(name) || flags.some((f) => f.name.toUpperCase() === name); n++) {
+      name = `NEWFLAG${n}`;
+    }
+    save({ ...colors, [name]: NEW_FLAG_COLOR }, [...flags, { name, color: NEW_FLAG_COLOR }]);
+    rerender();
+    // Its name is a placeholder: ready to be typed over.
+    [...document.querySelectorAll(".flag-name")].pop()?.select();
+  });
 
-  // Reset button
-  const resetBtn = document.getElementById("flag-reset-btn");
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      const colors = { ...DEFAULT_FLAG_COLORS };
-      const customFlags = [
-        { name: "REWRITE", color: "#ff66aa" },
-        { name: "RESEARCH", color: "#66aaff" },
-      ];
-      settings.flagColors = colors;
-      settings.customFlags = customFlags;
-      saveSetting("flagColors", colors);
-      saveSetting("customFlags", customFlags);
-      rerender();
-    });
-  }
-}
-
-/** Determine a legible foreground color (dark or light) for a given background hex. */
-function getFgColor(hex) {
-  hex = hex.replace("#", "");
-  if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
-  const r = parseInt(hex.slice(0, 2), 16);
-  const g = parseInt(hex.slice(2, 4), 16);
-  const b = parseInt(hex.slice(4, 6), 16);
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.5 ? "#1a1a1a" : "#f0f0f0";
+  document.getElementById("flag-reset-btn")?.addEventListener("click", () => {
+    save({ ...DEFAULT_FLAG_COLORS }, DEFAULT_CUSTOM_FLAGS.map((f) => ({ ...f })));
+    rerender();
+  });
 }

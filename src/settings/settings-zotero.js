@@ -33,13 +33,13 @@ let ctx = null; // { settings, saveSetting, render } of the latest render
 let listening = false;
 
 function elsFor(job) {
-  const p = document.querySelector(`.zotero-progress[data-zotero-job="${job}"]`);
+  const p = document.querySelector(`.settings-progress[data-zotero-job="${job}"]`);
   if (!p) return null;
   return {
     p,
-    fill: p.querySelector(".zotero-progress-fill"),
-    text: p.querySelector(".zotero-progress-text"),
-    cancel: p.querySelector(".zotero-cancel-btn"),
+    fill: p.querySelector("i"),
+    text: p.querySelector("[role=status]"),
+    cancel: p.querySelector("button"),
     btns: [document.getElementById(`zotero-download-${job}`), document.getElementById(`zotero-sync-${job}`)].filter(Boolean),
   };
 }
@@ -48,7 +48,7 @@ function paint(job) {
   const e = elsFor(job);
   if (!e) return;
   const j = jobs.get(job);
-  e.p.style.display = j ? "" : "none";
+  e.p.hidden = !j;
   if (!j) return;
   const running = j.status === "running";
   e.fill.style.width = `${Math.round((running ? j.pct : 0) * 100)}%`;
@@ -152,18 +152,19 @@ export function bindZoteroTab({ settings, saveSetting, render }) {
     const userId = document.getElementById("zotero-user-id")?.value?.trim();
     const apiKey = document.getElementById("zotero-api-key")?.value?.trim();
     const status = document.getElementById("zotero-test-status");
-    if (!userId || !apiKey) { status.textContent = "Please enter both User ID and API Key."; status.className = "zotero-status error"; return; }
-    status.textContent = "Testing..."; status.className = "zotero-status";
+    const say = (msg, failed) => { status.textContent = msg; status.classList.toggle("settings-danger", !!failed); };
+    if (!userId || !apiKey) { say("Enter both your user ID and an API key.", true); return; }
+    say("Testing…");
     try {
       await testZoteroConnection(userId, apiKey);
-      status.textContent = "Connected successfully!"; status.className = "zotero-status success";
+      say("Connected.");
       saveSetting("zoteroUserId", userId); saveSetting("zoteroApiKey", apiKey);
       for (const job of Object.keys(JOBS)) {
         if (jobs.get(job)?.status === "running") continue;
         for (const b of elsFor(job)?.btns || []) b.disabled = false;
       }
     } catch (e) {
-      status.textContent = "Connection failed: " + e.message; status.className = "zotero-status error";
+      say("Connection failed: " + e.message, true);
     }
   });
 

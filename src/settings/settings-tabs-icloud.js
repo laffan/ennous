@@ -14,7 +14,8 @@
  * test the cross-launch resolve without touching real mounts.
  */
 
-import { escHtml } from "./settings-tabs.js";
+import { button } from "../ui/controls.js";
+import { actions, escHtml, group, note } from "./settings-markup.js";
 
 const TEST_FILE = "ennous-icloud-debug.md";
 const LS_BOOKMARK = "ennous.icloudDebug.bookmark";
@@ -47,23 +48,16 @@ function paintLog() {
   el.innerHTML = dbg.log
     .slice()
     .reverse()
-    .map((l) => `<div class="sync-log-entry${l.kind === "err" ? " sync-log-entry-error" : ""}"${l.kind === "err" ? ' style="color:#d33;"' : ""}>${escHtml(`${l.ts}  ${l.msg}`)}</div>`)
+    .map((l) => `<div class="settings-log-entry${l.kind === "err" ? " settings-danger" : ""}">${escHtml(`${l.ts}  ${l.msg}`)}</div>`)
     .join("");
 }
 
 function paintStatus() {
   const el = document.getElementById("icloud-dbg-status");
   if (!el) return;
-  if (dbg.path) {
-    el.textContent = `Active: ${dbg.name || dbg.path}`;
-    el.className = "sync-info-value";
-  } else if (dbg.bookmark) {
-    el.textContent = "Saved bookmark present — tap Reconnect.";
-    el.className = "sync-info-value";
-  } else {
-    el.textContent = "No folder picked yet.";
-    el.className = "sync-info-value";
-  }
+  if (dbg.path) el.textContent = `Active: ${dbg.name || dbg.path}`;
+  else if (dbg.bookmark) el.textContent = "Saved bookmark present. Tap Reconnect.";
+  else el.textContent = "No folder picked yet.";
 }
 
 function filePath() {
@@ -72,57 +66,23 @@ function filePath() {
 }
 
 export function renderICloudSubTab() {
-  const saved = dbg.bookmark ? "yes" : "no";
-  return `
-    <div class="settings-section">
-      <h2>iCloud folder bridge (debug)</h2>
-      <p class="settings-help">
-        Exercises the iOS folder-bookmark plugin directly, independent of
-        the Local Folder sidebar flow. iOS only — every action reports
-        "iOS-only" on desktop. The hard test: Pick, type + Save, force-quit
-        the app, relaunch, Reconnect, then Read.
-      </p>
-      <div class="sync-info-box">
-        <div class="sync-info-row">
-          <span class="sync-info-label">Status</span>
-          <span class="sync-info-value" id="icloud-dbg-status">…</span>
-        </div>
-        <div class="sync-info-row">
-          <span class="sync-info-label">Saved bookmark</span>
-          <span class="sync-info-value">${saved}</span>
-        </div>
-      </div>
-      <div class="sync-btn-row">
-        <button id="icloud-dbg-pick" class="sync-action-btn">Pick folder…</button>
-        <button id="icloud-dbg-resolve" class="sync-inline-btn">Reconnect</button>
-        <button id="icloud-dbg-forget" class="sync-inline-btn">Forget bookmark</button>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      <h2>Folder contents</h2>
-      <div class="sync-btn-row">
-        <button id="icloud-dbg-list" class="sync-inline-btn">List contents</button>
-      </div>
-      <div class="sync-log-box" id="icloud-dbg-listing"><div class="sync-log-empty">—</div></div>
-    </div>
-
-    <div class="settings-section">
-      <h2>Read / write test (${escHtml(TEST_FILE)})</h2>
-      <textarea id="icloud-dbg-draft" class="settings-input" rows="4"
-        placeholder="Type, Save, force-quit, relaunch, Reconnect, Read…"></textarea>
-      <div class="sync-btn-row" style="margin-top:8px;">
-        <button id="icloud-dbg-save" class="sync-action-btn">Save</button>
-        <button id="icloud-dbg-read" class="sync-inline-btn">Read</button>
-        <button id="icloud-dbg-stop" class="sync-inline-btn">Stop access</button>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      <h2>Log</h2>
-      <div class="sync-log-box" id="icloud-dbg-log"></div>
-    </div>
-  `;
+  const fact = (label, value, id) => `<div class="settings-fact"><span>${label}</span><span${id ? ` id="${id}"` : ""}>${value}</span></div>`;
+  return group("iCloud folder bridge (debug)", [
+    note(`Exercises the iOS folder-bookmark plugin directly, independent of the Local Folder sidebar flow. iOS only: every action reports "iOS-only" on desktop. The hard test: Pick, type and Save, force-quit the app, relaunch, Reconnect, then Read.`),
+    `<div class="settings-facts">${fact("Status", "…", "icloud-dbg-status")}${fact("Saved bookmark", dbg.bookmark ? "yes" : "no")}</div>`,
+    actions(button("Pick folder…", { id: "icloud-dbg-pick" }), button("Reconnect", { id: "icloud-dbg-resolve" }),
+      button("Forget bookmark", { id: "icloud-dbg-forget", kind: "quiet" })),
+  ])
+  + group("Folder contents", [
+    `<div class="settings-log" id="icloud-dbg-listing"><p class="ui-help">Nothing listed yet.</p></div>`,
+    actions(button("List contents", { id: "icloud-dbg-list" })),
+  ])
+  + group(`Read and write test (${escHtml(TEST_FILE)})`, [
+    `<textarea id="icloud-dbg-draft" class="ui-field" rows="4" aria-label="Test file text" placeholder="Type, Save, force-quit, relaunch, Reconnect, Read…"></textarea>`,
+    actions(button("Save", { id: "icloud-dbg-save" }), button("Read", { id: "icloud-dbg-read" }),
+      button("Stop access", { id: "icloud-dbg-stop", kind: "quiet" })),
+  ])
+  + group("Log", `<div class="settings-log" id="icloud-dbg-log"></div>`);
 }
 
 export function bindICloudSubTab() {
@@ -169,8 +129,8 @@ export function bindICloudSubTab() {
     if (!ensureActive()) return;
     try {
       const res = await plugin("list_dir", { path: dbg.path });
-      const rows = (res.entries || []).map((e) => `<div class="sync-log-entry">${e.isDir ? "📁" : "📄"} ${escHtml(e.name)}</div>`);
-      $("icloud-dbg-listing").innerHTML = rows.length ? rows.join("") : `<div class="sync-log-empty">(empty)</div>`;
+      const rows = (res.entries || []).map((e) => `<div class="settings-log-entry">${e.isDir ? "📁" : "📄"} ${escHtml(e.name)}</div>`);
+      $("icloud-dbg-listing").innerHTML = rows.length ? rows.join("") : `<p class="ui-help">Empty</p>`;
       logLine(`listed ${res.entries?.length || 0} entries`);
     } catch (e) { logLine(`list failed: ${e}`, "err"); }
   });

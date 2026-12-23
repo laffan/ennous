@@ -11,7 +11,7 @@ Ennous is a [Tauri v2](https://v2.tauri.app/) app (macOS + iOS/iPadOS) with a va
 | Area | Contents |
 |---|---|
 | `main.js`, `main-boot.js`, `main-modes.js`, `main-listeners.js` | Orchestration only — `init()` wires everything; siblings hold the boot preamble, surface-switching and listener installs |
-| `startup-trace.js` | Named phase per boot step, both halves of the launch — feeds Settings → Debug → Startup Time (see **Startup**) |
+| `startup-trace.js` | Named phase per boot step, both halves of the launch — feeds Settings → Debug → Startup time (see **Startup**) |
 | `window-diagnostics.js` | Window / screen trail for the activity log — boot snapshot, geometry + display diffs, lifecycle transitions, registry changes |
 | `state/background-flush.js` | Forces every unsaved surface to disk when the app is backgrounded or torn down |
 | `state/` | `AppState` (single source of truth) + sibling modules: modes, snapshots, naming, tree CRUD, desks, project/doc conversion, per-editor mode contexts, tree helpers, boot-time settings migrations |
@@ -39,7 +39,7 @@ Ennous is a [Tauri v2](https://v2.tauri.app/) app (macOS + iOS/iPadOS) with a va
 | `sync/` | Provider-agnostic sync core + local desk roots + Local Sync mounts + desk backups (`desk-backups.js`; the browser and the "Use Backups" field are `sidebar/desk-backup-*.js`) — see README-SYNC.md |
 | `editor/google-docs/` | Google Docs paste/copy converters (pure HTML ↔ Markdown). The OAuth / Drive link integration (`google-docs/`, `commands/google_docs.rs`) was removed before App Store submission; comments it imported stay readable (`editor/plugins/comment-anchors.js`, `ui/comments-panel.js`) |
 | `pdf/`, `zotero*` | PDF.js viewer (+ shelf, bookmarks, covers, folds, paged view, reading crop, find, outline, keys, per-PDF view state, suspend — see **PDF viewer**), Zotero API (`zotero/api.js`) + caches + the shared library browser |
-| `settings/` | Settings window tabs |
+| `settings/` | Settings: a window on the desktop, a modal in the main window on iOS. `settings-window.js` holds the list of panes (`TAB_GROUPS`) and the bindings; each `settings-tabs-*.js` returns a pane's markup, built from `settings-markup.js` (`group`, `note`) and `ui/controls.js` (`row`, `switchBox`, `slider`, …). `tests/settings.browser.mjs` checks that every control saves its setting |
 | `themes/` | 16 editor themes, one file each (`_create-theme.js` wraps `EditorView.theme` + `HighlightStyle`) |
 | `post-layers/` | Optional per-style post-processing stack over the whole window (dynamically imported only when a style enables one) |
 | `background-layers/` | Composite per-style background stack (image / gradient / WebGL layers + caret effects), lazily imported like `shader-layer/` |

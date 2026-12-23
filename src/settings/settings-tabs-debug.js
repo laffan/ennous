@@ -27,7 +27,8 @@
  * live parts after the panel is in the DOM.
  */
 
-import { escHtml } from "./settings-tabs.js";
+import { button, row as settingRow, select, switchBox } from "../ui/controls.js";
+import { actions, escHtml, group, note } from "./settings-markup.js";
 import { readActivityLog, clearActivityLog, flushActivityLog } from "../activity-log.js";
 import { logWindowSnapshot, readWindowGeometry } from "../window-diagnostics.js";
 
@@ -60,115 +61,68 @@ function fmtTime(value) {
   });
 }
 
+/** A read-out: what it is, what it says. */
 function row(label, value) {
   return `
-    <div class="debug-info-row">
-      <span class="debug-info-label">${escHtml(label)}</span>
-      <span class="debug-info-value">${escHtml(value ?? "—")}</span>
+    <div class="settings-fact">
+      <span>${escHtml(label)}</span>
+      <span>${escHtml(value ?? "—")}</span>
     </div>`;
 }
 
-export function renderDebugTab(settings) {
-  const s = settings;
-  return `
-    <div class="settings-section" id="debug-startup">
-      <h2>Startup Time</h2>
-      <p class="settings-help">Every step a launch takes, from the moment the process starts to the moment the first surface is on screen, with what each one cost. The window is transparent until the app paints, so all of this time reads to the user as a black screen — this is the list that says which part of it to go after.</p>
-      <div class="settings-row">
-        <label for="setting-track-startup-timing">Track Startup processes</label>
-        <input type="checkbox" id="setting-track-startup-timing" ${s.trackStartupTiming ? "checked" : ""} />
-      </div>
-      <div id="debug-startup-body">
-        <p class="settings-help">Reading startup trace…</p>
-      </div>
+export function renderDebugTab(s) {
+  const facts = (id, text) => `<div class="settings-facts" id="${id}"><p class="ui-help">${text}</p></div>`;
+  const result = (id) => `<div class="settings-log debug-result" id="${id}" hidden></div>`;
+  return group("Startup time", [
+    note(`Every step a launch takes, from the moment the process starts to the moment the first surface is on screen, with what each one cost. The window is transparent until the app paints, so all of this time reads to the user as a black screen — this is the list that says which part of it to go after.`),
+    settingRow({ label: "Track startup processes", for: "setting-track-startup-timing",
+      control: switchBox("setting-track-startup-timing", s.trackStartupTiming) }),
+    `<div id="debug-startup-body"><p class="ui-help">Reading startup trace…</p></div>`,
+  ], { id: "debug-startup" })
+  + group("Build info", [
+    note(`Which build this is. The web bundle and the native app are produced by separate steps — on iPad especially, a mismatch between the two explains a surprising number of "that shouldn't happen" bugs.`),
+    facts("debug-build-info-body", "Reading build stamp…"),
+    actions(button("Copy build info", { id: "debug-copy-build" })),
+  ], { id: "debug-build-info" })
+  + group("Desk storage", [
+    note(`What the store believes it holds. <strong>Missing</strong> counts files a desk's index points at that aren't on disk — those are the rows that appear in the sidebar but refuse to open. <strong>Repair</strong> puts them back from retired desk folders where it can; it only ever adds files, never deletes or overwrites one.`),
+    facts("debug-desk-body", "Reading desk store…"),
+    actions(button("Repair desk files", { id: "debug-repair-desks" }), button("Refresh", { id: "debug-refresh-desks", kind: "quiet" })),
+    result("debug-repair-result"),
+  ], { id: "debug-desk-storage" })
+  + group("Sync test", [
+    note(`A scripted two-device round trip for the local-desk sync. Put both machines in front of you, switch each to the <em>same</em> local desk, and press this within a few seconds of each other. Each device clears its own activity log, creates a Doc, a Notebook and a Stack tagged with its name, and then <strong>hands off</strong>: it waits until it has actually seen the other device's copies before sending its next edit, twice over. Every line is stamped with the time since that device started, so the two logs read side by side. It ends as soon as the last round lands — then copy both logs (Activity log → Copy all) and hand them over.`),
+    settingRow({ label: "Create a new desk for the test", for: "debug-sync-test-new-desk",
+      control: switchBox("debug-sync-test-new-desk", false),
+      help: `With this on, each device asks for a folder first and opens it as a desk — pick (or create) the <em>same</em> folder name on both machines. That exercises the folder-identity handshake as well as the file sync: the log records which device made the desk and which adopted the one already there.` }),
+    note(`The probe files are ordinary files in the desk's Inbox. Delete them when you're done.`),
+    actions(button("Run sync test", { id: "debug-sync-test-run" })),
+    result("debug-sync-test-result"),
+  ], { id: "debug-sync-test" })
+  + group("Windows and displays", [
+    note(`Every Ennous window the app currently knows about, and the shape of the screen this one is on. On iPad a window can be resized by Split View, moved to another display under Stage Manager, or suspended in the app switcher with nothing running to notice — <strong>Log a snapshot</strong> writes the numbers below into the Activity Log so a "the window went black" or "it crashed when I plugged the monitor in" report has the geometry attached to it.`),
+    facts("debug-windows-body", "Reading windows…"),
+    actions(button("Log a snapshot", { id: "debug-windows-snapshot" }), button("Copy", { id: "debug-windows-copy" }),
+      button("Refresh", { id: "debug-windows-refresh", kind: "quiet" })),
+  ], { id: "debug-windows" })
+  + group("Activity log", [
+    settingRow({ label: "Record activity", for: "setting-activity-log-enabled",
+      control: switchBox("setting-activity-log-enabled", s.activityLogEnabled),
+      help: `Off by default, so the log doesn't grow while nothing is being chased. Switch it on before reproducing a problem; what's already recorded stays until you clear it.` }),
+    note(`Everything the app does across every desk and every window, kept between launches. Select any part of a row to copy just that, or copy the whole log at once. Filter by a subsystem's name to follow one thing end to end — <code>paste</code> traces an image paste from the event through the clipboard read to the file being written, which is how to find out why one didn't land.`),
+    `<div class="settings-inline">
+      <input type="search" class="ui-field" id="debug-log-filter" placeholder="Filter" aria-label="Filter the log" />
+      ${select("debug-log-level", [["all", "All levels"], ["warn", "Warnings and errors"], ["error", "Errors only"]], "all", { "aria-label": "Levels" })}
     </div>
-
-    <div class="settings-section" id="debug-build-info">
-      <h2>Build Info</h2>
-      <p class="settings-help">Which build this is. The web bundle and the native app are produced by separate steps — on iPad especially, a mismatch between the two explains a surprising number of "that shouldn't happen" bugs.</p>
-      <div class="debug-info-grid" id="debug-build-info-body">
-        <p class="settings-help">Reading build stamp…</p>
-      </div>
-      <div class="debug-actions">
-        <button class="debug-button" id="debug-copy-build">Copy build info</button>
-      </div>
+    <div class="settings-inline settings-spread">
+      <span class="ui-help" id="debug-log-count"></span>
+      <span class="settings-inline">${button("Refresh", { id: "debug-log-refresh", kind: "quiet" })}${button("Copy all", { id: "debug-log-copy", kind: "quiet" })}${button("Clear", { id: "debug-log-clear", kind: "quiet danger" })}</span>
     </div>
-
-    <div class="settings-section" id="debug-desk-storage">
-      <h2>Desk Storage</h2>
-      <p class="settings-help">What the store believes it holds. <strong>Missing</strong> counts files a desk's index points at that aren't on disk — those are the rows that appear in the sidebar but refuse to open. <strong>Repair</strong> puts them back from retired desk folders where it can; it only ever adds files, never deletes or overwrites one.</p>
-      <div class="debug-info-grid" id="debug-desk-body">
-        <p class="settings-help">Reading desk store…</p>
-      </div>
-      <div class="debug-actions">
-        <button class="debug-button" id="debug-repair-desks">Repair desk files</button>
-        <button class="debug-button" id="debug-refresh-desks">Refresh</button>
-      </div>
-      <div class="debug-repair-result" id="debug-repair-result" hidden></div>
-    </div>
-
-    <div class="settings-section" id="debug-sync-test">
-      <h2>Sync Test</h2>
-      <p class="settings-help">A scripted two-device round trip for the local-desk sync. Put both machines in front of you, switch each to the <em>same</em> local desk, and press this within a few seconds of each other. Each device clears its own activity log, creates a Doc, a Notebook and a Stack tagged with its name, and then <strong>hands off</strong>: it waits until it has actually seen the other device's copies before sending its next edit, twice over. Every line is stamped with the time since that device started, so the two logs read side by side. It ends as soon as the last round lands — then copy both logs (Activity Log → Copy all) and hand them over.</p>
-      <div class="settings-row">
-        <label for="debug-sync-test-new-desk">Create a new desk for the test</label>
-        <input type="checkbox" id="debug-sync-test-new-desk" />
-      </div>
-      <p class="settings-help">With this on, each device asks for a folder first and opens it as a desk — pick (or create) the <em>same</em> folder name on both machines. That exercises the folder-identity handshake as well as the file sync: the log records which device made the desk and which adopted the one already there.</p>
-      <p class="settings-help">The probe files are ordinary files in the desk's Inbox. Delete them when you're done.</p>
-      <div class="debug-actions">
-        <button class="debug-button" id="debug-sync-test-run">Run Sync Test</button>
-      </div>
-      <div class="debug-repair-result" id="debug-sync-test-result" hidden></div>
-    </div>
-
-    <div class="settings-section" id="debug-windows">
-      <h2>Windows &amp; Displays</h2>
-      <p class="settings-help">Every Ennous window the app currently knows about, and the shape of the screen this one is on. On iPad a window can be resized by Split View, moved to another display under Stage Manager, or suspended in the app switcher with nothing running to notice — <strong>Log a snapshot</strong> writes the numbers below into the Activity Log so a "the window went black" or "it crashed when I plugged the monitor in" report has the geometry attached to it.</p>
-      <div class="debug-info-grid" id="debug-windows-body">
-        <p class="settings-help">Reading windows…</p>
-      </div>
-      <div class="debug-actions">
-        <button class="debug-button" id="debug-windows-snapshot">Log a snapshot</button>
-        <button class="debug-button" id="debug-windows-copy">Copy</button>
-        <button class="debug-button" id="debug-windows-refresh">Refresh</button>
-      </div>
-    </div>
-
-    <div class="settings-section" id="debug-activity">
-      <h2>Activity Log</h2>
-      <div class="settings-row">
-        <label for="setting-activity-log-enabled">Record activity</label>
-        <input type="checkbox" id="setting-activity-log-enabled" ${s.activityLogEnabled ? "checked" : ""} />
-      </div>
-      <p class="settings-help">Off by default, so the log doesn't grow while nothing is being chased. Switch it on before reproducing a problem; what's already recorded stays until you clear it.</p>
-      <p class="settings-help">Everything the app does across every desk and every window, kept between launches. Select any part of a row to copy just that, or copy the whole log at once. Filter by a subsystem's name to follow one thing end to end — <code>paste</code> traces an image paste from the event through the clipboard read to the file being written, which is how to find out why one didn't land.</p>
-      <div class="debug-log-toolbar">
-        <input type="search" id="debug-log-filter" class="debug-log-filter" placeholder="Filter…" />
-        <select id="debug-log-level" class="debug-log-level">
-          <option value="all">All levels</option>
-          <option value="warn">Warnings &amp; errors</option>
-          <option value="error">Errors only</option>
-        </select>
-        <span class="debug-log-count" id="debug-log-count"></span>
-        <button class="debug-button" id="debug-log-refresh">Refresh</button>
-        <button class="debug-button" id="debug-log-copy">Copy all</button>
-        <button class="debug-button debug-button-danger" id="debug-log-clear">Clear</button>
-      </div>
-      <div class="debug-log" id="debug-log-body" tabindex="0">
-        <p class="settings-help">Loading…</p>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      <h2>Notebook</h2>
-      <div class="settings-row">
-        <label>Performance HUD</label>
-        <input type="checkbox" id="setting-debug-perf-hud" ${s.debugPerfHud ? "checked" : ""} />
-      </div>
-      <p class="settings-help">Overlays live frame-rate, stall-attribution, and save-pipeline diagnostics on the notebook canvas. The HUD's <em>copy</em> button puts a plain-text report on the clipboard for sharing; <em>probe</em> and <em>tiles</em> run canvas micro-benchmarks. Applies to notebooks opened after toggling, and to the currently open notebook immediately.</p>
-    </div>
-  `;
+    <div class="settings-log debug-log" id="debug-log-body" tabindex="0"><p class="ui-help">Loading…</p></div>`,
+  ], { id: "debug-activity" })
+  + group("Notebook", settingRow({ label: "Performance HUD", for: "setting-debug-perf-hud",
+    control: switchBox("setting-debug-perf-hud", s.debugPerfHud),
+    help: `Overlays live frame-rate, stall-attribution, and save-pipeline diagnostics on the notebook canvas. The HUD's <em>copy</em> button puts a plain-text report on the clipboard for sharing; <em>probe</em> and <em>tiles</em> run canvas micro-benchmarks. Applies to notebooks opened after toggling, and to the currently open notebook immediately.` }));
 }
 
 // ===== Live wiring =====
@@ -239,7 +193,7 @@ async function runSyncTest() {
   const finish = (message) => {
     clearInterval(poll);
     void refreshLog();
-    if (btn) { btn.disabled = false; btn.textContent = "Run Sync Test"; }
+    if (btn) { btn.disabled = false; btn.textContent = "Run sync test"; }
     if (out) out.textContent = message;
   };
   if (btn) { btn.disabled = true; btn.textContent = "Running…"; }
@@ -253,7 +207,7 @@ async function runSyncTest() {
     const { emit, listen } = await import("@tauri-apps/api/event");
     const stop = await listen("ennous-sync-test-done", () => {
       stop();
-      finish("Finished — see RESULT at the end of the log. Activity Log → Copy all, on both devices.");
+      finish("Finished — see RESULT at the end of the log. Activity log → Copy all, on both devices.");
     });
     await emit("ennous-sync-test-start", { newDesk });
   } catch (e) {
@@ -314,12 +268,9 @@ function renderStartup(t) {
   const phases = (t.phases || []).map((p) => startupRow(p.name, p.ms, p.depth || 0, total));
   const rows = native.concat(phases);
   return `
-    <div class="debug-info-grid">${summary}</div>
-    <div class="startup-phases">${rows.join("") || '<p class="settings-help">No phases recorded.</p>'}</div>
-    <div class="debug-actions">
-      <button class="debug-button" id="debug-startup-copy">Copy</button>
-      <button class="debug-button" id="debug-startup-refresh">Refresh</button>
-    </div>`;
+    <div class="settings-facts">${summary}</div>
+    <div class="settings-log startup-phases">${rows.join("") || '<p class="ui-help">No phases recorded.</p>'}</div>
+    ${actions(button("Copy", { id: "debug-startup-copy" }), button("Refresh", { id: "debug-startup-refresh", kind: "quiet" }))}`;
 }
 
 /** Plain-text form, for pasting into a bug report. */
@@ -357,11 +308,11 @@ async function paintStartupTiming() {
   _startup = settings?.startupTimings || null;
   if (!tracking) {
     _startup = null;
-    body.innerHTML = `<p class="settings-help">Off. Switch it on to see how long each step of the last launch took — the recording itself is always running, so the numbers appear immediately, without a relaunch.</p>`;
+    body.innerHTML = `<p class="ui-help">Off. Switch it on to see how long each step of the last launch took — the recording itself is always running, so the numbers appear immediately, without a relaunch.</p>`;
     return;
   }
   if (!_startup) {
-    body.innerHTML = `<p class="settings-help">Nothing recorded yet. Relaunch Ennous and come back — the next launch will be captured.</p>`;
+    body.innerHTML = `<p class="ui-help">Nothing recorded yet. Relaunch Ennous and come back — the next launch will be captured.</p>`;
     return;
   }
   body.innerHTML = renderStartup(_startup);
@@ -425,7 +376,7 @@ async function paintBuildInfo() {
     native ? row("Platform", native.target) : "",
     native ? row("Data folder", native.dataDir) : "",
     mismatch
-      ? `<p class="settings-help debug-warn">The web bundle and the native app were built from different commits (${escHtml(web.commit)} vs ${escHtml(native.commit)}). Rebuild both before chasing a bug.</p>`
+      ? `<p class="ui-help settings-danger">The web bundle and the native app were built from different commits (${escHtml(web.commit)} vs ${escHtml(native.commit)}). Rebuild both before chasing a bug.</p>`
       : "",
   ].join("");
 }
@@ -464,7 +415,7 @@ async function paintWindows() {
         `Window ${w.number}`,
         `${w.label}${w.fileType ? ` · ${w.fileType}` : " · nothing open"}`,
       )).join("")
-    : `<p class="settings-help">${IS_TAURI ? "No windows registered." : "Only available in the app."}</p>`;
+    : `<p class="ui-help">${IS_TAURI ? "No windows registered." : "Only available in the app."}</p>`;
   host.innerHTML = windows + geometryRows().map(([k, v]) => row(k, v)).join("");
 }
 
@@ -481,10 +432,10 @@ async function windowsText() {
 async function paintDeskStorage() {
   const host = document.getElementById("debug-desk-body");
   if (!host) return;
-  if (!IS_TAURI) { host.innerHTML = `<p class="settings-help">Only available in the app.</p>`; return; }
+  if (!IS_TAURI) { host.innerHTML = `<p class="ui-help">Only available in the app.</p>`; return; }
   let diag = null;
   try { diag = await invoke("desk_store_diagnostics"); }
-  catch (e) { host.innerHTML = `<p class="settings-help debug-warn">Couldn't read the desk store: ${escHtml(String(e))}</p>`; return; }
+  catch (e) { host.innerHTML = `<p class="ui-help settings-danger">Couldn't read the desk store: ${escHtml(String(e))}</p>`; return; }
 
   const desks = (diag?.desks || []).map((d) => {
     const flags = [d.local ? "local folder" : "in app data"];
@@ -495,9 +446,9 @@ async function paintDeskStorage() {
   const contested = (diag?.contestedFileIds || []);
   const retired = (diag?.retired || []);
   host.innerHTML = [
-    desks || `<p class="settings-help">No desks on disk.</p>`,
+    desks || `<p class="ui-help">No desks on disk.</p>`,
     contested.length
-      ? `<p class="settings-help debug-warn">${contested.length} file${contested.length === 1 ? " is" : "s are"} claimed by more than one desk. Saving the tree once will resolve this automatically.</p>`
+      ? `<p class="ui-help settings-danger">${contested.length} file${contested.length === 1 ? " is" : "s are"} claimed by more than one desk. Saving the tree once will resolve this automatically.</p>`
       : "",
     retired.length ? row("Retired desks", `${retired.length} folder${retired.length === 1 ? "" : "s"} kept under desks/.deleted`) : "",
     diag?.staged ? row("Awaiting placement", `${diag.staged} staged file${diag.staged === 1 ? "" : "s"}`) : "",
@@ -558,7 +509,7 @@ function paintLog() {
   const rows = visibleEntries();
   if (count) count.textContent = `${rows.length} of ${_entries.length}`;
   if (rows.length === 0) {
-    host.innerHTML = `<p class="settings-help">${_entries.length ? "Nothing matches that filter." : "No activity recorded yet."}</p>`;
+    host.innerHTML = `<p class="ui-help">${_entries.length ? "Nothing matches that filter." : "No activity recorded yet."}</p>`;
     return;
   }
   // Newest at the top: when something has just gone wrong, that's what

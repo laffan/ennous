@@ -3,6 +3,7 @@
  * or as a modal overlay (iOS/iPadOS).
  */
 import settingsCssUrl from "./settings-window.css?url";
+import { ICON_CLOSE } from "./settings-markup.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -70,8 +71,8 @@ export async function openSettingsWindow(state, opts) {
     new WebviewWindow("settings", {
       url: "/settings.html" + hash,
       title: "Ennous Settings",
-      width: 640,
-      height: 580,
+      width: 760,
+      height: 640,
       resizable: true,
       center: true,
       decorations: true,
@@ -116,8 +117,8 @@ async function openSettingsModal(state, opts) {
   const modal = document.createElement("div");
   modal.className = "settings-modal-backdrop";
   modal.innerHTML = `
-    <div class="settings-modal">
-      <button class="settings-modal-close">\u00d7</button>
+    <div class="settings-modal ui">
+      <button type="button" class="ui-icon-button settings-modal-close" aria-label="Close settings">${ICON_CLOSE}</button>
       <div class="settings-modal-root"></div>
     </div>
   `;
