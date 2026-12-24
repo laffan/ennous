@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ennous style guide</title>
+<meta name="claude:search" content="Interactive style guide for the Ennous writing app. Working mockups of the Overview sidebar, zen focus bar, style editor, notebook toolbar and brush editors, PDF viewer bar, settings, both finds, the to-do list and dialogs, all built from one shared set of controls, with the rules for each. A bar at the top switches every mockup between four colour styles.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="page.css">
+</head><body data-look="smoothy">
+
+<header class="band">
+  <h1>One set of parts for every panel, bar, menu and modal</h1>
+  <p class="lead">Every surface in Ennous is built from one small shared set of controls, coloured from whichever style is active. Each mockup below is built from that set and works: drag the sliders, open the menus, switch the style at the top. The written rules are in <code>style-guide/README.md</code>, and the app's own controls are in <code>src/styles/ui.css</code> and <code>src/ui/</code>. Where this page and the code differ, the code wins.</p>
+</header>
+
+<nav id="bar"><div class="in">
+  <span id="look-label">Mockup style</span>
+  <div class="ui-seg pageseg" id="look" role="group" aria-labelledby="look-label"></div>
+  <span class="links scroll"><a href="#pattern">Pattern</a><a href="#overview">Overview</a><a href="#zen">Zen</a><a href="#style">Style</a><a href="#notebook">Notebook</a><a href="#pdf">PDF</a><a href="#settings">Settings</a><a href="#find">Find</a><a href="#todo">To-do</a><a href="#others">Others</a></span>
+</div></nav>
+
+<section class="band"><div class="stage" id="hero"></div>
+<p class="note">The main window with both sidebars open. The current file, the current section and any active tool all use the same grey fill.</p></section>
+
+<section class="band" id="pattern">
+  <h2>The pattern</h2>
+  <p>Seven rules, then one sheet of parts. If a new feature needs something that isn’t on the sheet, the sheet changes, not the feature. The mini brush editor is the one deliberate exception: it has smaller sizes of its own, because canvas matters more there than consistency.</p>
+  <div class="cols rules">
+    <ol>
+      <li><b>The interface is ink.</b> Controls use the active style’s text colour at a few fixed strengths. Colour is reserved for your content (flags, brushes, styles) and for destructive actions.</li>
+      <li><b>Each state has one look.</b> Selected is a 14% ink fill. On, amount and confirm are solid ink. Hover is a lighter fill.</li>
+      <li><b>Every setting is a row.</b> Label left, control right, help text under the label and inside the row’s divider.</li>
+      <li><b>There are five containers.</b> Docked panel, popover, floating bar, dialog, settings window. Each has one radius, one shadow, one padding.</li>
+    </ol>
+    <ol start="5">
+      <li><b>Closing is predictable.</b> A popover or floating list closes when you click outside it or press Escape. A docked panel has a close button. Cancel appears only when nothing applies until you confirm, beside a button that names the action.</li>
+      <li><b>Labels are plain.</b> Sentence case, positive wording, no uppercase section titles, no jargon.</li>
+      <li><b>Lines divide, fills hold.</b> A hairline only ever separates two things, and runs edge to edge. Anything you can type in or open is a fill with no outline. Cells that belong together are joined and rounded only at the ends. Colours are the exception: they are dots.</li>
+    </ol>
+  </div>
+  <div class="stage pad" id="sheet"></div>
+</section>
+
+<section class="band" id="overview">
+  <h2>Overview sidebar</h2>
+  <p>The outline gets the whole panel. Its settings live in a popover beside it, so you can watch the outline change.</p>
+  <figure><div class="stage" id="m-overview"></div><figcaption>The View button opens the options; click anywhere else to close them.</figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>One “View” button opens the options popover.</li>
+    <li>On/off options are switches.</li>
+    <li>Flag type and wrapping sit under Flags, and dim when flags are off.</li>
+    <li>A flag is a coloured dot and text.</li>
+  </ul></div><div><ul>
+    <li>A missing flag has the same dot, plus a tint of its own colour behind the text. It is the only flag with a fill.</li>
+    <li>Hierarchy comes from indent and weight, not vertical rules or an underlined title.</li>
+    <li>Paragraphs show at 3px, as a small map of the document’s shape.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="zen">
+  <h2>Zen focus bar</h2>
+  <p>The zen bar is the same floating bar as the notebook’s, with the exit command inside it.</p>
+  <figure><div class="stage" id="m-zen"></div><figcaption class="fcap"><span>The sliders change the text above. Show the bar as it is when you are:</span> <span class="ui-seg pageseg" id="zen-state" role="group" aria-label="Zen bar state"></span></figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>A short handle shows as the pointer nears the bottom, and touching the edge opens the bar. It hides while you type.</li>
+    <li>Full-height hairlines cut the bar into cells, one setting to a cell.</li>
+    <li>Lines is one joined control, square inside and round only at its ends.</li>
+  </ul></div><div><ul>
+    <li>Settings are named for what they do: Dim, Size, Blur, Lines.</li>
+    <li>Exit and its shortcut are in the bar.</li>
+    <li>The same settings in the Settings window use the same names and the same controls.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="style">
+  <h2>Style editor</h2>
+  <p>Light and dark sit side by side, so the pair reads as a pair.</p>
+  <figure><div class="stage" id="m-style"></div><figcaption>Colours, type, headings, caret and effects drive the preview. Image, WebGL and Caret background layers can be added but are not simulated.</figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>Theme, colours, caret colour and glow are one table with a Light and a Dark column.</li>
+    <li>Every row shares one label column.</li>
+    <li>Options are worded positively: “Use heading colour”, “Larger by level”.</li>
+  </ul></div><div><ul>
+    <li>Each section has one Add menu in its title. Each layer is a row with its own control and a remove button.</li>
+    <li>The style’s name is the title. Duplicate, export and delete are in the menu beside it.</li>
+    <li>The app-wide appearance icons are labelled App appearance, because they change the whole app and not the style being edited.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="notebook">
+  <h2>Notebook toolbar and brush editor</h2>
+  <p>The active tool gets the same fill as everything else, and each brush shows a short stroke in its own colour and texture.</p>
+  <figure><div class="stage" id="m-nb"></div><figcaption class="fcap"><span>Choose a brush and draw. The strip under the active brush is its mini editor; click the brush again for the full one. Clicking outside closes either popover.</span> <span class="ui-seg pageseg" id="nb-view" role="group" aria-label="Brush editor shown"></span></figcaption></figure>
+  <div class="cols notes"><div><h3>Mini editor</h3><ul>
+    <li>18px tall and 137px wide. It has sizes of its own and doesn’t follow the shared ones.</li>
+    <li>Size is a slider with no knob. Drag anywhere on it and keep going past its edge; a click jumps to that point, and arrow keys work.</li>
+    <li>A hairline separates it from the toolbar, and lines separate colour, line and size.</li>
+    <li>The selected colour has a ring inside its cell, clear of the strip’s rounded corner. The colour dot holds the last colour used.</li>
+    <li>On touch screens each target reaches 10px below the strip. It turns vertical when the bar is docked at a side.</li>
+  </ul></div><div><h3>Full editor and toolbar</h3><ul>
+    <li>Tools are grouped by job: select, add, arrange, draw. Layers and Bookmarks come last, since they open panels.</li>
+    <li>Clicking the canvas closes the editor. A stroke started there is drawn as well; a plain click only closes.</li>
+    <li>The drag handle is inside the bar.</li>
+    <li>“Smoothing”, not “Stream”. Blend appears only for the highlighter.</li>
+    <li>Brush colours are the only colours in the editor. On touch screens slider rows are 44px with a 36px grab area.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="pdf">
+  <h2>PDF viewer</h2>
+  <p>The bar is docked in its own band under the pages and never covers them.</p>
+  <figure><div class="stage" id="m-pdf"></div><figcaption>Page count, scroll direction, paging and zoom work.</figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>Buttons and toggles use the shared icon button and segmented control, cut by full-height lines.</li>
+    <li>Pages are fitted to the space above the bar, at every page count and in both scroll directions.</li>
+  </ul></div><div><ul>
+    <li>In a narrow pane the bar scrolls sideways and stays one row, so it never grows upward into the page.</li>
+    <li>On iPad, the bar leaves room below it for the system’s grab handle.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="settings">
+  <h2>Settings</h2>
+  <p>The same row everywhere, a centred column, and a sidebar whose items are grouped.</p>
+  <figure><div class="stage" id="m-set"></div><figcaption>All eleven panes open; long lists are shortened.</figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>Content is centred and one width on every pane.</li>
+    <li>Help text belongs to its row and wraps inside the label column, so it never runs beneath the control.</li>
+    <li>Dropdowns and fields are 22px in a 40px row, with no outline, so hairlines only ever mean “next setting”.</li>
+    <li>The sidebar is grouped into app, writing tools, connections and about.</li>
+  </ul></div><div><ul>
+    <li>Tabs within a pane are the segmented control.</li>
+    <li>Flags shows each flag once, with its colour.</li>
+    <li>“Reset to defaults” is a quiet button.</li>
+    <li>Changes apply immediately, with no Save button.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="find">
+  <h2>Find in this file</h2>
+  <p>Closer to “go to” than to find and replace: it sits over the text you are writing, Enter lands your cursor on the match and the bar gets out of the way.</p>
+  <figure><div class="stage" id="m-qf"></div><figcaption class="fcap"><span>Type to search. Enter closes it and leaves the cursor at the match.</span> <span class="ui-seg pageseg" id="qf-in" role="group" aria-label="Where find is open"></span> <button type="button" class="lnk" id="qf-open">Close find</button> <button type="button" class="lnk" id="qf-reset">Undo replace</button></figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>The same floating bar as zen and the notebook, 224px wide, cut into cells by full-height lines. Both text cells line up under each other.</li>
+    <li>Top centre of the editor, or under the title bar of a floating pane, following it as it moves.</li>
+    <li>The replace button says how many: “Replace 14”. The count reads “1 of 14”.</li>
+  </ul></div><div><ul>
+    <li>Highlights as you type, starting from the first match after your cursor, and filled in from a selection.</li>
+    <li>Enter or → to land, ⇧Enter back, ⌘G and ⇧⌘G to step, Escape or ⌘F to close. Replace is a single undo.</li>
+  </ul></div></div>
+
+  <h2 id="findall" style="margin-top:72px">Find across the desk</h2>
+  <p>It sits in the left sidebar, in place of the file list. Results use the file list’s own icons and rows, so it reads as the same sidebar showing fewer files.</p>
+  <figure><div class="stage" id="m-ff"></div><figcaption class="fcap"><span>Search, step through or click a result, fold a file. Replace asks first.</span> <button type="button" class="lnk" id="ff-reset">Restore text</button></figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>Match case, whole word and regular expression are one joined control.</li>
+    <li>Results are one line each. The selected one opens to show its context.</li>
+    <li>File headings stay in view while you scroll their matches. The current document is listed first.</li>
+    <li>Arrows for previous and next sit beside the count.</li>
+  </ul></div><div><ul>
+    <li>The replace button says what it will touch: “Replace 37 in 6 documents”.</li>
+    <li><b>Replace asks first.</b> The confirmation says what will change, and that notebooks are searched but never changed.</li>
+    <li>Enter and ⇧Enter to step, Escape to close.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="todo">
+  <h2>To-do list</h2>
+  <p>Headings, fields and tools step back so the to-dos themselves are what you see.</p>
+  <figure><div class="stage" id="m-td"></div><figcaption class="fcap"><span>Click a box to move it forward, ⌘-click to move it back. Click a tick to untick. Click a title to open it.</span> <button type="button" class="lnk" id="td-open">Close the list</button></figcaption></figure>
+  <div class="cols notes"><div><ul>
+    <li>New to-do is one line until you click it, then shows notes, desk and file.</li>
+    <li>An open to-do uses ordinary rows for desk, file and colour.</li>
+    <li>Colour is a row of dots, the same as brush colours. The file list’s row menu has the same palette.</li>
+    <li>Clicking a completed to-do unticks it. × deletes, on to-dos and sub-to-dos.</li>
+  </ul></div><div><ul>
+    <li>The primed and active block is headed “Up next”.</li>
+    <li>Four states, each with its icon, in a fixed click order. Hovering a box previews the next state.</li>
+    <li>The active to-do is solid ink. It is the one place a fill marks a row, because only one can be active.</li>
+    <li>The current file’s to-do is at the top, grouped by desk, with sub-to-dos, timers from titles and drag to reorder.</li>
+  </ul></div></div>
+</section>
+
+<section class="band" id="others">
+  <h2>Everything else</h2>
+  <p>Every other surface uses the same five containers.</p>
+  <div class="grid" id="m-others"></div>
+  <div class="cols notes"><div><ul>
+    <li><b>Courier and Progress</b> use the segmented control for tabs, and the same footer buttons.</li>
+    <li><b>Campfire, Edge Lights, icon picker, new notebook</b> are dialogs, with no local overrides.</li>
+    <li><b>Command palette</b> is a floating surface with list rows.</li>
+  </ul></div><div><ul>
+    <li><b>Alerts and confirmations</b> are the shared dialog, like Delete above, never the system’s alert or confirm box.</li>
+    <li><b>Dimmed backdrops</b> have one shared strength.</li>
+    <li><b>Desk dashboard and version history</b> use the shared rows, buttons and text sizes.</li>
+  </ul></div></div>
+</section>
+
+<script src="icons.js"></script><script src="mocks.js"></script>
+</body></html>

@@ -1,0 +1,144 @@
+/* The style guide page's copy of the shared controls, so the page runs on its
+   own. It is a visual reference only: the app's version, with its own class
+   names, is src/styles/ui.css, and that file wins wherever the two differ.
+
+   Inputs: --fg, --bg, --ui-ink2-strength (worked out per style so secondary
+   text reaches 4.5:1), --ui-lift (0% light, 6% dark). */
+
+.ui {
+  --ui-ink: var(--fg);
+  --ui-ink-2: color-mix(in srgb, var(--fg) var(--ui-ink2-strength, 70%), var(--bg));
+  --ui-ink-3: color-mix(in srgb, var(--fg) 40%, var(--bg));   /* placeholder, disabled */
+  --ui-line: color-mix(in srgb, var(--fg) 13%, transparent);
+  --ui-fill: color-mix(in srgb, var(--fg) 4%, transparent);
+  --ui-field: color-mix(in srgb, var(--fg) 7%, transparent);  /* anything you can type in or open: never outlined */
+  --ui-hover: color-mix(in srgb, var(--fg) 7%, transparent);
+  --ui-selected: color-mix(in srgb, var(--fg) 14%, transparent);
+  --ui-track: color-mix(in srgb, var(--fg) 22%, transparent);
+  --ui-surface: color-mix(in srgb, var(--fg) var(--ui-lift, 0%), var(--bg));
+  --ui-danger: light-dark(#c4262e, #ff8a80);
+  --ui-r: 6px; --ui-r-float: 10px; --ui-r-dialog: 12px;
+  --ui-row: 32px; --ui-control: 22px;
+  --ui-shadow-float: 0 0 0 1px var(--ui-line), 0 6px 20px rgb(0 0 0 / .14);
+  --ui-shadow-dialog: 0 0 0 1px var(--ui-line), 0 18px 60px rgb(0 0 0 / .28);
+  --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 400 13px/1.4 var(--ui-font);
+  color: var(--ui-ink); background: var(--bg);
+}
+@media (pointer: coarse) { .ui { --ui-row: 44px; --ui-control: 34px; } }
+[hidden] { display: none !important; }
+.ui * { box-sizing: border-box; min-width: 0; }
+.ui button, .ui input, .ui select, .ui textarea { font: inherit; color: inherit; margin: 0; }
+.ui :focus-visible { outline: 2px solid var(--ui-ink); outline-offset: 2px; }
+.ui svg { width: 20px; height: 20px; fill: none; display: block; flex: none; }
+
+/* Containers */
+.ui-float  { background: var(--ui-surface); border-radius: var(--ui-r-float); box-shadow: var(--ui-shadow-float); }
+.ui-pop    { padding: 12px; width: 288px; max-width: 100%; }
+.ui-dialog { background: var(--ui-surface); border-radius: var(--ui-r-dialog); box-shadow: var(--ui-shadow-dialog); padding: 20px; }
+.ui-bar    { display: flex; align-items: center; min-height: 44px; padding: 0 4px; gap: 2px; }
+.ui-bar > hr { align-self: stretch; width: 1px; height: auto; border: 0; margin: 0 4px; background: var(--ui-line); flex: none; }  /* full height, edge to edge */
+.ui-head   { display: flex; align-items: center; gap: 4px; min-height: 32px; }
+.ui-head > :first-child { flex: 1; font-size: 13px; font-weight: 600; margin: 0; }
+.ui-title  { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.3; }
+.ui-section { padding-top: 16px; margin-top: 12px; border-top: 1px solid var(--ui-line); }
+.ui-section:first-child { padding-top: 0; margin-top: 0; border: 0; }
+.ui-label  { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; margin: 0 0 4px; min-height: 24px; }
+.ui-help   { grid-column: 1 / -1; font-size: 12px; color: var(--ui-ink-2); margin: 0; line-height: 1.45; }
+.ui-foot   { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+/* Row: label left, control right, help inside the row */
+.ui-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: var(--ui-row); }
+/* help stays in the label column, so a control never sits on top of it */
+.ui-row:not(.form) > .ui-help { grid-column: 1; padding-bottom: 10px; margin-top: 0; }
+.ui-row.form { grid-template-columns: 96px minmax(0, 1fr); }
+.ui-row.sub { padding-left: 16px; }
+.ui-row.off { color: var(--ui-ink-3); }
+
+.ui-row > .ctl { display: flex; align-items: center; justify-content: flex-end; }
+.ui-row > .ctl > .ui-slide, .ui-row.form > .ctl > .ui-seg { flex: 1; }
+.ui-row:not(.form) > .ctl > .ui-slide { width: 180px; }
+
+/* Slider */
+.ui-slide { display: grid; grid-template-columns: minmax(48px, 1fr) 40px; gap: 8px; align-items: center; }
+.ui-slide output { text-align: right; font-size: 12px; color: var(--ui-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: var(--ui-control); background: none; cursor: pointer; padding: 0; }
+.ui input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ui-ink) var(--p, 50%), var(--ui-track) var(--p, 50%)); }
+.ui input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--ui-track); }
+.ui input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--ui-ink); }
+.ui input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--ui-ink); border: 2px solid var(--ui-surface); box-shadow: 0 0 0 1px var(--ui-ink); }
+.ui input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--ui-ink); border: 2px solid var(--ui-surface); box-shadow: 0 0 0 1px var(--ui-ink); }
+
+/* Switch */
+.ui-switch { appearance: none; -webkit-appearance: none; width: 32px; height: 20px; border-radius: 10px; background: var(--ui-track); position: relative; cursor: pointer; transition: background 120ms; flex: none; }
+.ui-switch::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 14px; border-radius: 50%; background: var(--ui-surface); transition: transform 120ms; }
+.ui-switch:checked { background: var(--ui-ink); }
+.ui-switch:checked::after { transform: translateX(12px); }
+
+/* Segmented: one field cut into cells. Only the outer corners are round. */
+.ui-seg { display: inline-flex; border-radius: var(--ui-r); overflow: hidden; background: var(--ui-field); }
+.ui-seg button { flex: 1 0 auto; border: 0; border-radius: 0; background: none; height: var(--ui-control); min-width: 28px; padding: 0 10px; cursor: pointer; color: var(--ui-ink-2); display: grid; place-items: center; white-space: nowrap; }
+.ui-seg button:hover { background: var(--ui-hover); }
+.ui-seg svg { width: 16px; height: 16px; }
+.ui-seg button:focus-visible { outline-offset: -2px; }
+
+/* Colours: a row of dots. The chosen one gets a ring, clear of the dot. */
+.ui-dots { display: flex; flex-wrap: wrap; margin: 0 -4px; }
+.ui-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
+.ui-dots i, .ui-dot i { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; font: 700 9px/1 system-ui, sans-serif; box-sizing: border-box; padding-top: 1px; background: var(--c, none); color: var(--t, var(--ui-ink)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 22%, transparent); }
+.ui .ui-dots [aria-pressed=true], .ui .ui-dot[aria-pressed=true] { background: none !important; }
+.ui-dots [aria-pressed=true] i { outline: 1.5px solid var(--ui-ink); outline-offset: 2px; }
+.ui-dots button:hover i { transform: scale(1.12); }
+@media (pointer: coarse) { .ui-dots button { width: 32px; height: 32px; } .ui-dots i { width: 18px; height: 18px; } }
+
+/* Compact slider: no knob, for the one place a full slider doesn't fit.
+   The track is a readout; the whole cell is the drag target. */
+.ui-thin { display: flex; align-items: center; gap: 4px; height: 100%; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ui .ui-thin input[type=range] { width: 34px; height: 100%; pointer-events: none; }
+.ui .ui-thin input[type=range]::-webkit-slider-thumb { width: 1px; opacity: 0; }
+.ui .ui-thin input[type=range]::-moz-range-thumb { width: 1px; opacity: 0; border: 0; }
+.ui-thin output { font-size: 10px; min-width: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.ui-thin:hover output { color: var(--ui-ink); }
+
+/* Selected means one thing everywhere */
+.ui [aria-pressed=true], .ui [aria-current=true], .ui .sel { background: var(--ui-selected) !important; color: var(--ui-ink) !important; }
+.ui-seg [aria-pressed=true], .ui-list [aria-current=true] { font-weight: 600; }
+
+/* Select, field, buttons */
+.ui select, .ui-field { width: 100%; height: var(--ui-control); border: 0; border-radius: var(--ui-r); background-color: var(--ui-field); padding: 0 8px; }
+.ui select:hover, .ui-field:hover { background-color: color-mix(in srgb, var(--fg) 11%, transparent); }
+.ui select { appearance: none; -webkit-appearance: none; padding-right: 24px; text-overflow: ellipsis; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 10px 10px; background-position: right 8px center; background-repeat: no-repeat; }
+.ui select option { background: var(--bg); color: var(--fg); }
+.ui textarea.ui-field { height: auto; padding: 8px; resize: vertical; }
+.ui ::placeholder { color: var(--ui-ink-2); opacity: 1; }
+/* Buttons follow fields: a fill, no outline */
+.ui-btn { height: calc(var(--ui-control) + 6px); padding: 0 12px; border: 0; border-radius: var(--ui-r); background: var(--ui-field); cursor: pointer; font-weight: 500 !important; white-space: nowrap; }
+.ui-btn:hover { background: var(--ui-selected); }
+.ui-row .ui-btn { height: var(--ui-control); padding: 0 10px; }
+.ui-btn.primary { background: var(--ui-ink); color: var(--bg) !important; }
+.ui-btn.primary:hover { background: color-mix(in srgb, var(--fg) 85%, var(--bg)); }
+.ui-btn.ghost { background: none; color: var(--ui-ink-2); padding: 0 8px; }
+.ui-btn.danger { color: var(--ui-danger) !important; }
+.ui-btn.primary.danger { background: var(--ui-danger); color: light-dark(#fff, #200) !important; }
+.ui-icon { width: 28px; height: 28px; border: 0; border-radius: var(--ui-r); background: none; color: var(--ui-ink-2); display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
+.ui-icon:hover { background: var(--ui-hover); color: var(--ui-ink); }
+.ui-icon svg { width: 18px; height: 18px; }
+
+/* Swatch */
+.ui-swatch { appearance: none; -webkit-appearance: none; width: 36px; height: 20px; padding: 0 !important; border: 0; border-radius: 4px; box-shadow: 0 0 0 1px var(--ui-line); background: none; cursor: pointer; overflow: hidden; }
+.ui-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.ui-swatch::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.ui-swatch::-moz-color-swatch { border: 0; }
+
+/* List rows: sidebar, settings navigation, outline */
+.ui-list { display: grid; gap: 1px; align-content: start; }
+.ui-list > button { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 3px 8px; border: 0; border-radius: var(--ui-r); background: none; text-align: left; cursor: pointer; width: 100%; }
+.ui-list > button:hover { background: var(--ui-hover); }
+.ui-list svg { width: 16px; height: 16px; color: var(--ui-ink-2); }
+.ui [aria-current=true] > svg { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .ui * { transition: none !important; } }
+
+/* A focused field gets a thin ring; the thick one is for buttons and switches */
+.ui .ui-field:focus-visible, .ui select:focus-visible { outline: 1px solid var(--ui-ink-2); outline-offset: 0; }

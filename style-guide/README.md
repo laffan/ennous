@@ -20,6 +20,16 @@ is the source of truth for exact values:
 | Stacking heights (`--z-…`) | `src/styles/base.css` |
 | How the layer works in detail | README-TECHNICAL.md, "Shared controls" |
 
+## The interactive guide
+
+`interactive/index.html` shows every rule below as a working mockup: the
+Overview sidebar, zen bar, style editor, notebook toolbar and brush editors,
+PDF bar, settings, both finds, the to-do list and dialogs, switchable between
+four styles. Open it in a browser straight from the folder; it needs no build.
+It is a picture of the rules, not code to copy: its `ui.css` is a standalone
+copy with older class names, so build with `src/styles/ui.css` and
+`src/ui/controls.js`, and where the page and the code differ, the code wins.
+
 ## Before you finish
 
 Run `npm run check:ui`. It flags the system's `alert`/`confirm`/`prompt`,
