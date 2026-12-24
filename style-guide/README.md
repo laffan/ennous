@@ -119,14 +119,14 @@ Use the builder, not hand-made markup.
 ## Decision dialogs
 
 A dialog that asks for one of a few paths (`showChoiceModal` in
-`src/ui/dialog.js`). Each option is a short action with what it does set out
-as matching facts, so you compare down the list instead of reading
-paragraphs. The interactive guide shows four of them working.
+`src/ui/dialog.js`). Each option is the action itself: a short label, what it
+does as a few matching facts, and a chevron. Click one and it happens. The
+interactive guide shows four of them working.
 
 - The title names the decision. The message says, in one sentence, what is
   true whichever you pick.
 - Each option's label is the action in a few words ("Copy into Ennous"),
-  not a sentence.
+  not a sentence. The usual choice comes first.
 - What differs sits under the label as at most three short facts, with the
   same names in every option, so the eye runs down one column:
   "The folder: Stays as it is" against "The folder: No longer a desk". If
@@ -134,19 +134,18 @@ paragraphs. The interactive guide shows four of them working.
   paragraph inside a button.
 - Advice that helps you choose but isn't a consequence goes in one help line
   under the options.
-- When an option changes something, clicking it only selects it, with the
-  shared selected fill. The main button names the chosen action and sits
-  beside Cancel. The usual choice comes first and is selected when the
-  dialog opens. Arrow keys move, Enter confirms, Escape cancels.
-- A consequence that can't be undone is in `--ui-danger`, and so is the
-  button that carries it out.
-- When every option only opens a next step with its own confirmation, a
-  click goes straight there, the options end in a chevron, and the dialog
-  has only Cancel.
-- Cancel says what it does when it does more than close: "Decide later".
+- Every option ends in a chevron, and clicking it does it, or opens its next
+  step. Nothing is selected first, and there is no second button to find.
+  Arrow keys move between options, Enter takes one, Escape cancels.
+- The only button is Cancel, and it says what it does when it does more
+  than close: "Decide later".
+- A consequence that can't be undone is in `--ui-danger`. Its option opens a
+  short confirmation (`askConfirm`) that names the action on a danger
+  button, beside Cancel.
 
 `showChoiceModal` doesn't follow this yet: it takes one `detail` string per
-option and acts on the first click. Bringing it and its dialogs (making a
+option, and "Move the files into Ennous" runs without asking again.
+Bringing it and its dialogs (making a
 desk internal, the two edit conflicts in `sync/doc-conflict.js`, new desk,
 convert project) into line is app work still to do.
 

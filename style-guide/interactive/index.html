@@ -181,18 +181,17 @@
 
 <section class="band" id="decide">
   <h2>Decision dialogs</h2>
-  <p>A dialog that asks you to pick one of a few paths. Each option is a short action with what it does set out as a few matching facts, so you compare down the list instead of reading paragraphs.</p>
-  <figure><div class="stage ui scrim" id="m-dd"></div><figcaption class="fcap"><span>Pick an option; the main button names it. Arrow keys move, Enter confirms, Escape cancels. Show:</span> <span class="ui-seg pageseg" id="dd-ex" role="group" aria-label="Example dialog"></span></figcaption></figure>
+  <p>A dialog that asks you to pick one of a few paths. Each option is the action itself: a short label, what it does as a few matching facts, and a chevron. Click one and it happens.</p>
+  <figure><div class="stage ui scrim" id="m-dd"></div><figcaption class="fcap"><span>Click an option to take it. Arrow keys move between options, Enter takes one, Escape cancels. Show:</span> <span class="ui-seg pageseg" id="dd-ex" role="group" aria-label="Example dialog"></span></figcaption></figure>
   <div class="cols notes"><div><ul>
     <li>The title names the decision. The message says, in one sentence, what is true whichever you pick.</li>
-    <li>Each option’s label is the action in a few words: “Copy into Ennous”, not a sentence.</li>
+    <li>Each option’s label is the action in a few words: “Copy into Ennous”, not a sentence. The usual choice comes first.</li>
     <li>What differs sits under the label as at most three short facts, with the same names in every option, so the eye runs down one column. If only one thing differs, it is one line under 60 characters. Never a paragraph inside a button.</li>
     <li>Advice that helps you choose but isn’t a consequence goes in one help line under the options.</li>
   </ul></div><div><ul>
-    <li>When an option changes something, clicking it only selects it, with the shared selected fill. The main button names the chosen action and sits beside Cancel. The usual choice comes first and is selected when the dialog opens.</li>
-    <li>A consequence that can’t be undone is in the danger colour, and so is the button that carries it out.</li>
-    <li>When every option only opens a next step with its own confirmation, a click goes straight there, the options end in a chevron, and the dialog has only Cancel.</li>
-    <li>Cancel says what it does when it does more than close: “Decide later”.</li>
+    <li>Every option ends in a chevron, and clicking it does it, or opens its next step. Nothing is selected first, and there is no second button to find.</li>
+    <li>The only button is Cancel, and it says what it does when it does more than close: “Decide later”.</li>
+    <li>A consequence that can’t be undone is in the danger colour. Its option opens a short confirmation that names the action on a danger button, beside Cancel.</li>
   </ul></div></div>
 </section>
 
