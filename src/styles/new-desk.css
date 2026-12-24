@@ -1,0 +1,15 @@
+/* ===== New desk =====
+   The dialog's rows (sidebar/new-desk-flow.js). The rows under a choice
+   are set in by 16px and their labels are 16px narrower, so every control
+   starts on one line. */
+
+.new-desk { --ui-form-label: 72px; }
+.new-desk .ui-row.is-sub { --ui-form-label: 56px; }
+
+.new-desk-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; }
+.new-desk-icon svg { width: 16px; height: 16px; }
+.new-desk-icon .new-desk-icon-glyph { width: 30px; height: 30px; }
+.new-desk-icon .desk-icon { stroke: currentColor; fill: none; }
+
+.new-desk-place > .ui-label { margin-bottom: 8px; }
+.new-desk-place > .ui-segmented { margin-bottom: 8px; }

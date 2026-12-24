@@ -89,18 +89,18 @@ await page.selectOption('#ui-dialog-parent', 'f1');
 await shot('location');
 await page.keyboard.press('Escape');
 
-// A choice.
-await call('/src/ui/dialog.js', 'showChoiceModal', { title: 'New desk', message: 'Where should this desk live?', onPick: true, onCancel: true,
-  help: 'To share a desk with another device, choose the folder that device already syncs.', options: [
-  { id: 'internal', label: 'Inside Ennous', line: 'The usual choice. You name it next.' },
-  { id: 'local', label: 'In a folder on disk…', line: 'The folder becomes the desk, files and all.' }] });
+// A choice. Options whose labels start alike take the next free letter.
+await call('/src/ui/dialog.js', 'showChoiceModal', { title: 'Convert “Essays”', message: 'Everything in it comes along, whichever you pick.', onPick: true, onCancel: true, options: [
+  { id: 'folder', label: 'Make it a folder', line: 'It loses its joined view, order and numbering.' },
+  { id: 'desk', label: 'Make it a desk', line: 'The project is kept in the Archive.' }] });
 assert.equal(await page.locator('.ui-choice svg').count(), 2, 'every option has its chevron');
 assert.deepEqual(await page.locator('.ui-dialog-foot button').allTextContents(), ['Cancel'], 'Cancel is the only button');
 await page.keyboard.down('Meta');
+assert.deepEqual(await page.locator('.ui-key-hint').allTextContents(), ['⌘M', '⌘A', 'esc']);
 await shot('choice');
-await page.keyboard.press('i');
+await page.keyboard.press('a');
 await page.keyboard.up('Meta');
-assert.deepEqual(await got(), ['onPick', 'local']);
+assert.deepEqual(await got(), ['onPick', 'desk']);
 
 // Arrow keys move between options and Return takes one.
 await call('/src/ui/dialog.js', 'showChoiceModal', { title: '“Notes” is gone from the desk folder', cancelLabel: 'Decide later', onPick: true, onCancel: true, options: [
@@ -131,10 +131,10 @@ await page.locator('.ui-modal .primary.danger').click();
 assert.deepEqual(await got(), ['onPick', 'move']);
 assert.equal(await up(), 0);
 
-// A new desk, with its icon picked in a dialog over it.
+// A new desk, with its icon picked in a dialog over it. (What else it asks:
+// new-desk.browser.mjs.)
 await page.evaluate(() => { window.__answer = (cmd) => (cmd === 'desk_backup_default_folder' ? '/Users/someone/Documents/Ennous Backups' : undefined); });
 await call('/src/sidebar/new-desk-flow.js', 'startNewDeskFlow', '$state');
-await page.locator('.ui-choice').first().click();
 await page.locator('.new-desk-icon + button').click();
 await page.waitForSelector('.icon-picker');
 await page.keyboard.type('pen');

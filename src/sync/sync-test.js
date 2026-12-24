@@ -279,12 +279,14 @@ async function toast(message, kind) {
 async function adoptTestDesk(state, log) {
   log("info", "Choose (or create) the folder for the test desk — the same one on both machines");
   try {
-    const { adoptDeskFolder } = await import("./desk-roots.js");
-    const deskId = await adoptDeskFolder(state, "Folder for the sync test desk");
-    if (!deskId) {
+    const { openFolderAsDesk, pickFolder } = await import("./desk-roots.js");
+    const picked = await pickFolder("Folder for the sync test desk");
+    if (!picked) {
       log("error", "No folder chosen — sync test cancelled");
       return false;
     }
+    const { deskId, adopted } = await openFolderAsDesk(state, picked);
+    if (!adopted) await (await import("./desk-adopt-settle.js")).offerArchiveTidy(state, deskId);
     const desk = (state.fileTree || []).find((n) => n.type === "desk" && n.id === deskId);
     log("info", `Test desk ready: "${desk?.name || deskId}"`, {
       deskId, folder: state.deskRoots?.[deskId] || null,

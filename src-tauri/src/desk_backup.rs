@@ -6,8 +6,8 @@
 //! internal and local desks alike: a folder on another drive, a synced
 //! folder, anywhere the user points it. Each desk has its own target
 //! (`{data_dir}/desk-backups.json`, per device — a path on this machine
-//! means nothing on another one), set when the desk is made ("Use
-//! Backups" in the New desk prompt) or later from the palette.
+//! means nothing on another one), set when the desk is made
+//! (Backups in the New desk dialog) or later from the palette.
 //!
 //! A backup is the archive envelope (desk_archive.rs) minus PDFs: PDF
 //! binaries are a per-device cache re-downloadable from Zotero, so they

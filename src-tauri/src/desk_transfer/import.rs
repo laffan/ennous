@@ -1,4 +1,5 @@
-//! Building desks from a zip (see desk_transfer.rs for what one may be).
+//! Building desks from a zip or a folder (see desk_transfer.rs for what
+//! one may be; source.rs reads either).
 //!
 //! Each desk is unpacked into `desks/.importing/<newId>` — a dot folder,
 //! which nothing that lists desks looks in — put in order there, and
@@ -18,7 +19,8 @@
 //! 5. **Every file is rewritten** to follow: ids, image names, Hush names.
 
 use super::rewrite::{rename_images, replace_ids};
-use super::{APP_ENTRY, PDF_DIR};
+use super::source::{is_safe_rel, Source};
+use super::{ImportPeek, APP_ENTRY, PDF_DIR};
 use crate::desk_archive::{reidentify_desk, walk_all};
 use crate::desk_backup::{read_tree, PDFS_ENTRY};
 use crate::desk_backup_restore::{copy_cached_pdf, remap_pdf_nodes, RestoredPdf};
@@ -31,8 +33,8 @@ use crate::TreeNode;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
-use std::io::{Read, Seek};
-use std::path::{Component, Path, PathBuf};
+use std::io::{BufReader, Read, Seek};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 type BoxError = Box<dyn std::error::Error>;
@@ -47,105 +49,15 @@ pub struct ImportedDesk {
     pub files: usize,
     /// The desk was last written by Hush, and has been converted.
     pub from_hush: bool,
+    /// Made from a folder that wasn't a desk.
+    pub plain: bool,
     /// Rows the desk listed whose files the zip doesn't have.
     pub missing: Vec<String>,
+    /// Files of a plain folder left where they were: Ennous can't open them.
+    pub skipped: Vec<String>,
     pub pdfs: Vec<RestoredPdf>,
     /// `app.json`, with the desk's new ids in it.
     pub app: Value,
-}
-
-/// A zip whose entries have been given safe names.
-struct Source<R> {
-    zip: zip::ZipArchive<R>,
-    /// Cleaned path → position in the zip. Files only.
-    entries: Vec<(String, usize)>,
-}
-
-impl<R: Read + Seek> Source<R> {
-    fn open(reader: R) -> Result<Self, BoxError> {
-        let mut zip = zip::ZipArchive::new(reader)
-            .map_err(|e| format!("Ennous can't read that file as a zip ({}).", e))?;
-        let mut entries = Vec::new();
-        for i in 0..zip.len() {
-            let entry = zip.by_index_raw(i)?;
-            if entry.encrypted() {
-                return Err("That zip is password-protected. Unlock it, then import it again.".into());
-            }
-            if entry.is_dir() {
-                continue;
-            }
-            // The Finder writes UTF-8 names without the flag that says so,
-            // and by the book they'd be read as CP437: "Café.md" would no
-            // longer be the file the desk's index names.
-            let name = match std::str::from_utf8(entry.name_raw()) {
-                Ok(s) => s.to_string(),
-                Err(_) => entry.name()?.into_owned(),
-            };
-            let name = name.strip_prefix("./").unwrap_or(&name);
-            let junk = |s: &str| s == "__MACOSX" || s == ".DS_Store" || s.starts_with("._");
-            if is_safe_rel(name) && !name.split('/').any(junk) {
-                entries.push((name.to_string(), i));
-            }
-        }
-        Ok(Self { zip, entries })
-    }
-
-    /// The folders in the zip that are desks, outermost first. A desk is
-    /// where its tree is; one inside another (or in a dot folder: an app
-    /// backup's staging area) isn't one of its own.
-    fn desk_roots(&self) -> Vec<String> {
-        let mut found: Vec<&str> = self
-            .entries
-            .iter()
-            .filter_map(|(name, _)| {
-                [".ennous/tree.json", ".hush/tree.json"]
-                    .iter()
-                    .find_map(|t| name.strip_suffix(t))
-                    .filter(|root| root.is_empty() || root.ends_with('/'))
-            })
-            .filter(|root| !root.split('/').any(|seg| seg.starts_with('.')))
-            .collect();
-        found.sort_by_key(|r| r.len());
-        let mut roots: Vec<String> = Vec::new();
-        for root in found {
-            if !roots.iter().any(|r| root.starts_with(r.as_str())) {
-                roots.push(root.to_string());
-            }
-        }
-        roots
-    }
-
-    fn read(&mut self, name: &str) -> Option<Vec<u8>> {
-        let index = self.entries.iter().find(|(n, _)| n == name)?.1;
-        let mut buf = Vec::new();
-        self.zip.by_index(index).ok()?.read_to_end(&mut buf).ok()?;
-        Some(buf)
-    }
-
-    fn read_json(&mut self, name: &str) -> Option<Value> {
-        serde_json::from_slice(&self.read(name)?).ok()
-    }
-
-    fn unpack(&mut self, root: &str, dst: &Path) -> Result<(), BoxError> {
-        for (name, index) in &self.entries {
-            let Some(rel) = name.strip_prefix(root) else { continue };
-            let out = dst.join(rel);
-            if let Some(parent) = out.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            std::io::copy(&mut self.zip.by_index(*index)?, &mut File::create(&out)?)?;
-        }
-        Ok(())
-    }
-}
-
-/// A relative path that stays inside the folder it is joined to, by either
-/// platform's reading of it.
-fn is_safe_rel(rel: &str) -> bool {
-    !rel.is_empty()
-        && !rel.contains('\0')
-        && !rel.split(['/', '\\']).any(|seg| seg == "..")
-        && Path::new(rel).components().all(|c| matches!(c, Component::Normal(_)))
 }
 
 /// Where a desk's companions (`pdfs.json`, `app.json`, …) are: beside the
@@ -169,17 +81,38 @@ struct Prepared {
     desk: ImportedDesk,
 }
 
+/// What importing the zip or folder at `path` would make.
+pub fn peek_path(path: &Path) -> Result<ImportPeek, BoxError> {
+    if path.is_dir() {
+        return Ok(Source::folder(path)?.peek());
+    }
+    peek_zip(BufReader::new(File::open(path)?))
+}
+
+pub fn peek_zip<R: Read + Seek>(reader: R) -> Result<ImportPeek, BoxError> {
+    Ok(Source::open(reader)?.peek())
+}
+
 impl DeskStore {
-    /// Build a new internal desk from each desk in the zip — all of them,
-    /// or none and an error.
-    pub fn import_desks<R: Read + Seek>(&self, reader: R) -> Result<Vec<ImportedDesk>, BoxError> {
-        let mut source = Source::open(reader)?;
-        let roots = source.desk_roots();
-        if roots.is_empty() {
-            return Err("There is no desk in that zip. Import Desk takes a desk exported from Ennous or Hush, \
-                        a desk archive or backup, or a desk's folder compressed into a zip."
-                .into());
+    /// Build new internal desks from the zip or the folder at `path`,
+    /// which is left as it is.
+    pub fn import_path(&self, path: &Path) -> Result<Vec<ImportedDesk>, BoxError> {
+        if path.is_dir() {
+            let source = Source::folder(path)?;
+            source.check_delivered()?;
+            return self.import_source(source);
         }
+        self.import_desks(BufReader::new(File::open(path)?))
+    }
+
+    pub fn import_desks<R: Read + Seek>(&self, reader: R) -> Result<Vec<ImportedDesk>, BoxError> {
+        self.import_source(Source::open(reader)?)
+    }
+
+    /// Build a new internal desk from each desk in the source — all of
+    /// them, or none and an error.
+    fn import_source<R: Read + Seek>(&self, mut source: Source<R>) -> Result<Vec<ImportedDesk>, BoxError> {
+        let roots = source.roots.clone();
         let staging = self.desks_dir.join(STAGING_DIR);
         clear_abandoned(&staging);
 
@@ -287,7 +220,17 @@ impl DeskStore {
             .and_then(|s| serde_json::from_str(&crate::legacy::convert_text(&replace_ids(&s, &ids))).ok())
             .unwrap_or_else(|| json!({}));
 
-        Ok(ImportedDesk { desk_id: new_id.to_string(), name, files, from_hush, missing, pdfs, app })
+        Ok(ImportedDesk {
+            desk_id: new_id.to_string(),
+            name,
+            files,
+            from_hush,
+            plain: source.plain,
+            missing,
+            skipped: source.skipped.clone(),
+            pdfs,
+            app,
+        })
     }
 
     /// Give each PDF row a fresh id (project aliases follow their

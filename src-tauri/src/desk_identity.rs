@@ -176,6 +176,40 @@ pub fn inspect_folder(path: &Path) -> FolderDesk {
     FolderDesk::Pending("that folder holds a damaged desk (.ennousdesk / .ennous mismatch)".into())
 }
 
+/// What the New desk dialog says about a folder picked to store a desk
+/// in, before anything is written there.
+#[derive(serde::Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum FolderPeek {
+    Empty,
+    /// Not a desk, and this many files in it would be the desk's.
+    Files { files: usize },
+    /// Already a desk: opening it joins it.
+    Desk,
+    /// A desk whose sidecars can't be read yet.
+    Pending,
+}
+
+/// `inspect_folder` for a folder nobody has decided on yet: it only
+/// reads, where `inspect_folder` brings Hush's sidecars up to date.
+pub fn peek_folder(path: &Path) -> std::io::Result<FolderPeek> {
+    const SIDECARS: [&str; 4] = [".ennousdesk", ".ennous/tree.json", ".hushdesk", ".hush/tree.json"];
+    if SIDECARS.iter().any(|rel| read_desk_id(&path.join(rel)).is_some()) {
+        return Ok(FolderPeek::Desk);
+    }
+    let marked = SIDECARS.iter().map(|rel| path.join(rel)).any(|p| p.exists() || awaiting_download(&p));
+    if marked || path.join(".ennous").is_dir() {
+        return Ok(FolderPeek::Pending);
+    }
+    if crate::desk_roots::dir_is_effectively_empty(path)? {
+        return Ok(FolderPeek::Empty);
+    }
+    let mut files = Vec::new();
+    crate::desk_paths::walk_files(path, path, &mut files);
+    crate::desk_paths::walk_placeholders(path, path, &mut files);
+    Ok(FolderPeek::Files { files: files.iter().filter(|rel| crate::desk_scan::kind_for_rel(rel).is_some()).count() })
+}
+
 impl DeskStore {
     /// Whether a file's bytes are on this device — a `stat`, never a
     /// read, so it is safe to ask before opening something

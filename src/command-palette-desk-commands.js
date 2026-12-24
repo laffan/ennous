@@ -76,14 +76,13 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         const id = s.getActiveDesk?.()?.id;
         if (id) void setDeskShowName(s, id, !deskShowsName(s, id));
       } },
-    // Forks Internal / Local before anything else — a local desk is
-    // named by the folder it lands in, so the two branches ask for
-    // different things. See sidebar/new-desk-flow.js.
+    // Asks where the desk's files are kept as well as its name, so it is
+    // also the way to turn a folder into a desk, or to join the one another
+    // device keeps there: what "Use Local Folder as Desk" was for, which
+    // still finds it. See sidebar/new-desk-flow.js.
     { id: "desk-new", section: "Desks", label: "New desk", icon: icons.desk, shortcutKey: null, ctx: "shared",
-      action: async (s) => {
-        const { startNewDeskFlow } = await import("./sidebar/new-desk-flow.js");
-        await startNewDeskFlow(s);
-      } },
+      keywords: "create add use local folder as desk open adopt existing icloud dropbox syncthing sync between devices",
+      action: async (s) => { await (await import("./sidebar/new-desk-flow.js")).startNewDeskFlow(s); } },
     { id: "desk-send", section: "Desks", label: "Send this file to another desk", icon: icons.desk, shortcutKey: null, ctx: "shared",
       hiddenIf: (s) => !multiDesk(s) || !currentFileTreeNodeId(s),
       action: async (s) => {
@@ -108,9 +107,8 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         const m = await import("./sidebar/copy-from-desks-modal.js");
         m.openCopyFromDesksModal(s);
       } },
-    // Local desks (desktop only until the iPad bookmark path lands):
-    // move the active desk's folder out of app data / back in, reveal
-    // it, or adopt a desk folder another install produced.
+    // Local desks: move the active desk's folder out of app data / back
+    // in, or reveal it.
     { id: "desk-make-local", section: "Desks", label: "Make Desk Local…", icon: icons.desk, shortcutKey: null, ctx: "shared",
       hiddenIf: (s) => (!desktop && !ipad) || !s.getActiveDesk?.() || !!s.deskRoots?.[s.getActiveDesk()?.id],
       action: async (s) => {
@@ -165,16 +163,6 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         const desk = s.getActiveDesk();
         if (desk) await (await import("./sync/desk-roots.js")).revealDeskRoot(s, desk.id);
       } },
-    // Any folder, not just one that already holds a desk: a plain
-    // directory is initialised in place and its files absorbed, and a
-    // folder another device already keeps a desk in is *joined* — same
-    // desk, same identity, files and history intact. Named for that
-    // second job as well as the first, since it's the one people go
-    // looking for; `keywords` keeps the old wording finding it.
-    { id: "desk-adopt", section: "Desks", label: "Use Local Folder as Desk…", icon: icons.desk, shortcutKey: null, ctx: "shared",
-      keywords: "open folder as desk adopt existing icloud dropbox syncthing sync between devices local",
-      hiddenIf: () => !desktop && !ipad,
-      action: async (s) => (await import("./sync/desk-roots.js")).adoptDeskFolder(s) },
     { id: "desk-convert-folder", section: "Desks", label: "Convert folder to desk", icon: icons.desk, shortcutKey: null, ctx: "shared",
       keepOpen: true,
       action: async (s, p) => (await import("./state/state-desks-ops.js")).enterConvertFolderPicker(p, s, { typeIcons, fallbackIcon: icons.desk }) },
@@ -235,17 +223,17 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         const m = await import("./sidebar/desk-archive.js");
         await m.openArchivedDesksModal(s);
       } },
-    // A whole desk as one zip, for another device or another person, and
-    // back (sidebar/desk-transfer.js, desk_transfer.rs). Import reads
-    // zips from Hush, and desk archives and backups, as well.
+    // A whole desk as one zip, for another device or another person
+    // (sidebar/desk-transfer.js, desk_transfer.rs), and back: a new desk
+    // with Import already on.
     { id: "desk-export", section: "Desks", label: "Export Desk", icon: icons.export, shortcutKey: null, ctx: "shared",
       keywords: "save zip share send desk download copy",
       hiddenIf: (s) => !(desktop || ipad) || !s.getActiveDesk?.(),
       action: async (s) => (await import("./sidebar/desk-transfer.js")).exportDesk(s) },
     { id: "desk-import", section: "Desks", label: "Import Desk", icon: icons.desk, shortcutKey: null, ctx: "shared",
-      keywords: "open zip hush husharchive ennousarchive archive load desk migrate",
+      keywords: "open zip folder backup copy hush husharchive ennousarchive archive load desk migrate",
       hiddenIf: () => !(desktop || ipad),
-      action: async (s) => (await import("./sidebar/desk-transfer.js")).importDesk(s) },
+      action: async (s) => { await (await import("./sidebar/new-desk-flow.js")).startNewDeskFlow(s, { importing: true }); } },
     // Desk backups — hourly zips of the active desk into a folder the
     // user chose (sync/desk-backups.js, desk_backup.rs). A desk with no
     // folder yet asks for one first.

@@ -1,15 +1,14 @@
 /**
- * The "Use Backups" field, and the small prompt built around it.
+ * The backups field, and the small prompt built around it.
  *
- * The field sits under the desk name in the New desk prompt
- * (new-desk-flow.js): a switch, on by default, that reveals the backup
- * folder and a Browse button. The folder starts as the last one chosen,
- * else Documents/Ennous Backups (desk_backup.rs#default_backup_folder).
+ * The field is the last thing in the New desk dialog (new-desk-flow.js):
+ * a switch, on by default, that reveals the backup folder and a Browse
+ * button. The folder starts as the last one chosen, else Documents/Ennous
+ * Backups (desk_backup.rs#default_backup_folder).
  *
- * The prompt is the same field on its own, for the places a desk needs
- * its backups set without a name to ask for: a local desk just made
- * (its folder is its name), the palette's Desk Backup Folder…, and
- * Backup Desk Now / Recover Desk Version on a desk that has none yet.
+ * The prompt is the same field on its own, for a desk that exists: the
+ * palette's Desk Backup Folder…, and Backup Desk Now / Recover Desk
+ * Version on a desk that has none yet.
  */
 
 import { button, row, switchBox } from "../ui/controls.js";
@@ -17,6 +16,14 @@ import { errorText, openDialog, showNotice } from "../ui/dialog.js";
 import {
   backupsAvailable, chooseBackupFolder, defaultBackupFolder, getBackupTarget, setDeskBackupTarget,
 } from "../sync/desk-backups.js";
+
+/** A folder and the button that picks another, for a row's control. */
+export const folderPicker = () => `<span class="desk-folder-path"></span>${button("Browse…")}`;
+
+export function showFolder(pathEl, path) {
+  pathEl.textContent = path ? shortPath(path) : "None chosen";
+  pathEl.title = path || "";
+}
 
 /** Build the field. `value()` is `{ path, bookmark|null }` when on with a
  *  folder, else null. Returns null outside the app (no folders to write
@@ -26,16 +33,15 @@ export function createBackupField({ checked = true, target = null } = {}) {
   const el = document.createElement("div");
   el.className = "backup-field";
   el.innerHTML = row({ label: "Backups", for: "backup-on", control: switchBox("backup-on", checked), help: "Hourly zips of the whole desk, PDFs left out." })
-    + row({ label: "Folder", className: "is-form is-sub", control: `<span class="backup-field-path"></span>${button("Browse…")}` });
+    + row({ label: "Folder", className: "is-form is-sub", control: folderPicker() });
   const check = el.querySelector("#backup-on");
   const folderRow = el.querySelector(".is-sub");
-  const pathEl = el.querySelector(".backup-field-path");
+  const pathEl = el.querySelector(".desk-folder-path");
   let chosen = target ? { path: target.path, bookmark: target.bookmark || null } : null;
 
   const paint = () => {
     folderRow.hidden = !check.checked;
-    pathEl.textContent = chosen?.path ? shortPath(chosen.path) : "None chosen";
-    pathEl.title = chosen?.path || "";
+    showFolder(pathEl, chosen?.path);
   };
   if (!chosen) {
     void defaultBackupFolder().then((path) => {

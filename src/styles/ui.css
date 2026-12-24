@@ -231,6 +231,10 @@
 .ui-segmented button[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-ink); font-weight: 600; }
 .ui-segmented button:focus-visible { outline-offset: -2px; }
 .ui-segmented svg { width: 16px; height: 16px; }
+/* Each with a line to say what it does. */
+.ui-segmented.is-stacked { display: grid; }
+.ui-segmented.is-stacked button { justify-items: start; gap: 1px; height: auto; padding: 8px 12px; text-align: left; white-space: normal; }
+.ui-segmented.is-stacked .ui-help { font-weight: 400; }
 
 /* ---- Menus and fields ---- */
 

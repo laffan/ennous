@@ -75,6 +75,7 @@ async function importing() {
       const invoke = window.__TAURI_INTERNALS__.invoke;
       let done = false;
       window.__answer = (c, a) => c === 'plugin:dialog|open' ? '/tmp/old.husharchive'
+        : c === 'desk_import_peek' ? { desks: ['Old Thesis'], pending: [] }
         : c === 'desk_import' ? (window.__failing ? Promise.reject('There is no desk in that zip.') : (done = true, imported))
         : c === 'desk_meta_get' && a.deskId === 'new' ? { styleId: 's-same', lastFileId: 'chapter', lastFileType: 'document',
             stickies: [{ id: 'ds', kind: 'desk', target: 'new', text: 'on the desk' }], todos: [{ id: 'td', deskId: 'new', title: 'Cut it' }] }
@@ -87,12 +88,15 @@ async function importing() {
   });
   await page.evaluate(() => { window.__failing = true; });
   await palette(page, 'Import Desk');
-  await page.waitForFunction(() => /no desk in that zip/.test(document.querySelector('.ui-modal')?.textContent || ''));
+  await page.locator('.new-desk-from').getByText('Desk backup…').click();
+  await page.locator('.new-desk-from').getByText('old.husharchive').waitFor();
+  await page.locator('.new-desk .primary').click();
+  await page.locator('.new-desk .ui-dialog-error').getByText('no desk in that zip').waitFor();
   assert.equal((await settings(page)).desks.length, 2);
-  await page.keyboard.press('Enter');
 
+  // It is still filled in: press again.
   await page.evaluate(() => { window.__failing = false; });
-  await palette(page, 'Import Desk');
+  await page.locator('.new-desk .primary').click();
   await page.waitForFunction(() => /Lost chapter/.test(document.querySelector('.ui-modal')?.textContent || ''));
   assert.equal((await calls(page, 'desk_import')).at(-1).path, '/tmp/old.husharchive');
   // The last one: the one it replaces is still fading.

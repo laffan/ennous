@@ -1,7 +1,7 @@
 //! Full New-Desk-from-Local-Folder flow test — reproduces the frontend's
 //! exact call sequence after `desk_open_folder_as_desk` returns, to prove
 //! a folder's pre-existing contents survive desk creation. The JS side
-//! (sync/desk-roots.js#adoptDeskFolder) does: get_file_tree (an IPC JSON
+//! (sync/desk-roots.js#openFolderAsDesk) does: get_file_tree (an IPC JSON
 //! round-trip), an in-memory specials reorder (state-desks.js
 //! #ensureDeskSpecials), then a save_file_tree at the next boot or tree
 //! mutation. Each step runs here against the real store.

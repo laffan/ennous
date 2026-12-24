@@ -1,6 +1,7 @@
 /**
- * What a plain folder made into a desk (`desk-roots.js#adoptDeskFolder`,
- * initialised in place rather than joined) gets once its files are in:
+ * What a plain folder made into a desk — in place
+ * (`desk-roots.js#openFolderAsDesk`), or as copies
+ * (`sidebar/desk-transfer.js#importDesks`) — gets once its files are in:
  *
  * - **Its folders start closed.** A folder brought in from disk can hold
  *   a great deal; the sidebar opens on the desk's top level, and the

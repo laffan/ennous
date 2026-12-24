@@ -1,17 +1,20 @@
 /**
- * Export Desk and Import Desk — the active desk as one zip, and new desks
- * from a zip (Rust: desk_transfer.rs, which says what is in one).
+ * Export Desk — the active desk as one zip — and the import half of the
+ * New desk dialog (new-desk-flow.js): new desks from copies of what a zip
+ * or a folder holds (Rust: desk_transfer.rs, which says what those can
+ * be).
  *
  * This side picks the files and carries what the app's settings hold
  * about a desk rather than its folder: the custom styles it uses,
  * stickies on its files and projects, and its projects' book styles.
  * (Desk stickies and to-dos are in `.ennousdesk` already.) An import
- * reads zips from Hush as well; those come back converted.
+ * reads desks from Hush as well; those come back converted.
  */
 import { isIOS } from "../settings/settings-ui.js";
 import { logActivity } from "../activity-log.js";
 import { dismissImportToast, showImportToast } from "../editor/import-toast.js";
 import { flushOpenSurfaces } from "../sync/desk-backups.js";
+import { folderName, materialiseFiles, pickFolder } from "../sync/desk-roots.js";
 import { askConfirm, errorText, showNotice } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
@@ -114,16 +117,23 @@ async function share(file) {
 
 // ===== Import =====
 
-/** The zip to import, as `desk_import` takes it: a path, or on the iPad
- *  the bytes. Null when nothing was picked. */
-async function pickZip() {
+/** Pick a folder to import. Like `pickImportZip`: `{ name, args }`, the
+ *  args being what `desk_import` takes, or null. */
+export async function pickImportFolder() {
+  const picked = await pickFolder("Choose a folder to copy into the new desk");
+  return picked && { name: folderName(picked.path), args: { path: picked.path } };
+}
+
+/** Pick a desk backup, or any other zip a desk is in. Its args are a path,
+ *  or on the iPad the bytes. */
+export async function pickImportZip() {
   if (!isIOS()) {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const path = await open({
-      multiple: false, title: "Choose a desk to import",
-      filters: [{ name: "Desk", extensions: ["zip", "ennousarchive", "husharchive"] }],
+      multiple: false, title: "Choose a desk backup to import",
+      filters: [{ name: "Desk backup", extensions: ["zip", "ennousarchive", "husharchive"] }],
     });
-    return path ? { path } : null;
+    return path ? { name: folderName(path), args: { path } } : null;
   }
   // No `accept`: Files greys out what it has no type for, and an old
   // `.husharchive` is one.
@@ -135,7 +145,7 @@ async function pickZip() {
       input.remove();
       const file = input.files?.[0];
       if (!file) resolve(null);
-      else file.arrayBuffer().then((b) => resolve(new Uint8Array(b)), reject);
+      else file.arrayBuffer().then((b) => resolve({ name: file.name, args: new Uint8Array(b) }), reject);
     });
     input.addEventListener("cancel", () => { input.remove(); resolve(null); });
     document.body.append(input);
@@ -143,28 +153,39 @@ async function pickZip() {
   });
 }
 
-export async function importDesk(state) {
-  if (!IS_TAURI) { void showNotice("Importing a desk is only available in the app"); return; }
-  let toast = null;
+/** The names of the desks importing `source` would make. Throws when there
+ *  is nothing in it to import. */
+export async function peekImport({ args }) {
+  let peek = await invoke("desk_import_peek", args);
+  if (peek.pending.length) {
+    await materialiseFiles(peek.pending);
+    peek = await invoke("desk_import_peek", args);
+  }
+  if (peek.pending.length) {
+    const one = peek.pending.length === 1;
+    throw new Error(`${plural(peek.pending.length, "file")} in that folder ${one ? "hasn't" : "haven't"} been downloaded from iCloud yet. Download ${one ? "it" : "them"}, then choose the folder again.`);
+  }
+  return peek.desks;
+}
+
+/** Copy what `source` holds into new desks in the app. They are in this
+ *  window's tree and registry when it resolves, and which one to open is
+ *  the caller's. Resolves to `{ desks, downloads }` for `reportImport`:
+ *  Rust's account of each (`ImportedDesk`), and how many PDFs are being
+ *  downloaded. */
+export async function importDesks(state, source) {
   try {
-    const picked = await pickZip();
-    if (!picked) return;
-    toast = showImportToast("Importing desk…", "info", { sticky: true });
     await flushOpenSurfaces(state);
-    const desks = await invoke("desk_import", picked);
-    const downloads = await takeIn(state, desks);
-    dismissImportToast(toast);
-    report(desks, downloads);
+    const desks = await invoke("desk_import", source.args);
+    return { desks, downloads: await takeIn(state, desks) };
   } catch (e) {
-    if (toast) dismissImportToast(toast);
     logActivity("desks", "error", "Importing a desk failed", { error: String(e) });
-    void showNotice("Couldn't import that desk", errorText(e));
+    throw e;
   }
 }
 
 /** The desks are on disk: bring them into this window's tree, registry
- *  and settings, and open the first. Returns how many PDFs are being
- *  downloaded. */
+ *  and settings. Returns how many PDFs are being downloaded. */
 async function takeIn(state, desks) {
   state.fileTree = await invoke("get_file_tree");
   state.files = await invoke("list_files");
@@ -173,19 +194,19 @@ async function takeIn(state, desks) {
   const { pullDeskMeta } = await import("../sync/desk-meta.js");
   const { restorePdfEntries } = await import("../sync/pdf-sync.js");
   let downloads = 0;
-  for (const { deskId, app, pdfs } of desks) {
+  for (const { deskId, app, pdfs, plain } of desks) {
     // Style, last file, stickies and to-dos, before anything here writes
     // this window's empty idea of them back to the desk.
     await pullDeskMeta(state, deskId);
     const desk = deskNode(state, deskId);
     if (desk) await addAppData(state, desk, app || {});
     downloads += await restorePdfEntries(pdfs, state);
+    if (plain) (await import("../sync/desk-adopt-settle.js")).collapseAdoptedFolders(state, deskId);
   }
   // Every window's notes come from settings; this is their cue to look.
   state.emit("remote-settings-merged");
   state.emit("desks-changed");
   state.emit("files-changed");
-  if (desks[0]) await state.setActiveDesk(desks[0].deskId);
   return downloads;
 }
 
@@ -248,19 +269,20 @@ function freeName(base, styles) {
   return name;
 }
 
-function report(desks, downloads) {
+/** Say what came in, and what didn't. */
+export async function reportImport(state, { desks, downloads }) {
   const [first] = desks;
-  const what = desks.length === 1 ? `“${first.name}”` : plural(desks.length, "desk");
+  const what = desks.length === 1 ? `“${deskNode(state, first.deskId)?.name || first.name}”` : plural(desks.length, "desk");
   const more = downloads ? ` — downloading ${plural(downloads, "PDF")}` : "";
   showImportToast(`Imported ${what}${desks.some((d) => d.fromHush) ? " from Hush" : ""}${more}`, "success");
 
+  const some = (names) => `${names.slice(0, 5).map((n) => `“${n}”`).join(", ")}${names.length > 5 ? "…" : ""}`;
   const missing = desks.flatMap((d) => d.missing || []);
+  const skipped = desks.flatMap((d) => d.skipped || []);
   const pdfs = desks.flatMap((d) => d.pdfs || []).filter((p) => !p.cached && !p.entry?.zoteroAttKey);
   const lines = [];
-  if (missing.length) {
-    const names = missing.slice(0, 5).map((n) => `“${n}”`).join(", ");
-    lines.push(`${plural(missing.length, "file")} listed in the desk weren't in the zip: ${names}${missing.length > 5 ? "…" : ""}`);
-  }
+  if (missing.length) lines.push(`${plural(missing.length, "file")} listed in the desk couldn't be found: ${some(missing)}`);
+  if (skipped.length) lines.push(`${plural(skipped.length, "file")} Ennous can't open stayed in the folder: ${some(skipped)}`);
   if (pdfs.length) lines.push(`${plural(pdfs.length, "PDF")} came without the file itself. The entries are kept; open one to add it again.`);
-  if (lines.length) void showNotice("Some of it wasn't in the zip", lines.join("\n\n"));
+  if (lines.length) await showNotice("Some files weren't imported", lines.join("\n\n"));
 }

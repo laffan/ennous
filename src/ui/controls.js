@@ -118,10 +118,18 @@ export function select(id, options, value, extra) {
     `<option${attrs({ value: v, selected: String(v) === String(value) })}>${label}</option>`).join("")}</select>`;
 }
 
-/** One of a few, side by side. The buttons carry `data-value`. */
+/** One of a few, side by side. The buttons carry `data-value`. Options
+ *  that need a line to say what they do (`[value, label, help]`) are
+ *  stacked, the line under each label. */
 export function segmented({ options, value, label, attrs: extra }) {
-  return `<div class="ui-segmented" role="group"${attrs({ "aria-label": label, ...extra })}>${options.map(([v, text]) =>
-    `<button type="button"${attrs({ "data-value": v, "aria-pressed": String(String(v) === String(value)) })}>${text}</button>`).join("")}</div>`;
+  const stacked = options.some(([, , help]) => help);
+  return `<div class="ui-segmented${stacked ? " is-stacked" : ""}" role="group"${attrs({ "aria-label": label, ...extra })}>${options.map(([v, text, help]) =>
+    `<button type="button"${attrs({ "data-value": v, "aria-pressed": String(String(v) === String(value)) })}>${text}${help ? `<span class="ui-help">${help}</span>` : ""}</button>`).join("")}</div>`;
+}
+
+/** Press the button for `value`, and no other. */
+export function syncSegmented(el, value) {
+  for (const b of el.querySelectorAll("[data-value]")) b.setAttribute("aria-pressed", String(b.dataset.value === String(value)));
 }
 
 /** One of a set of colours. `colors` is `[[css colour, name], …]`, null for

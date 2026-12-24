@@ -1,11 +1,12 @@
 /* ===== Desk backups =====
-   The "Use Backups" field (sidebar/desk-backup-field.js) — under the
-   name in the New desk prompt, and alone in the backup prompt — and the
+   The backups field (sidebar/desk-backup-field.js) — last in the New desk
+   dialog, and alone in the backup prompt — and the
    Recover Desk Version browser (sidebar/desk-backup-browser.js +
    desk-backup-viewer.js). */
 
 .backup-field { --ui-form-label: 56px; }
-.backup-field-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink-2); }
+/* A folder that was picked, before its Browse button. */
+.desk-folder-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink-2); }
 
 /* ----- Recover desk version: backups, one's files, and a file's text ----- */
 .desk-backups > .ui-dialog-body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 12px; margin-top: 0; }

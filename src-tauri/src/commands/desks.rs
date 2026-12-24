@@ -206,6 +206,16 @@ fn rearm_after_relocate(app: &AppHandle, state: &State<AppState>, desk_id: &str)
     }
 }
 
+/// What is in a folder picked to store a desk in. Reads only.
+#[tauri::command]
+pub async fn desk_peek_folder(path: String) -> Result<crate::desk_identity::FolderPeek, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::desk_identity::peek_folder(Path::new(&path)).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Open a folder as a desk and start watching it. A folder that is
 /// already a desk is adopted, id and all (the handoff case: another
 /// install, or the same folder seen from a second device through a sync

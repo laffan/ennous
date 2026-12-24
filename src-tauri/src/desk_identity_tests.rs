@@ -440,3 +440,54 @@ fn reconcile_refuses_an_unreadable_index_sidecar() {
     let desk = store.load_desk_tree("d1").unwrap();
     assert_eq!(desk.children.len(), 1);
 }
+
+/// What the New desk dialog says about a folder before anything is done
+/// to it: each answer, and that finding it out leaves the folder alone.
+#[test]
+fn a_folder_is_described_without_being_touched() {
+    use crate::desk_identity::{peek_folder, FolderPeek};
+    let dir = tmp();
+    let at = |name: &str| {
+        let folder = dir.path().join(name);
+        fs::create_dir_all(&folder).unwrap();
+        folder
+    };
+    let listing = |folder: &std::path::Path| {
+        let mut names: Vec<String> = fs::read_dir(folder).unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    };
+
+    let empty = at("Empty");
+    fs::write(empty.join(".DS_Store"), "x").unwrap();
+    assert_eq!(peek_folder(&empty).unwrap(), FolderPeek::Empty);
+
+    // Only what the desk would take in is counted, delivered or not.
+    let notes = at("Notes");
+    fs::create_dir_all(notes.join("Drafts")).unwrap();
+    fs::write(notes.join("One.md"), "one").unwrap();
+    fs::write(notes.join("Drafts/.Two.md.icloud"), "").unwrap();
+    fs::write(notes.join("budget.xlsx"), "x").unwrap();
+    assert_eq!(peek_folder(&notes).unwrap(), FolderPeek::Files { files: 2 });
+    assert_eq!(listing(&notes), ["Drafts", "One.md", "budget.xlsx"]);
+    // As the dialog reads it.
+    assert_eq!(serde_json::to_value(peek_folder(&notes).unwrap()).unwrap(), serde_json::json!({ "kind": "files", "files": 2 }));
+    assert_eq!(serde_json::to_value(peek_folder(&empty).unwrap()).unwrap(), serde_json::json!({ "kind": "empty" }));
+
+    let desk = at("Letters");
+    write_desk_sidecars(&desk, "far-side-id", "Letters");
+    assert_eq!(peek_folder(&desk).unwrap(), FolderPeek::Desk);
+
+    // One from Hush is a desk too, and keeps its names until it is opened.
+    let hush = at("Old");
+    fs::write(hush.join(".hushdesk"), r#"{"format":"hush-desk","version":1,"id":"h1","name":"Old","createdAt":1}"#).unwrap();
+    assert_eq!(peek_folder(&hush).unwrap(), FolderPeek::Desk);
+    assert_eq!(listing(&hush), [".hushdesk"]);
+
+    let undelivered = at("Cloud");
+    fs::write(undelivered.join("..ennousdesk.icloud"), "").unwrap();
+    assert_eq!(peek_folder(&undelivered).unwrap(), FolderPeek::Pending);
+
+    assert!(peek_folder(&dir.path().join("gone")).is_err());
+}

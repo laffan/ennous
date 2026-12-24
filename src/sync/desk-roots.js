@@ -71,12 +71,26 @@ const DESK_SIDECARS = [
  *  coordinated read runs `startDownloadingUbiquitousItem` and waits for
  *  the bytes. */
 export async function materialiseDeskSidecars(root) {
-  if (!isIOSTauri() || !root) return;
+  if (!root) return;
   const base = String(root).replace(/\/+$/, "");
-  for (const rel of DESK_SIDECARS) {
-    try { await plugin("read_file", { path: `${base}/${rel}` }); }
+  await materialiseFiles(DESK_SIDECARS.map((rel) => `${base}/${rel}`));
+}
+
+/** iOS: have iCloud deliver each of these files, one after another. */
+export async function materialiseFiles(paths) {
+  if (!isIOSTauri()) return;
+  for (const path of paths) {
+    try { await plugin("read_file", { path }); }
     catch (_) { /* absent, offline, or genuinely not a desk — the caller decides */ }
   }
+}
+
+/** What is in a folder picked to store a desk in, only read: `{ kind }`,
+ *  "empty", "files" (`files` of them the desk's), "desk", or "pending", a
+ *  desk iCloud hasn't delivered (desk_identity.rs#peek_folder). */
+export async function peekDeskFolder(path) {
+  await materialiseDeskSidecars(path);
+  return invoke("desk_peek_folder", { path });
 }
 
 /** Arm or drop the iOS NSMetadataQuery watch on a folder. A no-op off
@@ -160,27 +174,28 @@ export async function makeDeskLocal(state, deskId) {
   const picked = await pickFolder("Choose a folder for this desk");
   if (!picked) return false;
   try {
-    await invoke("desk_make_local", { deskId, targetPath: picked.path, bookmark: picked.bookmark });
+    await moveDeskToFolder(state, deskId, picked);
+    return true;
   } catch (e) {
     void showNotice("Couldn't make the desk local", errorText(e));
     return false;
   }
+}
+
+/** Move an internal desk into a picked folder, which has to be empty.
+ *  Throws Rust's refusal. */
+export async function moveDeskToFolder(state, deskId, { path, bookmark }) {
+  await invoke("desk_make_local", { deskId, targetPath: path, bookmark });
   await refreshDeskRoots(state);
   // The desk now lives in the user's folder, so the folder names it.
-  await adoptFolderName(state, deskId, picked.path);
-  if (isIOSTauri()) {
-    try { await plugin("start_watch", { path: picked.path }); } catch (_) {}
-  }
-  return true;
+  await adoptFolderName(state, deskId, path);
+  await setIosFolderWatch(path, true);
 }
 
 /** Move a local desk's folder back into app data. */
 export async function makeDeskInternal(state, deskId) {
   if (!IS_TAURI) return false;
-  const oldPath = state.deskRoots?.[deskId];
-  if (oldPath && isIOSTauri()) {
-    try { await plugin("stop_watch", { path: oldPath }); } catch (_) {}
-  }
+  await setIosFolderWatch(state.deskRoots?.[deskId], false);
   try {
     await invoke("desk_make_internal", { deskId });
   } catch (e) {
@@ -191,22 +206,20 @@ export async function makeDeskInternal(state, deskId) {
   return true;
 }
 
-/** Pick a folder and open it **as** a desk — the folder itself becomes
- *  the desk root. A folder that is already an Ennous desk is adopted whole
- *  (identity, ordering, version history) — including the case that
- *  matters most: the folder your *other* device already keeps a desk in,
- *  which joins that desk rather than starting a rival one beside it. A
- *  folder with no trace of a desk is initialised in place, and whatever
- *  docs, notebooks and images are already sitting in it are absorbed as
- *  the desk's contents. Nothing is moved or nested. Returns the desk id,
- *  or null.
+/** Open a picked folder (`pickFolder`'s `{ path, bookmark }`) **as** a
+ *  desk — the folder itself becomes the desk root. A folder that is
+ *  already an Ennous desk is adopted whole (identity, ordering, version
+ *  history) — including the case that matters most: the folder your
+ *  *other* device already keeps a desk in, which joins that desk rather
+ *  than starting a rival one beside it. A folder with no trace of a desk
+ *  is initialised in place, and whatever docs, notebooks and images are
+ *  already sitting in it are absorbed as the desk's contents. Nothing is
+ *  moved or nested. Resolves to `{ deskId, adopted }`; throws Rust's
+ *  refusal.
  *
- *  Both the **New desk → Use Local Folder as Desk…** branch and the
- *  command palette entry land here; they differ only in the prompt. */
-export async function adoptDeskFolder(state, title = "Choose a folder to use as a desk") {
-  if (!IS_TAURI) return null;
-  const picked = await pickFolder(title);
-  if (!picked) return null;
+ *  One not `adopted` may have brought an Archive to tidy, which is the
+ *  caller's to offer (`desk-adopt-settle.js#offerArchiveTidy`). */
+export async function openFolderAsDesk(state, picked) {
   // Ask iCloud for the folder's identity sidecars first — see
   // materialiseDeskSidecars. Rust refuses to initialise over a desk it
   // can't read, so without this an undelivered folder is a dead end
@@ -217,8 +230,7 @@ export async function adoptDeskFolder(state, title = "Choose a folder to use as 
     outcome = await invoke("desk_open_folder_as_desk", { path: picked.path, bookmark: picked.bookmark });
   } catch (e) {
     logActivity("desks", "error", "Couldn't open a folder as a desk", { path: picked.path, error: String(e) });
-    void showNotice("Couldn't open that folder as a desk", errorText(e));
-    return null;
+    throw e;
   }
   // Older builds of the command answered with a bare id string.
   const deskId = typeof outcome === "string" ? outcome : outcome?.deskId || null;
@@ -249,12 +261,10 @@ export async function adoptDeskFolder(state, title = "Choose a folder to use as 
     const { pullDeskMeta } = await import("./desk-meta.js");
     await pullDeskMeta(state, deskId);
   } catch (_) {}
-  if (isIOSTauri()) {
-    try { await plugin("start_watch", { path: picked.path }); } catch (_) {}
-  }
+  await setIosFolderWatch(picked.path, true);
   state.emit("desks-changed");
-  const settle = await import("./desk-adopt-settle.js");
-  if (deskId && !outcome?.adopted) settle.collapseAdoptedFolders(state, deskId);
+  const adopted = !!outcome?.adopted;
+  if (deskId && !adopted) (await import("./desk-adopt-settle.js")).collapseAdoptedFolders(state, deskId);
   if (deskId) await state.setActiveDesk(deskId);
   // One JS-side reconcile so the adoption surfaces what the Rust-side
   // post-adopt scan saw: files the provider hasn't delivered yet get
@@ -277,8 +287,7 @@ export async function adoptDeskFolder(state, title = "Choose a folder to use as 
       "info",
     );
   } catch (_) {}
-  if (deskId && !outcome?.adopted) await settle.offerArchiveTidy(state, deskId);
-  return deskId;
+  return { deskId, adopted };
 }
 
 /** File-backed rows under a desk, for the "what did I just get?" toast. */
@@ -289,13 +298,6 @@ function countFiles(nodes) {
     if (node?.children) n += countFiles(node.children);
   }
   return n;
-}
-
-/** Create a desk out of a folder the user picks — the New-desk fork's
- *  **Use Local Folder as Desk…** branch. Same operation as the command
- *  palette entry; only the picker's prompt differs. */
-export function createLocalDesk(state) {
-  return adoptDeskFolder(state, "Choose a folder to use as this desk");
 }
 
 /** Safety net for the desk's Inbox / Images / Archive / Trash. Rust
@@ -321,9 +323,7 @@ export async function unregisterDeskRoot(state, deskId) {
   if (!IS_TAURI) return;
   const path = state.deskRoots?.[deskId];
   if (!path) return;
-  if (isIOSTauri()) {
-    try { await plugin("stop_watch", { path }); } catch (_) {}
-  }
+  await setIosFolderWatch(path, false);
   try {
     await invoke("desk_unregister_root", { deskId });
   } catch (e) {

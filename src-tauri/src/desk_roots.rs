@@ -484,7 +484,7 @@ fn now_secs() -> u64 {
 }
 
 /// Empty, or nothing but `.DS_Store` junk.
-fn dir_is_effectively_empty(dir: &Path) -> Result<bool, BoxError> {
+pub(crate) fn dir_is_effectively_empty(dir: &Path) -> std::io::Result<bool> {
     for entry in fs::read_dir(dir)?.flatten() {
         if entry.file_name().to_string_lossy() != ".DS_Store" {
             return Ok(false);

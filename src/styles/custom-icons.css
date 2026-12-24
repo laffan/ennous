@@ -111,12 +111,6 @@
 .icon-picker-cell:focus-visible { outline-offset: -2px; }
 .icon-picker-cell[aria-pressed="true"] { background: var(--ui-selected); }
 
-/* The New desk dialog's Icon row (sidebar/new-desk-flow.js). */
-.new-desk-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; }
-.new-desk-icon svg { width: 16px; height: 16px; }
-.new-desk-icon .new-desk-icon-glyph { width: 30px; height: 30px; }
-.new-desk-icon .desk-icon { stroke: currentColor; fill: none; }
-
 /* A refused edit under a desk ratchet (editor/ratchet.js#noticeRefusal):
    the Ratchet mark's ring glows red for a moment — the disc on a desk's
    icon, or the ring round the glyph after its name. */

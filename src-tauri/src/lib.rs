@@ -149,8 +149,6 @@ pub fn run() {
     // against this instant (see startup_trace.rs).
     startup_trace::mark_launch();
     let data_dir = get_data_dir();
-    fs::create_dir_all(&data_dir).ok();
-    fs::create_dir_all(data_dir.join("files")).ok();
     fs::create_dir_all(data_dir.join("files").join("images")).ok();
     // Mac App Store build: re-open the folders the user picked in earlier
     // launches (local desks, Local Folders, backup folders) before the
@@ -565,6 +563,7 @@ pub fn run() {
             commands::desks::desk_rename_local_root,
             commands::desks::desk_move_local_root,
             commands::desks::desk_open_folder_as_desk,
+            commands::desks::desk_peek_folder,
             commands::desks::desk_unregister_root,
             commands::desks::desk_rearm_watchers,
             commands::desks::desk_reconcile,
@@ -581,6 +580,7 @@ pub fn run() {
             commands::desk_transfer::desk_export,
             commands::desk_transfer::desk_export_bytes,
             commands::desk_transfer::desk_import,
+            commands::desk_transfer::desk_import_peek,
             commands::desk_backups::desk_backup_targets,
             commands::desk_backups::desk_backup_default_folder,
             commands::desk_backups::desk_backup_set_target,

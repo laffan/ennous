@@ -1,5 +1,5 @@
-//! Desk backup commands — the surface for the New desk prompt's "Use
-//! Backups", the Backup Desk Now / Recover Desk Version palette entries
+//! Desk backup commands — the surface for Backups in the New desk
+//! dialog, the Backup Desk Now / Recover Desk Version palette entries
 //! and the version browser (see desk_backup.rs, desk_backup_restore.rs).
 //! Zipping and unpacking a desk can take seconds, so those run off the
 //! main thread.

@@ -16,16 +16,29 @@
 //!
 //! An import (`import.rs`) takes any zip with a desk in it — an export, a
 //! desk archive, a backup, a desk's folder compressed in the Finder, a
-//! Backup App Data zip — written by Ennous or by Hush, and builds new
-//! internal desks from it. Nothing about a zip is trusted: it may come
-//! from someone else.
+//! Backup App Data zip — written by Ennous or by Hush, or any folder, a
+//! desk or not (`source.rs`), and builds new internal desks from copies
+//! of what is there. Nothing about a zip is trusted: it may come from
+//! someone else.
 
 mod export;
 mod import;
 mod rewrite;
+mod source;
 
 pub use export::ExportInfo;
-pub use import::ImportedDesk;
+pub use import::{peek_path, peek_zip, ImportedDesk};
+
+/// What an import would make, for the New desk dialog to say before it
+/// does.
+#[derive(serde::Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportPeek {
+    /// The name of each desk.
+    pub desks: Vec<String>,
+    /// Files of a folder that iCloud has to deliver first.
+    pub pending: Vec<String>,
+}
 
 /// The app settings that belong to the desk, at the zip root.
 const APP_ENTRY: &str = "app.json";

@@ -308,9 +308,9 @@ async function onPopoverClick(ev, popover) {
   ev.stopPropagation();
   const action = actionEl.dataset.action;
   if (action === "add") {
-    // The Internal / Local fork owns creation now (see new-desk-flow.js).
-    // The popover has to close first — the flow's modal takes over the
-    // screen. A created desk is already named (and switched to), so the
+    // The New desk dialog owns creation (see new-desk-flow.js). The
+    // popover has to close first — the dialog takes over the screen. A
+    // created desk is already named (and switched to), so the
     // popover stays shut; it used to reopen on the new row in rename
     // mode, asking for the name the prompt had just been given.
     closePopover();

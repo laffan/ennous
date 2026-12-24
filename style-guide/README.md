@@ -107,7 +107,10 @@ Use the builder, not hand-made markup.
 - **Switch:** `switchBox()` for on/off. No checkboxes.
 - **Slider:** `slider()` with its value shown beside it. `thinSlider()` is
   the knobless compact version, only for places a full slider can't fit.
-- **Choice of a few:** `segmented()`. Never underlined tabs.
+- **Choice of a few:** `segmented()`. Never underlined tabs. When a label alone
+  doesn't say what an option does, give each a help line and they stack, as in
+  New desk's "Where should desk files be stored?". A row that only one option
+  needs comes under it, set in (`is-sub`).
 - **Choice of many:** `select()` or `openMenu()`.
 - **Colour:** `colorDots()` for one of a set; `.ui-swatch` with the in-app
   picker (`ui/color-picker.js`) for any colour.
@@ -145,11 +148,14 @@ interactive guide shows four of them working.
 
 `showChoiceModal` draws this: each option takes `facts` (`{ name, value,
 danger }`) or one `line`, and `confirm: { title, message }` for one that
-can't be undone; the dialog takes `help` and `cancelLabel`. Its five
+can't be undone; the dialog takes `help` and `cancelLabel`. Its four
 dialogs follow it: making a desk internal (`sync/desk-internalize.js`), the
-two edit conflicts (`sync/doc-conflict.js`), new desk
-(`sidebar/new-desk-flow.js`) and convert project
+two edit conflicts (`sync/doc-conflict.js`) and convert project
 (`sidebar/files-panel-actions.js`).
+
+It is for a choice that is the whole question. One setting among several, like
+where a new desk's files are stored, is a stacked `segmented()` in the dialog
+that has the others (`sidebar/new-desk-flow.js`), not a dialog before it.
 
 ## Patterns to keep
 

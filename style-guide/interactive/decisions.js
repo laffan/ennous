@@ -34,11 +34,12 @@ const EX = {
     options: [
       { label: 'Save as a new document', line: 'Same place, same name.' },
       { label: 'Let it go', line: 'Nothing is written.' }] },
-  desk: { tab: 'New desk', title: 'New desk', message: 'Where should this desk live?',
-    help: 'To share a desk with another device, choose the folder that device already syncs, in iCloud Drive, Dropbox or Syncthing.',
+  project: { tab: 'Convert project', title: 'Convert “Essays”', message: 'Everything in it comes along, whichever you pick.',
     options: [
-      { label: 'Inside Ennous', line: 'The usual choice. You name it next.' },
-      { label: 'In a folder on disk…', line: 'The folder becomes the desk, files and all.' }] },
+      { label: 'Make it a folder', facts: [['Documents', 'Stay where they are'], ['The project', 'Loses its joined view, order and numbering']] },
+      { label: 'Make it a desk', facts: [['Documents', 'Copied into a new desk'], ['The project', 'Kept in this desk’s Archive']] },
+      { label: 'Make it one document', facts: [['Documents', 'Become its tabs; their versions are deleted', 1], ['The project', 'Replaced; other files go in a folder beside it']],
+        confirm: ['Convert “Essays” to a document?', 'Its documents become tabs, and their versions are deleted. This can’t be undone.'] }] },
 };
 const chev = '<svg viewBox="0 0 16 16" class="dc-chev" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let ex = 'internal', step = 'ask', pick = 0, done = '';
@@ -71,7 +72,7 @@ $('#m-dd').addEventListener('click', ev => {
   if (t.closest('[data-go]')) return go('done', `Done: “${e.options[pick].label}”.`);
   const c = t.closest('.dc'); if (!c) return;
   pick = +c.dataset.i; const o = e.options[pick];
-  if (o.confirm) go('confirm'); else go('done', o.label.endsWith('…') ? `Opens the folder picker for “${o.label}”.` : `Done: “${o.label}”.`);
+  if (o.confirm) go('confirm'); else go('done', `Done: “${o.label}”.`);
 });
 $('#m-dd').addEventListener('keydown', ev => {
   if (step == 'done') return;

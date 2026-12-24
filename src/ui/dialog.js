@@ -73,13 +73,14 @@ export function openDialog({
     if (at < 0) return false;
     open.splice(at, 1);
     // Typing goes on where it was.
-    const had = el.contains(document.activeElement);
+    const had = held || el.contains(document.activeElement);
     backdrop.remove();
     if (had && before?.isConnected && before !== document.body) before.focus({ preventScroll: true });
     onClose?.();
     return true;
   }
   let busy = false;
+  let held = false; // focus was in here when the work began
   const cancel = () => { if (!hold && !busy && close()) onCancel?.(); };
   const buttonFor = (id) => el.querySelector(`[data-run="${id}"]`);
   const error = el.querySelector(".ui-dialog-error");
@@ -87,7 +88,12 @@ export function openDialog({
   async function work(b, promise, label) {
     const feet = [...el.querySelectorAll(".ui-dialog-foot button")];
     const were = feet.map((x) => x.disabled);
+    const at = document.activeElement;
+    held = el.contains(at);
     busy = true;
+    // What is being done was settled by the press: nothing in the body can
+    // change it, or turn a button back on, until this is over.
+    holder.inert = true;
     error.hidden = true;
     for (const x of feet) x.disabled = true;
     let stay = false;
@@ -101,8 +107,11 @@ export function openDialog({
     }
     busy = false;
     if (!stay) { close(); return; }
+    holder.inert = false;
     feet.forEach((x, i) => { x.disabled = were[i]; });
     b.innerHTML = label;
+    if (held) at.focus({ preventScroll: true });
+    held = false;
   }
 
   el.addEventListener("click", (e) => {
@@ -209,8 +218,9 @@ export function showChoiceModal({ title, message = "", options = [], help = "", 
 /** A dialog with a name to type, and whatever `rows` come under it. The
  *  main button waits for a name; Return in the field takes it.
  *  `onConfirm(name, el)` runs once it has gone — or, given a `working`
- *  label, while it stays up until that is done. */
-export function openNameDialog({ title, label = "Name", note = "", placeholder = "", initialValue = "", confirmLabel = "Create", working = "", rows = "", onConfirm, ...rest }) {
+ *  label, while it stays up until that is done. `ready()` is what else
+ *  the button waits for; call the dialog's `sync()` when that changes. */
+export function openNameDialog({ title, label = "Name", note = "", placeholder = "", initialValue = "", confirmLabel = "Create", working = "", rows = "", ready = () => true, onConfirm, ...rest }) {
   const d = openDialog({
     ...rest, title,
     body: `${text(note)}${row({ label: esc(label), control: `<input class="ui-field" id="ui-dialog-name" type="text" autocomplete="off" spellcheck="false" value="${esc(initialValue)}" placeholder="${esc(placeholder)}" />`, for: "ui-dialog-name", className: "is-form" })}${rows}`,
@@ -222,14 +232,14 @@ export function openNameDialog({ title, label = "Name", note = "", placeholder =
     } }],
   });
   const input = d.el.querySelector("#ui-dialog-name");
-  const sync = () => { d.button("ok").disabled = !input.value.trim(); };
+  const sync = () => { d.button("ok").disabled = !input.value.trim() || !ready(); };
   input.addEventListener("input", sync);
   sync();
   // Inside the gesture that opened it, so iOS raises the keyboard; the
   // suggested name is ready to be typed over.
   input.focus();
   input.select();
-  return d;
+  return { ...d, sync };
 }
 
 /** Ask for a name: `onConfirm(name)`, trimmed and never empty. */

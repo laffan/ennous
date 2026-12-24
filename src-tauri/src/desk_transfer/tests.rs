@@ -472,3 +472,140 @@ fn text_rewrites_touch_only_what_they_name() {
         "![a](\"one (2).png\") ![b]( \"two.png\" ) ![c](\"images/one (2).png\" \"t\") [d](one.png) ![e](https://x.y/one.png) ![f"
     );
 }
+
+// ===== Folders =====
+
+fn write_all(root: &Path, files: &[(String, Vec<u8>)]) {
+    for (rel, bytes) in files {
+        let path = root.join(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+}
+
+fn contents(root: &Path) -> HashMap<PathBuf, Vec<u8>> {
+    every_file(root).into_iter().map(|p| (p.clone(), fs::read(p).unwrap())).collect()
+}
+
+/// A folder of `files`, imported. The folder has to come out as it was.
+fn import_folder(name: &str, files: &[(String, Vec<u8>)]) -> (tempfile::TempDir, DeskStore, super::ImportedDesk) {
+    let outside = tempfile::tempdir().unwrap();
+    let folder = outside.path().join(name);
+    write_all(&folder, files);
+    let before = contents(&folder);
+    let (dir, store) = store();
+    assert_eq!(super::peek_path(&folder).unwrap().desks.len(), 1);
+    let mut desks = store.import_path(&folder).unwrap();
+    assert_eq!(desks.len(), 1);
+    assert_eq!(before, contents(&folder), "the folder is only read");
+    (dir, store, desks.remove(0))
+}
+
+#[test]
+fn a_folder_that_is_a_desk_is_copied_whole() {
+    for app in ["ennous", "hush"] {
+        let (dir, store, got) = import_folder("Thesis", &desk_files(app));
+        assert_eq!((got.name.as_str(), got.from_hush, got.plain), ("Thesis", app == "hush", false));
+        assert!(got.missing.is_empty() && got.skipped.is_empty());
+        assert_whole(dir.path(), &store, &got.desk_id, &got.pdfs[0].file_id);
+    }
+}
+
+/// Safari unpacks the zips it downloads.
+#[test]
+fn an_unpacked_export_brings_its_pdfs() {
+    let mut files = under("desk/", desk_files("ennous"));
+    files.push(("archive.json".into(), b"{}".to_vec()));
+    files.push((format!("pdfs/{PDF}.pdf"), b"%PDF weil".to_vec()));
+    files.push(("app.json".into(), br#"{"styles":[{"id":"style_1"}]}"#.to_vec()));
+    let (dir, store, got) = import_folder("Thesis 2026-12-24", &files);
+    assert_eq!((got.name.as_str(), got.plain), ("Thesis", false));
+    assert!(got.pdfs[0].cached);
+    assert_eq!(got.app["styles"][0]["id"], "style_1");
+    assert_whole(dir.path(), &store, &got.desk_id, &got.pdfs[0].file_id);
+}
+
+#[test]
+fn any_other_folder_becomes_a_desk_of_copies() {
+    let text = |s: &str| s.as_bytes().to_vec();
+    let mut files: Vec<(String, Vec<u8>)> = vec![
+        ("Top.md".into(), text("# Top ![w](wall.png)")),
+        ("Chapters/One.txt".into(), text("one")),
+        ("Chapters/Deep/Two.markdown".into(), text("two")),
+        ("images/wall.png".into(), text("the wall")),
+        ("archive/Old.md".into(), text("old")),
+        ("Reading/Weil.PDF".into(), text("%PDF weil")),
+        ("Reading/notes.docx".into(), text("word")),
+        (".obsidian/app.md".into(), text("not a document")),
+        (".git/HEAD".into(), text("ref")),
+    ];
+    // A desk further in is a folder like the others.
+    files.extend(under("Older desk/", vec![(".ennous/tree.json".into(), text("{}")), ("Kept.md".into(), text("kept"))]));
+    let (dir, store, got) = import_folder("My notes", &files);
+    assert_eq!((got.name.as_str(), got.plain, got.from_hush), ("My notes", true, false));
+    assert_eq!(got.skipped, ["notes.docx"]);
+    assert_eq!(got.files, 6);
+
+    let desk = loaded(&store, &got.desk_id);
+    for (name, body) in [("One", "one"), ("Two", "two"), ("Old", "old"), ("Kept", "kept")] {
+        assert_eq!(store.read_by_id(&file_id(&desk, name)).unwrap().0, body);
+    }
+    // Its own `images` and `archive` are the desk's.
+    for (special, inside) in [("__images__", "wall.png"), ("__archive__", "Old"), ("__pdfs__", "Weil")] {
+        let folder = desk.children.iter().find(|c| c.id == format!("{special}:{}", got.desk_id)).expect(special);
+        assert_eq!(folder.children[0].name, inside);
+    }
+    assert_eq!(find(&desk, "Weil").file_id.as_ref(), Some(&got.pdfs[0].file_id));
+    assert!(got.pdfs[0].cached);
+    assert_eq!(got.pdfs[0].entry["title"], "Weil");
+    assert_eq!(PdfManager::new(&dir.path().to_path_buf()).load(&got.pdfs[0].file_id).unwrap(), b"%PDF weil");
+    let own: Vec<_> = every_file(&dir.path().join("desks").join(&got.desk_id));
+    assert!(!own.iter().any(|p| p.to_string_lossy().contains("pdf") || p.to_string_lossy().contains("obsidian")), "{own:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_that_links_back_to_itself_is_copied_once_with_its_dates() {
+    let outside = tempfile::tempdir().unwrap();
+    let doc = outside.path().join("a.md");
+    fs::write(&doc, "a").unwrap();
+    let then = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_600_000_000);
+    File::options().write(true).open(&doc).unwrap().set_modified(then).unwrap();
+    std::os::unix::fs::symlink(outside.path(), outside.path().join("again")).unwrap();
+    let (dir, store) = store();
+    let desks = store.import_path(outside.path()).unwrap();
+    assert_eq!(desks[0].files, 1);
+    let copy = dir.path().join("desks").join(&desks[0].desk_id).join("a.md");
+    assert_eq!(fs::metadata(copy).unwrap().modified().unwrap(), then);
+}
+
+#[test]
+fn a_folder_still_on_its_way_from_icloud_is_refused() {
+    let outside = tempfile::tempdir().unwrap();
+    let (dir, store) = store();
+    // A document, then the file that says the folder is a desk.
+    for (waiting, name) in [("Notes/.b.md.icloud", "Notes/b.md"), (".ennous/.tree.json.icloud", ".ennous/tree.json")] {
+        let folder = outside.path().join(name.replace('/', "-"));
+        write_all(&folder, &[("a.md".into(), b"a".to_vec()), (waiting.into(), vec![])]);
+        let peek = super::peek_path(&folder).unwrap();
+        assert_eq!(peek.pending, [folder.join(name).to_string_lossy()]);
+        assert!(store.import_path(&folder).unwrap_err().to_string().contains("downloaded"));
+        assert_eq!(peek.desks.len(), usize::from(name == "Notes/b.md"), "a desk isn't mistaken for a folder of files");
+    }
+    let nothing = outside.path().join("nothing");
+    write_all(&nothing, &[("a.docx".into(), vec![]), (".b.docx.icloud".into(), vec![])]);
+    assert!(super::peek_path(&nothing).unwrap_err().to_string().contains("nothing in that folder"));
+    assert!(store.load_forest().unwrap().is_empty());
+    assert!(!dir.path().join("desks/.importing").exists());
+}
+
+#[test]
+fn a_peek_names_every_desk_in_a_zip() {
+    let mut files = under("desks/a/", desk_files("hush"));
+    let small = node("b", "desk", "Letters", None, vec![]);
+    files.push(("desks/b/.hush/tree.json".into(), serde_json::to_vec(&small).unwrap()));
+    let mut names = super::peek_zip(Cursor::new(zip_of(&files))).unwrap().desks;
+    names.sort();
+    assert_eq!(names, ["Letters", "Thesis"]);
+    assert!(super::peek_zip(Cursor::new(zip_of(&[("a.md", "a")]))).unwrap_err().to_string().contains("no desk"));
+}
