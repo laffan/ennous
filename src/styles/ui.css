@@ -214,7 +214,7 @@
 /* ---- Segmented: one field cut into cells, round only at its ends ---- */
 
 .ui-segmented { display: inline-flex; border-radius: var(--ui-radius); overflow: hidden; background: var(--ui-field); }
-.ui-segmented button {
+.ui-segmented > button {
   flex: 1 0 auto;
   display: grid;
   place-items: center;
@@ -227,14 +227,20 @@
   color: var(--ui-ink-2);
   white-space: nowrap;
 }
-.ui-segmented button:hover { background: var(--ui-hover); }
-.ui-segmented button[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-ink); font-weight: 600; }
-.ui-segmented button:focus-visible { outline-offset: -2px; }
+.ui-segmented > button:hover { background: var(--ui-hover); }
+.ui-segmented > button[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-ink); font-weight: 600; }
+.ui-segmented > button:focus-visible { outline-offset: -2px; }
 .ui-segmented svg { width: 16px; height: 16px; }
 /* Each with a line to say what it does. */
 .ui-segmented.is-stacked { display: grid; }
-.ui-segmented.is-stacked button { justify-items: start; gap: 1px; height: auto; padding: 8px 12px; text-align: left; white-space: normal; }
+.ui-segmented.is-stacked > button { justify-items: start; gap: 1px; height: auto; padding: 8px 12px; text-align: left; white-space: normal; }
 .ui-segmented.is-stacked .ui-help { font-weight: 400; }
+/* What only one of them needs, going on from it while it is pressed. */
+.ui-segmented-more { display: none; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 12px 10px; background: var(--ui-selected); }
+.ui-segmented > [aria-pressed="true"] + .ui-segmented-more { display: flex; }
+.ui-segmented-more > .ui-help { flex: 1 0 100%; }
+/* Secondary text is too faint on the shading. */
+.ui-segmented.is-stacked > [aria-pressed="true"], .ui-segmented-more { --ui-ink-2: var(--ui-ink); }
 
 /* ---- Menus and fields ---- */
 
@@ -272,7 +278,7 @@ textarea.ui-field { height: auto; padding: 8px; line-height: 1.5; resize: vertic
   white-space: nowrap;
 }
 .ui-button:hover:not(:disabled) { background: var(--ui-selected); }
-.ui-row .ui-button { height: var(--ui-control); padding: 0 10px; }
+.ui-row .ui-button, .ui-segmented-more .ui-button { height: var(--ui-control); padding: 0 10px; }
 .ui-button.quiet { padding: 0 8px; background: none; color: var(--ui-ink-2); }
 .ui-button.quiet:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-ink); }
 .ui-button.danger { color: var(--ui-danger, #c4262e); }

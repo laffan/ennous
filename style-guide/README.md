@@ -109,8 +109,9 @@ Use the builder, not hand-made markup.
   the knobless compact version, only for places a full slider can't fit.
 - **Choice of a few:** `segmented()`. Never underlined tabs. When a label alone
   doesn't say what an option does, give each a help line and they stack, as in
-  New desk's "Where should desk files be stored?". A row that only one option
-  needs comes under it, set in (`is-sub`).
+  New desk's "Where should desk files be stored?". What only one option needs
+  is part of it: under its help line, in the same shading, with no label of
+  its own (`more`). Import, under it, is the same control.
 - **Choice of many:** `select()` or `openMenu()`.
 - **Colour:** `colorDots()` for one of a set; `.ui-swatch` with the in-app
   picker (`ui/color-picker.js`) for any colour.

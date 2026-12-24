@@ -14,7 +14,9 @@
  *     started again (README-SYNC § desk identity); the dialog looks in the
  *     folder as soon as it is picked and says which of these it will be.
  *   - **Import.** Start with copies of the files in a folder or a desk
- *     backup (desk-transfer.js). What they are copied from is only read.
+ *     backup (desk-transfer.js), one or the other: each keeps what was
+ *     picked for it, and the one selected is the one imported. What they
+ *     are copied from is only read.
  *     With a folder to store the desk in as well, that one has to be
  *     empty.
  *   - **Backups** (desk-backup-field.js).
@@ -42,6 +44,11 @@ const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
 const UNTITLED = "Untitled desk";
 const WHERE = "Where should desk files be stored?";
+const FROM = "What should be imported?";
+
+/** What only one of a choice's options needs: something to pick, and what
+ *  there is to say about it. */
+const PICKER = `${folderPicker()}<p class="ui-help"></p>`;
 
 /** Open the dialog. Resolves to the new desk's id (the first, when a
  *  backup had several), or null if it was cancelled. The desk is the
@@ -129,6 +136,14 @@ function folderNote(folder, importing, desks) {
   return [`The desk takes the folder's name.${folder.files ? ` ${files(folder.files)} part of the desk.` : ""}`, true];
 }
 
+/** What importing from a folder or a backup does, `desks` being the names
+ *  of those found in the one picked. */
+function sourceNote(kind, desks) {
+  if (desks?.length > 1) return `It has ${desks.length} desks in it. Each becomes a new desk.`;
+  if (kind === "folder") return "Documents, notebooks, stacks, images and PDFs are copied. The folder stays as it is.";
+  return desks ? `The desk in it is “${desks[0]}”.` : "It can also be a desk you exported or archived, or a zip from Hush.";
+}
+
 /** `name`, or the first of "name (2)", "name (3)"… no desk has: what the
  *  import will call it (desk_transfer/import.rs). */
 function freeName(state, name) {
@@ -146,12 +161,17 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
     place: "app",
     folder: null, // { path, bookmark, kind, files }
     importing,
-    source: null, // { name, args, desks }
-    note: "", // why there is no source, or that one is being read
+    from: "folder",
+    // What each can be imported from: `picked` is { name, args }, `desks`
+    // the names of those in it once it has been read, `note` why not yet.
+    sources: { folder: {}, backup: {} },
   };
   const inFolder = () => it.place === "folder";
-  const imported = () => (it.importing && it.source?.desks) || [];
-  const ready = () => (!inFolder() || folderNote(it.folder, it.importing, imported().length)[1]) && (!it.importing || !!it.source);
+  const source = () => {
+    const { picked, desks } = it.sources[it.from];
+    return it.importing && desks ? { ...picked, desks } : null;
+  };
+  const ready = () => (!inFolder() || folderNote(it.folder, it.importing, source()?.desks.length)[1]) && (!it.importing || !!source());
 
   const d = openNameDialog({
     title: "New desk", placeholder: UNTITLED, initialValue: UNTITLED, width: 440, className: "new-desk", working: "Creating…",
@@ -160,16 +180,18 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
       + (IS_TAURI ? `<div class="ui-section new-desk-place"><p class="ui-label">${WHERE}</p>${
         segmented({ label: WHERE, value: it.place, options: [
           ["app", "App", "Ennous manages your desk files. (Default, no syncing)"],
-          ["folder", "Folder", "You select a folder to store the desk in."],
-        ] })}${
-        row({ label: "Folder", className: "is-form is-sub", control: folderPicker(), help: " " })}</div>${
-        row({ label: "Import", for: "new-desk-import", control: switchBox("new-desk-import", importing), help: "Start with copies of the files in a folder or a desk backup." })}${
-        row({ label: "From", className: "is-form is-sub new-desk-from", control: button("Folder…") + button("Desk backup…"), help: " " })}` : ""),
+          ["folder", "Folder", "You select a folder to store the desk in.", PICKER],
+        ] })}</div>${
+        row({ label: "Import", for: "new-desk-import", control: switchBox("new-desk-import", importing), help: "Start with copies of the files in a folder or a desk backup." })}<div class="new-desk-from">${
+        segmented({ label: FROM, value: it.from, options: [
+          ["folder", "Folder", "You select a folder to copy files from.", PICKER],
+          ["backup", "Desk Backup", "You select a desk backup to copy.", PICKER],
+        ] })}</div>` : ""),
     onConfirm: (name) => onCreate({
       name,
       icon: isCustomIcon(it.icon) && !iconButton.disabled ? it.icon : null,
       folder: inFolder() ? it.folder : null,
-      source: it.importing ? it.source : null,
+      source: source(),
       backup: backup?.value() || null,
     }),
   });
@@ -182,7 +204,7 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
   const paint = () => {
     shownIcon.innerHTML = isCustomIcon(it.icon) ? customIconSvg(it.icon, "new-desk-icon-glyph") : typeIcons.desk;
     if (!IS_TAURI) return;
-    const desks = imported();
+    const desks = source()?.desks || [];
     const joins = inFolder() && !it.importing && it.folder?.kind === "desk";
     // A desk opened from its folder, and each of several, has its own.
     iconButton.disabled = joins || desks.length > 1;
@@ -192,18 +214,24 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
     if (input.value !== name) input.value = name;
     input.disabled = theirs !== null;
 
-    syncSegmented(find(".ui-segmented"), it.place);
-    folderRow.hidden = !inFolder();
-    showFolder(folderRow.querySelector(".desk-folder-path"), it.folder?.path);
-    folderRow.querySelector(".ui-help").textContent = folderNote(it.folder, it.importing, desks.length)[0];
-    fromRow.hidden = !it.importing;
-    fromRow.querySelector(".ui-help").textContent = it.note || it.source?.name || "A desk backup can also be a desk you exported or archived, or a zip from Hush.";
+    syncSegmented(place, it.place);
+    showFolder(folderPart.querySelector(".desk-folder-path"), it.folder?.path);
+    folderPart.querySelector(".ui-help").textContent = folderNote(it.folder, it.importing, desks.length)[0];
+    from.hidden = !it.importing;
+    syncSegmented(from, it.from);
+    for (const [kind, { picked, desks: found, note }] of Object.entries(it.sources)) {
+      const part = partOf(from, kind);
+      showFolder(part.querySelector(".desk-folder-path"), picked?.args.path, kind === "backup" ? picked?.name : "");
+      part.querySelector(".ui-help").textContent = note || sourceNote(kind, found);
+    }
     d.button("ok").textContent = joins ? "Open" : "Create";
     d.sync();
   };
 
-  const folderRow = find(".new-desk-place .is-sub");
-  const fromRow = find(".new-desk-from");
+  const place = find(".new-desk-place");
+  const from = find(".new-desk-from");
+  const partOf = (choice, value) => choice.querySelector(`[data-value="${value}"] + .ui-segmented-more`);
+  const folderPart = IS_TAURI && partOf(place, "folder");
   input.addEventListener("input", () => { it.typed = input.value; });
   iconButton.addEventListener("click", () => openIconPicker({
     title: "Desk icon",
@@ -215,11 +243,13 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
   paint();
   if (!IS_TAURI) return;
 
-  find(".ui-segmented").addEventListener("click", (e) => {
-    const picked = e.target.closest("[data-value]")?.dataset.value;
-    if (picked) { it.place = picked; paint(); }
-  });
-  folderRow.querySelector("button").addEventListener("click", async () => {
+  for (const [choice, key] of [[place, "place"], [from, "from"]]) {
+    choice.addEventListener("click", (e) => {
+      const picked = e.target.closest("[data-value]")?.dataset.value;
+      if (picked) { it[key] = picked; paint(); }
+    });
+  }
+  folderPart.querySelector("button").addEventListener("click", async () => {
     try {
       const picked = await pickFolder("Choose a folder to store the desk in");
       if (picked) it.folder = { ...picked, ...(await peekDeskFolder(picked.path)) };
@@ -229,26 +259,24 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
     paint();
   });
   find("#new-desk-import").addEventListener("change", (e) => { it.importing = e.target.checked; paint(); });
-  const [fromFolder, fromZip] = fromRow.querySelectorAll("button");
-  for (const [b, pick] of [[fromFolder, pickImportFolder], [fromZip, pickImportZip]]) {
-    b.addEventListener("click", async () => {
+  for (const [kind, pick] of [["folder", pickImportFolder], ["backup", pickImportZip]]) {
+    const browse = partOf(from, kind).querySelector("button");
+    browse.addEventListener("click", async () => {
+      let picked = null;
       try {
-        const picked = await pick();
+        picked = await pick();
         if (!picked) return;
-        it.source = null;
-        it.note = `Reading “${picked.name}”…`;
-        fromFolder.disabled = fromZip.disabled = true;
+        it.sources[kind] = { picked, note: "Reading…" };
+        browse.disabled = true;
         paint();
-        it.source = { ...picked, desks: await peekImport(picked) };
-        it.note = "";
+        it.sources[kind] = { picked, desks: await peekImport(picked) };
       } catch (e) {
-        it.source = null;
-        it.note = errorText(e);
+        it.sources[kind] = { picked, note: errorText(e) };
       } finally {
-        fromFolder.disabled = fromZip.disabled = false;
+        browse.disabled = false;
         paint();
       }
     });
   }
-  if (importing) fromFolder.focus();
+  if (importing) partOf(from, it.from).querySelector("button").focus();
 }

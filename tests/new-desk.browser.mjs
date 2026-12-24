@@ -43,18 +43,21 @@ const open = async (page, label = 'New desk') => {
     box,
     name: box.locator('#ui-dialog-name'),
     icon: box.locator('.new-desk-icon + button'),
-    place: (v) => box.locator(`[data-value="${v}"]`),
-    folder: box.locator('.new-desk-place .is-sub'),
-    from: box.locator('.new-desk-from'),
+    place: (v) => box.locator(`.new-desk-place [data-value="${v}"]`),
+    folder: box.locator('.new-desk-place .ui-segmented-more'),
+    from: (v) => box.locator(`.new-desk-from [data-value="${v}"]`),
+    // What the kind of import selected needs.
+    source: box.locator('.new-desk-from .ui-segmented-more').locator('visible=true'),
     main: box.locator('.ui-dialog-foot .primary'),
     error: box.locator('.ui-dialog-error'),
     browse: async (picked, peek) => {
       await rust(page, { 'plugin:dialog|open': picked, desk_peek_folder: peek });
-      await looked(page, 'desk_peek_folder', () => box.locator('.new-desk-place .is-sub button').click());
+      await looked(page, 'desk_peek_folder', () => box.locator('.new-desk-place .ui-segmented-more button').click());
     },
-    take: async (picked, desks, which = 'Desk backup…') => {
+    take: async (picked, desks, kind = 'backup') => {
+      await box.locator(`.new-desk-from [data-value="${kind}"]`).click();
       await rust(page, { 'plugin:dialog|open': picked, desk_import_peek: { desks, pending: [] } });
-      await looked(page, 'desk_import_peek', () => box.locator('.new-desk-from').getByText(which).click());
+      await looked(page, 'desk_import_peek', () => box.locator('.new-desk-from .ui-segmented-more button').locator('visible=true').click());
     },
   };
 };
@@ -84,9 +87,9 @@ const gone = (page) => page.waitForFunction(() => !document.querySelector('.new-
   assert.equal(await d.place('app').getAttribute('aria-pressed'), 'true');
   assert.ok(!await page.locator('#new-desk-import').isChecked());
   assert.ok(await d.folder.isHidden());
-  assert.ok(await d.from.isHidden());
+  assert.ok(await d.from('folder').isHidden());
   const order = await d.box.locator('.ui-label, .ui-row > label').allTextContents();
-  assert.deepEqual(order.map((t) => t.trim()), ['Name', 'Icon', 'Where should desk files be stored?', 'Folder', 'Import', 'From', 'Backups', 'Folder']);
+  assert.deepEqual(order.map((t) => t.trim()), ['Name', 'Icon', 'Where should desk files be stored?', 'Import', 'Backups', 'Folder']);
   await page.keyboard.type('Weil');
   await page.keyboard.press('Enter');
   await gone(page);
@@ -173,19 +176,29 @@ console.log('folder ok');
 
   let d = await open(page, 'Import Desk');
   assert.ok(await page.locator('#new-desk-import').isChecked());
-  assert.ok(await d.from.isVisible());
+  assert.equal(await d.from('folder').getAttribute('aria-pressed'), 'true');
+  assert.equal(await d.source.count(), 1, 'only the one selected shows what it needs');
   assert.ok(await d.main.isDisabled(), 'something has to be picked');
 
   // What has nothing to import says so under the buttons.
   await page.evaluate((zip) => Object.assign(window.__rust, { 'plugin:dialog|open': zip, desk_import_peek: () => Promise.reject('There is no desk in that zip.') }), ZIP);
-  await d.from.getByText('Desk backup…').click();
-  await d.from.getByText('There is no desk in that zip.').waitFor();
+  await d.from('backup').click();
+  await d.source.locator('button').click();
+  await d.source.getByText('There is no desk in that zip.').waitFor();
   assert.ok(await d.main.isDisabled());
 
   // It brings its name, numbered when a desk here has it, until one is typed.
   await d.take(ZIP, ['Essays']);
-  await d.from.getByText('Letters 2026-12-01.zip').waitFor();
+  await d.source.getByText('Letters 2026-12-01.zip').waitFor();
   assert.equal(await d.name.inputValue(), 'Essays (2)');
+  // Each kind keeps its own pick, and the one selected is what counts.
+  await d.from('folder').click();
+  await d.source.getByText('None chosen').waitFor();
+  assert.ok(await d.main.isDisabled());
+  assert.equal(await d.name.inputValue(), 'Untitled desk');
+  await d.from('backup').click();
+  await d.source.getByText('Letters 2026-12-01.zip').waitFor();
+  assert.ok(await d.main.isEnabled());
   await d.name.fill('Old essays');
   await d.take(ZIP, ['Letters']);
   assert.equal(await d.name.inputValue(), 'Old essays');
@@ -197,7 +210,7 @@ console.log('folder ok');
 
   // A plain folder: what stayed behind is said.
   d = await open(page, 'Import Desk');
-  await d.take(THESIS, ['Thesis'], 'Folder…');
+  await d.take(THESIS, ['Thesis'], 'folder');
   assert.equal((await calls(page, 'plugin:dialog|open')).at(-1).options.directory, true);
   await imported([{ deskId: 'i2', name: 'Thesis (2)', plain: true, skipped: ['budget.xlsx'] }]);
   await d.main.click();

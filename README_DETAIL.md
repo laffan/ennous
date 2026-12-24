@@ -194,8 +194,8 @@ Older backups thin out the way document versions do — every one from the last 
 
 **Import** in the **New desk** dialog starts the desk with copies of what a folder or a desk backup holds; **Import Desk** (`⌘P`) opens the dialog with it switched on. What you import from is only read, and the new desk is separate from it — importing beside the original changes nothing in it — and links between its files point at its own copies. It takes the original's name, with a number after it if a desk here has that name already, unless you type another. It can be stored in the app or in a folder like any other new desk; the folder has to be empty.
 
-- **Desk backup…** takes a backup, a desk you exported or archived, or a **Backup App Data** zip, which makes a new desk of each desk in it (in the app only).
-- **Folder…** takes a desk's folder, or any other folder: the documents (`.md`, `.markdown`, `.txt`), notebooks, stacks, images and PDFs in it are copied with their folders. Anything Ennous can't open stays behind, and Ennous lists it.
+- **Desk Backup** takes a backup, a desk you exported or archived, or a **Backup App Data** zip, which makes a new desk of each desk in it (in the app only).
+- **Folder** takes a desk's folder, or any other folder: the documents (`.md`, `.markdown`, `.txt`), notebooks, stacks, images and PDFs in it are copied with their folders. Anything Ennous can't open stays behind, and Ennous lists it.
 
 **Desks from Hush** (what Ennous used to be called) import the same way and are converted as they come in: notebooks, stacks, links and version history all become Ennous's. Any of these will do:
 

@@ -88,7 +88,8 @@ async function importing() {
   });
   await page.evaluate(() => { window.__failing = true; });
   await palette(page, 'Import Desk');
-  await page.locator('.new-desk-from').getByText('Desk backup…').click();
+  await page.locator('.new-desk-from [data-value="backup"]').click();
+  await page.locator('.new-desk-from').getByText('Browse…').locator('visible=true').click();
   await page.locator('.new-desk-from').getByText('old.husharchive').waitFor();
   await page.locator('.new-desk .primary').click();
   await page.locator('.new-desk .ui-dialog-error').getByText('no desk in that zip').waitFor();

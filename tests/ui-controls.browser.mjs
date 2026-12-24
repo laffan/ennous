@@ -36,6 +36,21 @@ const controls = await page.evaluate(async () => {
 });
 assert.deepEqual(controls, { before: '25.0%', after: '75.0%', label: 1, y: '2', opt: 'a"<', pressed: 'r', on: true, off: false });
 
+// Options with a line each: what one of them needs shows while it is
+// pressed, and its text is as strong there as the label's.
+const stacked = await page.evaluate(async () => {
+  const c = await import('/src/ui/controls.js');
+  const s = document.getElementById('s');
+  s.innerHTML = c.segmented({ options: [['a', 'A', 'one'], ['b', 'B', 'two', '<p class="ui-help">more</p>']], value: 'a', label: 'Where' });
+  const group = s.firstElementChild, more = s.querySelector('.ui-segmented-more');
+  const ink = getComputedStyle(s).color, help = (el) => getComputedStyle(el.querySelector('.ui-help')).color === ink;
+  const [a, b] = group.querySelectorAll('button');
+  const before = { shown: more.offsetHeight > 0, a: help(a), b: help(b) };
+  c.syncSegmented(group, 'b');
+  return [before, { shown: more.offsetHeight > 0, a: help(a), b: help(b), more: help(more) }];
+});
+assert.deepEqual(stacked, [{ shown: false, a: true, b: false }, { shown: true, a: false, b: true, more: true }]);
+
 // Popover: stays in the window, one at a time, and every way out of it.
 await page.evaluate(async () => {
   const { openPopover } = await import('/src/ui/popover.js');

@@ -120,11 +120,12 @@ export function select(id, options, value, extra) {
 
 /** One of a few, side by side. The buttons carry `data-value`. Options
  *  that need a line to say what they do (`[value, label, help]`) are
- *  stacked, the line under each label. */
+ *  stacked, the line under each label. A fourth item is what only that
+ *  option needs: it shows under it, in its shading, while it is pressed. */
 export function segmented({ options, value, label, attrs: extra }) {
   const stacked = options.some(([, , help]) => help);
-  return `<div class="ui-segmented${stacked ? " is-stacked" : ""}" role="group"${attrs({ "aria-label": label, ...extra })}>${options.map(([v, text, help]) =>
-    `<button type="button"${attrs({ "data-value": v, "aria-pressed": String(String(v) === String(value)) })}>${text}${help ? `<span class="ui-help">${help}</span>` : ""}</button>`).join("")}</div>`;
+  return `<div class="ui-segmented${stacked ? " is-stacked" : ""}" role="group"${attrs({ "aria-label": label, ...extra })}>${options.map(([v, text, help, more]) =>
+    `<button type="button"${attrs({ "data-value": v, "aria-pressed": String(String(v) === String(value)) })}>${text}${help ? `<span class="ui-help">${help}</span>` : ""}</button>${more ? `<div class="ui-segmented-more">${more}</div>` : ""}`).join("")}</div>`;
 }
 
 /** Press the button for `value`, and no other. */

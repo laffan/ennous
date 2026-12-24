@@ -17,11 +17,12 @@ import {
   backupsAvailable, chooseBackupFolder, defaultBackupFolder, getBackupTarget, setDeskBackupTarget,
 } from "../sync/desk-backups.js";
 
-/** A folder and the button that picks another, for a row's control. */
+/** What was picked and the button that picks another. */
 export const folderPicker = () => `<span class="desk-folder-path"></span>${button("Browse…")}`;
 
-export function showFolder(pathEl, path) {
-  pathEl.textContent = path ? shortPath(path) : "None chosen";
+/** Show a folder's path there, or `name` for what goes by its name. */
+export function showFolder(pathEl, path, name = "") {
+  pathEl.textContent = name || (path ? shortPath(path) : "None chosen");
   pathEl.title = path || "";
 }
 
