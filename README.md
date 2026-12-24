@@ -6,6 +6,8 @@ PDF support, and sync through any folder provider you already use (iCloud
 Drive, Dropbox, and so on). Most actions go through the command palette
 (`⌘P`).
 
+All interface work must follow the visual rules in [style-guide/README.md](style-guide/README.md).
+
 ## Installation
 
 Download the installer for your system from the
