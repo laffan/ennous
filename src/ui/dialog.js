@@ -11,6 +11,7 @@
  * (dialog-keys.js, which also shows the keys while ⌘ is held).
  */
 import { button, escAttr as esc, installNumberFields, installSliderFill, row } from "./controls.js";
+import { chevronSvg } from "./chevron.js";
 import { DESTROYS, installDialogKeys } from "./dialog-keys.js";
 
 const open = [];
@@ -154,23 +155,55 @@ export const showNotice = (title, message = "") => new Promise((resolve) => {
 /** What went wrong, for a notice's message. */
 export const errorText = (e) => String(e?.message || e || "");
 
-/** Pick one of a few, each a label over a line about it: `options` is
- *  `[{ id, label, detail }]`, and `onPick` gets the chosen id. */
-export function showChoiceModal({ title, message = "", options = [], onPick, onCancel }) {
+/** A decision between a few paths, each option the action itself
+ *  (style-guide/README.md, "Decision dialogs"). Clicking one takes it;
+ *  nothing is picked first and the only button is Cancel.
+ *
+ *  `options` is `[{ id, label, facts, line, confirm }]`: `label` the
+ *  action in a few words, then either `facts`, up to three
+ *  `{ name, value, danger }` with the same names in every option, or one
+ *  short `line`. A `danger` fact is one that can't be undone. `confirm:
+ *  { title, message }` asks once more, over this dialog, on a red button
+ *  named for the action; Cancel there comes back to the options.
+ *  `help` is one line of advice under them, `cancelLabel` what Cancel
+ *  does when it does more than close ("Decide later"). `onPick` gets the
+ *  chosen id. Arrow keys move between options, Return takes one. */
+export function showChoiceModal({ title, message = "", options = [], help = "", cancelLabel = "Cancel", onPick, onCancel }) {
+  const body = (o) => (o.facts?.length
+    ? `<dl class="ui-choice-facts">${o.facts.map((f) => `<dt>${esc(f.name)}</dt><dd${f.danger ? ' class="is-danger"' : ""}>${esc(f.value)}</dd>`).join("")}</dl>`
+    : o.line ? `<span class="ui-help">${esc(o.line)}</span>` : "");
   const d = openDialog({
-    title, onCancel,
+    title, onCancel, cancelLabel,
     body: `${text(message)}<div class="ui-choices">${options.map((o) => `
-      <button type="button" class="ui-choice" data-choice="${esc(o.id)}"><span class="ui-choice-label">${esc(o.label)}</span>${
-        o.detail ? `<span class="ui-help">${esc(o.detail)}</span>` : ""}</button>`).join("")}</div>`,
+      <button type="button" class="ui-choice" data-choice="${esc(o.id)}"><span class="ui-choice-label">${esc(o.label)}</span>${body(o)}${chevronSvg("right")}</button>`).join("")}</div>${
+      help ? `<p class="ui-help ui-choices-help">${esc(help)}</p>` : ""}`,
   });
+  const buttons = () => [...d.el.querySelectorAll(".ui-choice")];
+  const take = (id) => {
+    // Gone before handing off: the branch picked usually opens its own.
+    d.close();
+    onPick?.(id);
+  };
   d.el.addEventListener("click", (e) => {
     const choice = e.target.closest(".ui-choice");
     if (!choice) return;
-    // Gone before handing off: the branch picked usually opens its own.
-    d.close();
-    onPick?.(choice.dataset.choice);
+    const o = options.find((x) => String(x.id) === choice.dataset.choice);
+    if (!o?.confirm) { take(choice.dataset.choice); return; }
+    showConfirmModal({
+      title: o.confirm.title, message: o.confirm.message, confirmLabel: o.label, danger: true,
+      onConfirm: () => take(choice.dataset.choice),
+      onCancel: () => choice.focus(),
+    });
   });
-  d.el.querySelector(".ui-choice")?.focus();
+  d.el.querySelector(".ui-choices")?.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const all = buttons();
+    const at = all.indexOf(document.activeElement);
+    if (at < 0) return;
+    e.preventDefault();
+    all[(at + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus();
+  });
+  buttons()[0]?.focus();
 }
 
 /** A dialog with a name to type, and whatever `rows` come under it. The

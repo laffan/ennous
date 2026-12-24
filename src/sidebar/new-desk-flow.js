@@ -107,19 +107,11 @@ export function startNewDeskFlow(state, { onCreated } = {}) {
     showChoiceModal({
       title: "New desk",
       message: "Where should this desk live?",
+      help: "To share a desk with another device, choose the folder that device already syncs, "
+        + "in iCloud Drive, Dropbox or Syncthing.",
       options: [
-        {
-          id: "internal",
-          label: "Internal",
-          detail: "Stored inside Ennous. The usual choice — you name it, and can rename it later.",
-        },
-        {
-          id: "local",
-          label: "Use Local Folder as Desk…",
-          detail: "The folder you pick becomes the desk — it takes that folder's name, and any files "
-            + "already inside come with it. Pick a folder your other device already keeps a desk in "
-            + "(iCloud Drive, Dropbox, Syncthing) and you join that desk, files and history intact.",
-        },
+        { id: "internal", label: "Inside Ennous", line: "The usual choice. You name it next." },
+        { id: "local", label: "In a folder on disk…", line: "The folder becomes the desk, files and all." },
       ],
       onPick: async (choice) => {
         if (choice === "internal") { internal(); return; }

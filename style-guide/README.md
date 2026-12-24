@@ -143,11 +143,13 @@ interactive guide shows four of them working.
   short confirmation (`askConfirm`) that names the action on a danger
   button, beside Cancel.
 
-`showChoiceModal` doesn't follow this yet: it takes one `detail` string per
-option, and "Move the files into Ennous" runs without asking again.
-Bringing it and its dialogs (making a
-desk internal, the two edit conflicts in `sync/doc-conflict.js`, new desk,
-convert project) into line is app work still to do.
+`showChoiceModal` draws this: each option takes `facts` (`{ name, value,
+danger }`) or one `line`, and `confirm: { title, message }` for one that
+can't be undone; the dialog takes `help` and `cancelLabel`. Its five
+dialogs follow it: making a desk internal (`sync/desk-internalize.js`), the
+two edit conflicts (`sync/doc-conflict.js`), new desk
+(`sidebar/new-desk-flow.js`) and convert project
+(`sidebar/files-panel-actions.js`).
 
 ## Patterns to keep
 
