@@ -1,0 +1,66 @@
+{
+  "name": "Matrix",
+  "themeId": null,
+  "fontFamily": "iA Writer Mono",
+  "fontSize": null,
+  "lineHeight": null,
+  "colorOverrides": {},
+  "lightThemeId": "solsticeEstival",
+  "darkThemeId": "darkGreenJungle",
+  "lightColors": {
+    "header": "#1b3c3c",
+    "cursor": "#1b3c3c",
+    "fg": "#1b3c3c",
+    "selection": "#c8c8c8",
+    "bg": "#a6eeb2"
+  },
+  "darkColors": {
+    "fg": "#daffb3",
+    "cursor": "#d4d4d4",
+    "header": "#a2d99a",
+    "bg": "#18211e",
+    "selection": "#3a3a3a"
+  },
+  "blockCursor": null,
+  "blockCursorColor": null,
+  "cursorMode": null,
+  "cursorGlow": null,
+  "cursorGlowLight": null,
+  "cursorGlowDark": null,
+  "cursorGlowIntensity": null,
+  "cursorBlink": null,
+  "cursorIdleAnimation": null,
+  "suppressHeaderSize": true,
+  "suppressHeaderColor": null,
+  "underlineHeaders": true,
+  "headerScale": null,
+  "headingSize": null,
+  "lineIndicator": null,
+  "lineIndicatorUnderlineThickness": null,
+  "lineIndicatorHighlightThickness": null,
+  "lineIndicatorFullWidth": null,
+  "shaderLayer": null,
+  "postLayers": [
+    {
+      "blend": "normal",
+      "enabled": true,
+      "glow": 0.4,
+      "halo": 0.6,
+      "id": "layer_my0wm2v5_ij8fe",
+      "type": "glow"
+    },
+    {
+      "blend": "multiply",
+      "color": "#000000",
+      "enabled": true,
+      "id": "layer_my0wm6nc_pfljl",
+      "opacity": 0.29,
+      "spacing": 2,
+      "type": "scanlines"
+    }
+  ],
+  "postProcessingEnabled": true,
+  "backgroundImage": null,
+  "backgroundLayers": [],
+  "backgroundLayersEnabled": null
+}
