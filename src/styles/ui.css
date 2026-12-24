@@ -99,11 +99,19 @@
   .ui-panes { gap: 8px 0; }
   .ui-panes > * + * { padding: 8px 0 0; border: 0; border-top: 1px solid var(--ui-line); }
 }
-/* Pick one of a few: each a label over a line about it. */
-.ui-choices { display: grid; gap: 6px; }
-.ui-choice { display: grid; gap: 2px; padding: 10px 12px; border: 0; border-radius: var(--ui-radius); background: var(--ui-field); text-align: left; }
+/* A decision: each option the action, what it does under it, and a
+   chevron; a click takes it (style-guide/README.md, "Decision dialogs"). */
+.ui-choices { display: grid; gap: 4px; }
+.ui-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--ui-radius); background: var(--ui-field); color: var(--ui-ink); text-align: left; cursor: pointer; }
 .ui-choice:hover, .ui-choice:focus-visible { background: var(--ui-selected); }
+.ui-choice > :not(svg) { grid-column: 1; }
+.ui-choice > svg { grid-column: 2; grid-row: 1 / span 2; color: var(--ui-ink-2); }
 .ui-choice-label { font-weight: 600; }
+.ui-choice-facts { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 12px; line-height: 1.45; }
+.ui-choice-facts dt { color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.ui-choice-facts dd { margin: 0; }
+.ui-choice-facts .is-danger { color: var(--ui-danger, #c4262e); }
+.ui-choices + .ui-choices-help { margin-top: 12px; }
 /* ⌘ held: each option's key (ui/dialog-keys.js). */
 .ui-key-hint { margin-left: 7px; font: 500 10.5px/1 system-ui, sans-serif; opacity: 0.6; }
 .ui-dialog { padding: 20px; background: var(--ui-surface); border-radius: var(--ui-radius-dialog); box-shadow: var(--ui-shadow-dialog); }

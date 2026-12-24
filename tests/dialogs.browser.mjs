@@ -90,14 +90,46 @@ await shot('location');
 await page.keyboard.press('Escape');
 
 // A choice.
-await call('/src/ui/dialog.js', 'showChoiceModal', { title: 'New desk', message: 'Where should this desk live?', onPick: true, onCancel: true, options: [
-  { id: 'internal', label: 'Internal', detail: 'Stored inside Ennous. The usual choice — you name it, and can rename it later.' },
-  { id: 'local', label: 'Use Local Folder as Desk…', detail: "The folder you pick becomes the desk — it takes that folder's name, and any files already inside come with it." }] });
+await call('/src/ui/dialog.js', 'showChoiceModal', { title: 'New desk', message: 'Where should this desk live?', onPick: true, onCancel: true,
+  help: 'To share a desk with another device, choose the folder that device already syncs.', options: [
+  { id: 'internal', label: 'Inside Ennous', line: 'The usual choice. You name it next.' },
+  { id: 'local', label: 'In a folder on disk…', line: 'The folder becomes the desk, files and all.' }] });
+assert.equal(await page.locator('.ui-choice svg').count(), 2, 'every option has its chevron');
+assert.deepEqual(await page.locator('.ui-dialog-foot button').allTextContents(), ['Cancel'], 'Cancel is the only button');
 await page.keyboard.down('Meta');
 await shot('choice');
-await page.keyboard.press('u');
+await page.keyboard.press('i');
 await page.keyboard.up('Meta');
 assert.deepEqual(await got(), ['onPick', 'local']);
+
+// Arrow keys move between options and Return takes one.
+await call('/src/ui/dialog.js', 'showChoiceModal', { title: '“Notes” is gone from the desk folder', cancelLabel: 'Decide later', onPick: true, onCancel: true, options: [
+  { id: 'new', label: 'Save as a new document', line: 'Same place, same name.' },
+  { id: 'drop', label: 'Let it go', line: 'Nothing is written.' }] });
+assert.deepEqual(await page.locator('.ui-dialog-foot button').allTextContents(), ['Decide later']);
+await page.keyboard.press('ArrowDown');
+await page.keyboard.press('Enter');
+assert.deepEqual(await got(), ['onPick', 'drop']);
+assert.equal(await up(), 0);
+
+// One that can't be undone asks again on a red button; Cancel there comes back.
+await call('/src/ui/dialog.js', 'showChoiceModal', { title: 'Make “Channels” internal', onPick: true, onCancel: true, options: [
+  { id: 'copy', label: 'Copy into Ennous', facts: [{ name: 'The folder', value: 'Stays as it is' }, { name: 'Other devices', value: 'Keep using it' }] },
+  { id: 'move', label: 'Move into Ennous', facts: [{ name: 'The folder', value: 'No longer a desk', danger: true }, { name: 'Other devices', value: 'Lose the desk', danger: true }],
+    confirm: { title: 'Move “Channels” into Ennous?', message: "The folder stops being a desk, on this device and every other. This can't be undone." } }] });
+assert.equal(await page.locator('.ui-choice-facts .is-danger').count(), 2);
+await shot('choice-facts');
+await page.locator('.ui-choice').nth(1).click();
+assert.equal(await up(), 2);
+assert.equal(await page.locator('.ui-modal .primary.danger').textContent(), 'Move into Ennous');
+await shot('choice-confirm');
+await page.keyboard.press('Escape');
+assert.equal(await up(), 1);
+assert.equal(await got(), 'none', 'cancelling the confirmation takes nothing');
+await page.locator('.ui-choice').nth(1).click();
+await page.locator('.ui-modal .primary.danger').click();
+assert.deepEqual(await got(), ['onPick', 'move']);
+assert.equal(await up(), 0);
 
 // A new desk, with its icon picked in a dialog over it.
 await page.evaluate(() => { window.__answer = (cmd) => (cmd === 'desk_backup_default_folder' ? '/Users/someone/Documents/Ennous Backups' : undefined); });

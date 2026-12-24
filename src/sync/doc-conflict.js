@@ -213,13 +213,15 @@ async function ask(state, fileId, name, theirs, theirsHash) {
   await new Promise((done) => {
     showChoiceModal({
       title: `“${name}” changed on another device`,
-      message: "It was edited here and on another device, and the edits overlap. "
-        + "Both versions are already saved in Versions, whichever you choose.",
+      message: "Both devices edited it, and the edits overlap. Every version is kept in Versions, whichever you pick.",
+      cancelLabel: "Decide later",
       options: [
         { id: "both", label: "Keep both",
-          detail: `“${name}” takes the other device's version; this device's is saved beside it as a new document.` },
-        { id: "mine", label: "Keep this device's version", detail: "It replaces the other device's edits." },
-        { id: "theirs", label: "Use the other device's version", detail: "It replaces the edits made here." },
+          facts: [{ name: `In “${name}”`, value: "The other device's edits" }, { name: "Beside it", value: "A copy of yours" }] },
+        { id: "mine", label: "Keep mine",
+          facts: [{ name: `In “${name}”`, value: "Your edits" }, { name: "Beside it", value: "Nothing" }] },
+        { id: "theirs", label: "Use theirs",
+          facts: [{ name: `In “${name}”`, value: "The other device's edits" }, { name: "Beside it", value: "Nothing" }] },
       ],
       onPick: (choice) => { void choose(state, fileId, name, choice, theirs, theirsHash).finally(done); },
       onCancel: () => {
@@ -298,11 +300,11 @@ async function settleMissing(state, fileId, name, round) {
   await new Promise((done) => {
     showChoiceModal({
       title: `“${name}” is gone from the desk folder`,
-      message: "It was deleted or moved on another device while it had unsaved edits here. "
-        + "Your version is saved in Versions.",
+      message: "Another device deleted or moved it while it had unsaved edits here. Your version is in Versions.",
+      cancelLabel: "Decide later",
       options: [
-        { id: "new", label: "Keep my version as a new document", detail: "Saved in the same place, under the same name." },
-        { id: "drop", label: "Let it go", detail: "Nothing is written. Your version stays in Versions." },
+        { id: "new", label: "Save as a new document", line: "Same place, same name." },
+        { id: "drop", label: "Let it go", line: "Nothing is written." },
       ],
       onPick: async (choice) => {
         logActivity("files", "info", `"${name}" was gone from disk: ${choice}`, { fileId });

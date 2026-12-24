@@ -141,17 +141,25 @@ export function handleConvertProjectToDoc(nodeId, state, refreshAfter) {
   if (!node) return;
   showConfirmModal({
     title: `Convert “${node.name}” to a document?`,
-    message: "Each document in the project will become a tab in the new document. Non-document files will be moved to a separate folder.",
+    message: "Each document in the project will become a tab in the new document, and their saved versions are deleted. "
+      + "Non-document files will be moved to a separate folder. This can't be undone.",
     confirmLabel: "Convert",
+    danger: true,
     onConfirm: () => state.convertProjectToDoc(nodeId).then(() => refreshAfter()),
   });
 }
 
 /** What a project can become, as the Convert Project chooser lists it. */
 const PROJECT_CONVERSIONS = {
-  folder: { label: "Folder", detail: "The files stay where they are, without the project's joined view, custom order or numbering." },
-  desk: { label: "Desk", detail: "A desk of its own, with everything in the project in it." },
-  doc: { label: "Tabbed Doc", detail: "One document, each of the project's documents a tab of it. Other files move to a folder beside it." },
+  folder: { label: "Make it a folder", facts: [
+    { name: "Documents", value: "Stay where they are" },
+    { name: "The project", value: "Loses its joined view, order and numbering" }] },
+  desk: { label: "Make it a desk", facts: [
+    { name: "Documents", value: "Copied into a new desk" },
+    { name: "The project", value: "Kept in this desk's Archive" }] },
+  doc: { label: "Make it one document", facts: [
+    { name: "Documents", value: "Become its tabs; their versions are deleted", danger: true },
+    { name: "The project", value: "Replaced; other files go in a folder beside it" }] },
 };
 
 /** The project row menu's single "Convert to…": a chooser over every
@@ -164,7 +172,7 @@ export function handleConvertProject(nodeId, targets, state, onPick) {
   const options = (targets || []).filter((t) => PROJECT_CONVERSIONS[t])
     .map((t) => ({ id: t, ...PROJECT_CONVERSIONS[t] }));
   if (!options.length) return;
-  showChoiceModal({ title: "Convert Project", message: `Turn “${node.name}” into:`, options, onPick });
+  showChoiceModal({ title: `Convert “${node.name}”`, message: "Everything in it comes along, whichever you pick.", options, onPick });
 }
 
 export function handleDuplicate(nodeId, state, refreshAfter) {

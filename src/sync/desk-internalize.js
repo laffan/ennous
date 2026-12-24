@@ -33,19 +33,24 @@ export async function convertLocalDeskToInternal(state, deskId) {
   const { showChoiceModal } = await import("../ui/dialog.js");
   showChoiceModal({
     title: `Make “${name}” internal`,
-    message: "An internal desk lives inside Ennous rather than in a folder on disk.",
+    message: "An internal desk lives inside Ennous, not in a folder on disk.",
     options: [
       {
         id: "copy",
-        label: "Copy into Ennous, leave the folder",
-        detail: "A new internal desk with everything in this one. The folder on disk stays exactly as it is, "
-          + "for any other device still using it; this device simply stops using it.",
+        label: "Copy into Ennous",
+        facts: [{ name: "The folder", value: "Stays as it is" }, { name: "Other devices", value: "Keep using it" }],
       },
       {
         id: "move",
-        label: "Move the files into Ennous",
-        detail: "The desk's files move out of the folder into Ennous. The folder is no longer a desk — "
-          + "on this device or any other.",
+        label: "Move into Ennous",
+        facts: [
+          { name: "The folder", value: "No longer a desk", danger: true },
+          { name: "Other devices", value: "Lose the desk", danger: true },
+        ],
+        confirm: {
+          title: `Move “${name}” into Ennous?`,
+          message: "The folder stops being a desk, on this device and every other. This can't be undone.",
+        },
       },
     ],
     onPick: (choice) => {
