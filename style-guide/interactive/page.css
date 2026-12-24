@@ -189,3 +189,24 @@ mark.hit{background:light-dark(#ffd70055,#ffd70040);color:inherit;border-radius:
 #pdfw{flex:none;border-top:1px solid var(--ui-line);background:var(--ui-surface)}#pdfw.dock #pdfb{border-radius:0;box-shadow:none;background:none;min-height:40px;justify-content:safe center}#pdfw.dock #pdfb hr{margin:0 6px}#pdfw.float{padding:8px 12px;background:var(--ui-fill)}#pdfw.float #pdfb{width:fit-content;max-width:100%;margin:auto}
 .ti .sb .hv{opacity:0}.ti .sb:hover .hv,.ti .sb:focus-within .hv{opacity:1}.sb .tt{flex:1}@media(hover:none){.ti .sb .hv{opacity:1}}
 #pdfb>*{flex:none}
+
+/* Top bar: section menu on the left, style switcher on the right */
+#jump{flex:0 1 240px;height:36px;border:0;border-radius:8px;background-color:var(--quiet);color:var(--ink);font:inherit;padding:0 32px 0 12px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:10px;background-position:right 12px center;background-repeat:no-repeat}
+#jump:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#bar .in{flex-wrap:nowrap}#bar #look{margin-left:auto;flex:none}
+@media(max-width:560px){#bar .in{flex-wrap:wrap}#jump{flex:1 1 100%}#bar #look{margin-left:0}}
+
+/* Decision dialogs */
+#m-dd{display:grid;place-items:center;padding:48px 16px;min-height:520px}
+.dd{width:min(100%,400px)}
+.dd-m{margin:8px 0 14px;line-height:1.5}
+.dc-list{display:grid;gap:4px}
+.dc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:4px;width:100%;padding:10px 12px;border:0;border-radius:var(--ui-r);background:var(--ui-field);text-align:left;cursor:pointer}
+.dc:hover{background:var(--ui-hover)}
+.dc>.dc-l,.dc>.dc-f,.dc>.ui-help{grid-column:1}
+.dc-l{font-weight:600}
+.dc-f{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;margin:0;font-size:12px;line-height:1.45}
+.dc-f dt{color:var(--ui-ink-2)}.dc-f dd{margin:0}.dc-f .warn{color:var(--ui-danger)}
+.dc-chev{grid-column:2;grid-row:1/span 2;width:16px;height:16px;color:var(--ui-ink-2)}
+.dd-h{margin:10px 0 0}
