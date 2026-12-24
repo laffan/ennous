@@ -96,7 +96,7 @@ pub fn default_dark_theme() -> String {
     "dracula".to_string()
 }
 pub fn default_font_size() -> u32 {
-    16
+    20
 }
 pub fn default_line_height() -> f64 {
     1.5

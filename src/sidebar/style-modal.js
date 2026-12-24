@@ -13,7 +13,8 @@ import { renderColorTable, bindColorTable } from "./style-modal-colors.js";
 import { renderCursorSection, bindCursorSection } from "./style-modal-cursor.js";
 import { renderPostSection, bindPostSection, endPostPreview } from "./style-modal-post.js";
 import { renderLineIndicatorRows, bindLineIndicatorRows } from "./style-modal-line-indicator.js";
-import { renderBackgroundSection, bindBackgroundSection, downloadStyleJson, endBackgroundPreview } from "./style-modal-background.js";
+import { renderBackgroundSection, bindBackgroundSection, endBackgroundPreview } from "./style-modal-background.js";
+import { exportStyle } from "./style-transfer.js";
 import { field, menuField, onSlider, onSwitch, sliderField, switchField } from "./style-form.js";
 import { applyActiveStyle } from "../style-application.js";
 import { segmented } from "../ui/controls.js";
@@ -396,7 +397,7 @@ export function openStyleModal(state, existingStyle, onDone, { host: root, onDup
   }
 
   function styleActions() {
-    const exportIt = { label: "Export", onPick: () => { flushSave(); downloadStyleJson({ ...draft, name: draft.name || "Default" }); } };
+    const exportIt = { label: "Export", onPick: () => { flushSave(); void exportStyle({ ...draft, name: draft.name || "Default" }); } };
     const duplicate = { label: "Duplicate", onPick: () => { flushSave(); onDuplicate({ ...draft, name: draft.name || "Default" }); } };
     if (isDefault) return [duplicate, exportIt];
     const rename = { label: "Rename", onPick: () => form.querySelector("#style-name").select() };

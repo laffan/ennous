@@ -27,7 +27,7 @@
      meant to be felt rather than read, hence the very low alpha. There
      is no fill: an outline sits on the document's own background. */
   --outline-border: color-mix(in srgb, var(--style-fg, var(--fg)) 9%, transparent);
-  --font-size: 16px;
+  --font-size: 20px;
   --line-height: 1.5;
   --padding: 50px;
   --column-width: 800px;

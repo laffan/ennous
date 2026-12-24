@@ -15,7 +15,7 @@ export function createDefaultSettings() {
     hideSystemChrome: true,
     lightTheme: "smoothy",
     darkTheme: "dracula",
-    fontSize: 16,
+    fontSize: 20,
     lineHeight: 1.5,
     fontFamily: "iA Writer Quattro",
     normalizeHeaders: false,

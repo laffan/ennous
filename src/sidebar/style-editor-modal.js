@@ -6,6 +6,7 @@
  * makes it the one in use.
  */
 import { openStyleModal } from "./style-modal.js";
+import { pickStyleFile } from "./style-transfer.js";
 import { styleCardHtml, paintStyleCards } from "./style-rail-cards.js";
 import { button, installSliderFill, segmented } from "../ui/controls.js";
 import { ICON_CLOSE, iconButton } from "../ui/icons.js";
@@ -15,7 +16,7 @@ import appearanceAutoRaw from "./sidebar_icons/appearance-auto.svg?raw";
 import { isMidnightActive } from "../midnight/midnight-mode.js";
 import { setMidnightMode, chooseAppearance, currentAppearanceChoice } from "../midnight/midnight-controller.js";
 import { MIDNIGHT_ICON } from "../midnight/midnight-icon.js";
-import { showNotice } from "../ui/dialog.js";
+import { errorText, showNotice } from "../ui/dialog.js";
 
 const APPEARANCES = [["light", appearanceLightRaw, "Light"], ["dark", appearanceDarkRaw, "Dark"], ["auto", appearanceAutoRaw, "System"], ["midnight", MIDNIGHT_ICON, "Midnight"]];
 
@@ -188,12 +189,6 @@ export function openStyleEditorModal(state) {
   });
 
   // === Import styles from JSON ===
-  const importInput = document.createElement("input");
-  importInput.type = "file";
-  importInput.accept = "application/json,.json";
-  importInput.style.display = "none";
-  backdrop.appendChild(importInput);
-
   function importStylesFromText(text) {
     let data;
     try { data = JSON.parse(text); } catch { void showNotice("Couldn't import styles", "That isn't valid JSON."); return; }
@@ -223,14 +218,12 @@ export function openStyleEditorModal(state) {
     mountEditor();
   }
 
-  importInput.addEventListener("change", () => {
-    const file = importInput.files && importInput.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => { importStylesFromText(String(reader.result || "")); importInput.value = ""; };
-    reader.readAsText(file);
+  backdrop.querySelector('[data-rail="import"]').addEventListener("click", async () => {
+    try {
+      const text = await pickStyleFile();
+      if (text !== null && backdrop.isConnected) importStylesFromText(text);
+    } catch (e) { void showNotice("Couldn't import styles", errorText(e)); }
   });
-  backdrop.querySelector('[data-rail="import"]').addEventListener("click", () => importInput.click());
 
   renderRail();
   mountEditor();

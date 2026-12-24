@@ -1,5 +1,5 @@
 /**
- * Style editor — Background layers, and exporting a style as JSON.
+ * Style editor — Background layers.
  *
  * A style's `backgroundLayers` is an ordered array (index 0 = back) of
  * layer objects, each `{ id, type: "image" | "gradient" | "webgl" |
@@ -182,23 +182,4 @@ export function bindBackgroundSection(root, draft, scheduleSave, appearance) {
   // the style shown before it, and stops its animation.
   if ((draft.backgroundLayers || []).some((l) => l && l.enabled !== false) || _bgModulePromise) preview();
   return preview;
-}
-
-/** Serialize a style draft to a JSON file download (drops the id so an
- *  import always lands as a fresh style). Deep-cloned so nested layer
- *  objects (with their data-URL `src`) are captured by value. */
-export function downloadStyleJson(draft) {
-  const style = JSON.parse(JSON.stringify(draft));
-  delete style.id;
-  delete style._migrated;
-  const payload = { format: "ennous-style", version: 1, style };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${(draft.name || "style").replace(/[^\w.-]+/g, "-") || "style"}.ennous-style.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
