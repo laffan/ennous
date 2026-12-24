@@ -112,6 +112,9 @@ These came out of the proposal and apply wherever the same thing appears.
 
 - Floating bars (zen, notebook, find) are the same `.ui-bar`, cut into cells
   by full-height dividers. A command's shortcut sits inside the bar with it.
+- The PDF viewer's bar is docked in its own band under the pages, never
+  floating over them. Pages are fitted to the space above it, and in a
+  narrow pane the bar scrolls sideways and stays one row.
 - A setting that appears in two places uses the same name and the same
   control in both.
 - Flags are a coloured dot and text. A missing flag adds a tint of its own
@@ -128,12 +131,3 @@ These came out of the proposal and apply wherever the same thing appears.
 - The notebook's mini brush editor is the one deliberate exception to the
   shared sizes, because canvas matters more there than consistency. It
   still uses the shared colours and states.
-
-## Open decisions
-
-The proposal left these for Nate. Treat them as open; don't settle them in
-code without asking.
-
-- **PDF bar: docked or floating in its own band.** The proposal recommended
-  docked, since neither covers the page and docked leaves more room. The
-  current code ships docked, but the proposal recorded no final answer.
