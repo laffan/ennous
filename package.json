@@ -20,8 +20,10 @@
     "check:ios-mlkit": "node scripts/check-ios-mlkit.mjs",
     "ios:add-mlkit": "node scripts/ios-add-mlkit-pod.mjs",
     "ios:add-widgets": "node scripts/ios-add-widgets.mjs",
+    "ios:add-icloud": "node scripts/ios-add-icloud.mjs",
     "build:macos:widgets": "bash scripts/macos-build-widgets.sh",
     "build:macos:appstore": "bash scripts/macos-appstore.sh",
+    "build:macos:icloud": "bash scripts/macos-build-icloud.sh",
     "build:ios": "bash scripts/ios-deploy.sh",
     "build:ios:export": "tauri ios build --debug && ios-deploy --bundle src-tauri/gen/apple/build/arm64/Ennous.ipa"
   },

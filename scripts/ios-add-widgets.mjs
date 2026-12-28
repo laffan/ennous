@@ -26,9 +26,9 @@
  *      ios-add-mlkit-pod.mjs set up.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { execSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { addEntitlements, appTargetOf, readPlist, regenerate } from "./ios-project.mjs";
 
 /** Must match IOS_APP_GROUP in src-tauri/src/widgets.rs. */
 const ENNOUS_APP_GROUP = "group.io.natelaffan.ennouswriter";
@@ -64,12 +64,9 @@ let spec = original;
 // Drop anything an earlier run added, so the rest can assume a clean spec.
 spec = spec.replace(new RegExp(`^[ \\t]*${BEGIN}[\\s\\S]*?^[ \\t]*${END}[ \\t]*\\n?`, "gm"), "");
 spec = spec.replace(/^[ \t]*- target: EnnousWidgets[^\n]*\n/gm, "");
-spec = spec.replace(/^[ \t]*properties: \{.*\} # ennous-widgets\n/gm, "");
 
-// The app target is the one Tauri names <app>_iOS.
-const appTargetMatch = spec.match(/^  ([A-Za-z0-9_-]+_iOS):\s*$/m);
-if (!appTargetMatch) fail("Couldn't find the `<app>_iOS` target in project.yml.");
-const appTarget = appTargetMatch[1];
+const appTarget = appTargetOf(spec);
+if (!appTarget) fail("Couldn't find the `<app>_iOS` target in project.yml.");
 
 // Versions must match the app's, or App Store validation refuses the
 // bundle; the team must match for automatic signing to embed it.
@@ -124,34 +121,14 @@ const block = `
 spec = spec.replace(/\s*$/, "\n") + block;
 
 // 3. The app's own entitlements gain the App Group — in the spec, not in
-//    the file. XcodeGen *writes* every target's entitlements file from its
-//    `properties` on each generate, and the app target's entry names only
-//    the path, so a group added to the file by hand is wiped by the very
-//    `xcodegen generate` below: the app then has no container to write
-//    the snapshot into, and every widget sits at its empty state. (The
-//    first version of this script did exactly that.) Whatever the file
-//    already holds is carried into the properties so nothing else is
-//    lost, written as JSON — which YAML reads as a flow mapping.
-const entRel = `${appTarget}/${appTarget}.entitlements`;
-const entPath = resolve(appleDir, entRel);
-let entitlements = {};
-if (existsSync(entPath)) {
-  try {
-    entitlements = JSON.parse(execSync(`plutil -convert json -o - "${entPath}"`, { encoding: "utf8" }));
-  } catch {
-    console.warn(`Couldn't read ${entPath} with plutil; starting its entitlements from empty.`);
-  }
-}
-const groupsKey = "com.apple.security.application-groups";
-const groups = Array.isArray(entitlements[groupsKey]) ? entitlements[groupsKey] : [];
-if (!groups.includes(ENNOUS_APP_GROUP)) groups.push(ENNOUS_APP_GROUP);
-entitlements[groupsKey] = groups;
-const entPathRe = new RegExp(`^(    entitlements:\\s*\\n      path: ${entRel.replace(/[.]/g, "\\.")}[ \\t]*\\n)`, "m");
-if (!entPathRe.test(spec)) fail(`Couldn't find ${appTarget}'s entitlements entry (path: ${entRel}) in project.yml.`);
-if (new RegExp(`${entPathRe.source}      properties:`, "m").test(spec)) {
-  fail(`${appTarget}'s entitlements already declare properties in project.yml — add ${ENNOUS_APP_GROUP} to them by hand.`);
-}
-spec = spec.replace(entPathRe, `$1      properties: ${JSON.stringify(entitlements)} # ennous-widgets\n`);
+//    the file, or the very `xcodegen generate` below would wipe it: the
+//    app then has no container to write the snapshot into, and every
+//    widget sits at its empty state. (The first version of this script did
+//    exactly that.)
+try {
+  spec = addEntitlements(spec, { "com.apple.security.application-groups": [ENNOUS_APP_GROUP] },
+    readPlist(resolve(appleDir, `${appTarget}/${appTarget}.entitlements`)));
+} catch (e) { fail(e.message); }
 
 if (spec !== original) {
   writeFileSync(specPath, spec);
@@ -161,17 +138,6 @@ if (spec !== original) {
 }
 
 // 4. Regenerate the Xcode project, then put CocoaPods back on it.
-try {
-  execSync("xcodegen generate", { cwd: appleDir, stdio: "inherit" });
-} catch {
-  fail("`xcodegen generate` failed — install XcodeGen (`brew install xcodegen`, which `tauri ios init` needs too) and re-run.");
-}
-if (existsSync(resolve(appleDir, "Podfile"))) {
-  try {
-    execSync("pod install", { cwd: appleDir, stdio: "inherit" });
-  } catch {
-    fail("`pod install` failed — run it manually in src-tauri/gen/apple.");
-  }
-}
+try { regenerate(appleDir); } catch (e) { fail(e.message); }
 console.log(`\nDone. In Xcode, check that ${TARGET} signs with your team and that the App Group\n` +
   `${ENNOUS_APP_GROUP} is enabled for both ${appTarget} and ${TARGET}.`);

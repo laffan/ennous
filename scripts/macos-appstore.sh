@@ -16,12 +16,17 @@
 #   ENNOUS_APPSTORE_TARGET   Rust target. Default universal-apple-darwin
 #                          (Apple silicon + Intel); aarch64-apple-darwin
 #                          for Apple silicon only.
+#   ENNOUS_ICLOUD=1          Fail unless the build has iCloud. Without it the
+#                          profile decides: iCloud is in when the profile
+#                          grants the container, and left out otherwise.
+#   ENNOUS_ICLOUD=0          Leave iCloud out whatever the profile grants.
 #
 # What it does (README-TECHNICAL.md, "Mac App Store build"):
 #   1. Refuses an Xcode or macOS SDK older than 26: App Store Connect
 #      has required them for uploads since 28 April 2026.
 #   2. Fills in appstore/Entitlements.plist (sandbox, picked files,
-#      bookmarks, outbound network) with the team and bundle id, and
+#      bookmarks, outbound network) with the team and bundle id, adds
+#      iCloud when the profile has it (scripts/macos-icloud.sh), and
 #      writes a Tauri config overlay that signs with it and embeds the
 #      provisioning profile.
 #   3. Runs `tauri build` with src-tauri/tauri.appstore.conf.json (the
@@ -90,17 +95,30 @@ if [[ -n "$PROFILE_APP_ID" && "$PROFILE_APP_ID" != "$ENNOUS_TEAM_ID.$BUNDLE_ID" 
   fail "The provisioning profile is for $PROFILE_APP_ID, not $ENNOUS_TEAM_ID.$BUNDLE_ID."
 fi
 
+source scripts/macos-icloud.sh
+HAS_ICLOUD=""
+if [[ "${ENNOUS_ICLOUD:-}" != 0 ]] && icloud_granted "$OUT/profile.plist"; then
+  HAS_ICLOUD=1
+  icloud_entitle "$OUT/profile.plist" "$ENTITLEMENTS"
+  echo "▸ With iCloud ($ICLOUD_CONTAINER)"
+elif [[ "${ENNOUS_ICLOUD:-}" == 1 ]]; then
+  fail "The profile doesn't grant $ICLOUD_CONTAINER: turn on iCloud Documents with it for the App ID, then make the profile again."
+else
+  echo "▸ Without iCloud: the app won't mention it (README-TECHNICAL.md, \"iCloud builds\")"
+fi
+
 OVERLAY="$OUT/tauri.appstore.signing.json"
 node -e '
-  const [identity, entitlements, profile, buildNumber, out] = process.argv.slice(1);
+  const [identity, entitlements, profile, buildNumber, out, infoPlist] = process.argv.slice(1);
   const conf = { bundle: { macOS: {
     signingIdentity: identity,
     entitlements,
     bundleVersion: buildNumber,
     files: { "embedded.provisionprofile": profile },
+    ...(infoPlist && { infoPlist }),
   } } };
   require("fs").writeFileSync(out, JSON.stringify(conf, null, 2));
-' "$ENNOUS_APP_SIGN_IDENTITY" "$ENTITLEMENTS" "$PROFILE" "$BUILD_NUMBER" "$OVERLAY"
+' "$ENNOUS_APP_SIGN_IDENTITY" "$ENTITLEMENTS" "$PROFILE" "$BUILD_NUMBER" "$OVERLAY" "${HAS_ICLOUD:+$ICLOUD_INFO_PLIST}"
 
 # 3. Build. App Store builds aren't notarized (Apple signs them on
 #    upload), so keep Tauri's notarization credentials out of this run.
@@ -134,6 +152,7 @@ LINKED="$(xcrun otool -arch all -l "$BIN" | awk '/LC_BUILD_VERSION|LC_VERSION_MI
 while read -r linked; do
   (( ${linked%%.*} >= MIN_XCODE )) || fail "The binary was linked against the $linked SDK; App Store Connect wants $MIN_XCODE or later."
 done <<<"$LINKED"
+[[ -z "$HAS_ICLOUD" ]] || icloud_check "$APP"
 echo "  signature, sandbox, profile, manifests, Info.plist and SDK all check out"
 
 # 5. The installer package App Store Connect takes.

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  What an iCloud build is signed with on top of its other entitlements:
+  iCloud Documents, in Ennous's own container. Only a provisioning profile
+  that grants them makes this a signature the system will run, so it is
+  added by the scripts that have one (README-TECHNICAL.md, "iCloud
+  builds"), never to every build.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.io.natelaffan.ennouswriter</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudDocuments</string>
+	</array>
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array>
+		<string>iCloud.io.natelaffan.ennouswriter</string>
+	</array>
+</dict>
+</plist>

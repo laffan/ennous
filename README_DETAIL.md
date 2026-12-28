@@ -180,6 +180,10 @@ Pasting from Google Docs converts rich formatting to Markdown automatically, and
 
 There is no sync service. Every desk is a self-contained folder of ordinary files (`.md`, `.ennousnote`, `.ennousstack`), and a desk can operate from **any folder on disk** — point Ennous at an iCloud Drive, Dropbox, or Syncthing folder and let your provider move the bytes. **New desk** (`⌘P`) is both halves of that. Under the name and icon it asks where the desk's files should be stored: **App**, where Ennous manages them and nothing syncs, or **Folder**, one you pick. Pick a plain folder and it becomes a desk, under the folder's own name, with whatever was already inside it — its folders start closed in the sidebar, and if it already has an `Archive` folder Ennous asks whether to organize it into month and year folders (Cancel leaves it as it came, untouched by the tidying until you choose **Organize Archive** from the Archive's menu) — or pick the folder your other device already keeps a desk in and you join that desk — same files, same history. The dialog looks in the folder as you pick it and says which of these it will be before anything happens. A local desk is named by its folder and wears a small outlined map pin before its name in the desk dropdown, and both are yours to change afterwards: **Rename** a local desk and its folder is renamed with it, and **Move Local Folder…** puts the whole desk somewhere else. **Convert Local Desk to Internal** (`⌘P`, or **Make Internal…** in the desk's menu) is the way back, two ways: copy the desk into Ennous and leave the folder exactly as it is for any other device still using it, or move the files into Ennous, after which the folder is no longer a desk anywhere. Neither reports success until every file in the old folder has turned up in the new one — a move that loses one is undone rather than announced. Outside changes fold back into the sidebar live; conflicted copies resolve automatically into version history; files a provider hasn't delivered yet are held, never dropped. Typing a document's title renames its file only once you leave the title line (or the document), not at every pause, so a provider has one rename to carry rather than a string of them; and a file that turns up under a new name is given a couple of minutes for the bookkeeping that names it to arrive before it is taken for a new document — the far device's rename of a document being typed, delivered ahead of its index, used to appear as a second copy, push this device's copy to a `(2)` name and then ask about overwriting. A document edited on two devices at once — typically offline on one of them — is never silently overwritten: edits that don't overlap merge by themselves, and when they do overlap Ennous asks whether to keep this device's version, the other one, or both side by side, with both already saved in Versions whichever you pick. **Local Folder** mounts (**Add local folder** in the sidebar's + menu, marked with a small house) give you the same direct-folder access without desk semantics, and archived desks zip into single shareable files. Automatic recovery snapshots protect synced desks, and **Backup App Data** zips everything.
 
+**iCloud.** On a Mac, iPad or iPhone, in a version of Ennous built with iCloud, a desk can also be kept in iCloud without picking a folder. **New desk** has **iCloud** beside App and Folder, and **Move Desk to iCloud…** (`⌘P`, or the desk's menu) moves one that exists. The desk is then a folder of the same plain files, in a folder called Ennous in iCloud Drive, and every device signed in to the same iCloud account can open it. An iCloud desk wears a small cloud in the desk dropdown instead of the pin, and can be renamed on any device. If two devices save one document at the same moment, the newer save is shown and the other is in its version history. Everywhere else (Windows, Linux, and Mac versions built without iCloud) Ennous doesn't mention any of this.
+
+**Settings → Sync → Desks** lists every desk with where it is kept: in Ennous, in iCloud or in a folder. Changing it there moves the desk, after saying what that does to your other devices. Under the list are the desks in iCloud that this device doesn't have open, each with **Open here**; choosing **Not on this device** for a desk closes it here and leaves it in iCloud. When a desk is moved into or out of iCloud, all its files have to be on this device first: if some are still in iCloud, Ennous asks for them and says to try again.
+
 ## Backups
 
 A desk can keep **backups** — a zip of the whole desk, every hour while it changes, written to a folder you choose: another drive, a synced folder, anywhere outside Ennous. Internal and local desks alike. **New desk** offers it for both (**Backups**, on by default, with a Browse button for the folder; it starts as the folder you last chose, else `Documents/Ennous Backups`). **Desk Backup Folder…** in the command palette changes the folder or turns backups off.
@@ -263,6 +267,26 @@ npm run build:ios
 
 The iOS deployment floor lives in one place — `bundle.iOS.minimumSystemVersion` in `src-tauri/tauri.conf.json` (currently 15.5, which is what ML Kit needs). Tauri maps it to `IPHONEOS_DEPLOYMENT_TARGET` when it generates the Xcode project, `ios:init` holds the Podfile to the same number, and the Xcode build phase passes it on to the Swift packages. **`src-tauri/gen/apple` is generated and gitignored, so changing the floor means re-running `npm run ios:init`** — `build:ios` alone won't regenerate it.
 
+### With iCloud
+
+None of the builds above keep desks in iCloud unless they are signed for it, and one that isn't doesn't mention iCloud:
+
+```sh
+# Mac App Store: iCloud is in when the provisioning profile grants it. This fails when it doesn't.
+ENNOUS_ICLOUD=1 … npm run build:macos:appstore
+
+# macOS outside the App Store
+ENNOUS_SIGN_IDENTITY="Developer ID Application: Your Name (ABCDE12345)" \
+ENNOUS_PROVISION_PROFILE=path/to/Ennous_Developer_ID.provisionprofile \
+npm run build:macos:icloud
+
+# iOS
+npm run ios:init && npm run ios:add-icloud
+npm run build:ios
+```
+
+All three need the container `iCloud.io.natelaffan.ennouswriter` set up once in the Apple developer portal. The steps, and which build has what: README-TECHNICAL.md, **iCloud builds**.
+
 Xcode 27 also needs **swift-rs ≥ 1.0.8** (pinned in `src-tauri/Cargo.lock`). The three custom plugins' Swift packages are compiled by swift-rs, which up to 1.0.7 forced the iOS SDK on with `-Xswiftc -sdk`; Xcode 27's SwiftPM appends the host `-sdk`/`-target` *after* those, so the package built against the macOS sysroot with an iOS target and the whole thing collapsed on `UIKit`, `OpenGLES/EAGL.h` and `CoreServices/CSIdentityBase.h`. 1.0.8 passes `--triple` instead. Nothing in this repo can work around it — don't downgrade that lock entry.
 
 ## Data
@@ -272,7 +296,7 @@ Files and settings are stored in:
 - **macOS, Mac App Store version**: `~/Library/Containers/io.natelaffan.ennouswriter/Data/Library/Application Support/io.natelaffan.ennouswriter/` (the App Store version is sandboxed; the first time it opens, macOS moves the folder above into it)
 - **Linux**: `$XDG_DATA_HOME/io.natelaffan.ennouswriter/`
 
-Every desk is a folder of plain files inside that directory (or wherever you pointed a local desk), so your writing is never locked in.
+Every desk is a folder of plain files inside that directory (or wherever you pointed a local desk, or in iCloud Drive under Ennous for one kept there), so your writing is never locked in.
 
 ---
 

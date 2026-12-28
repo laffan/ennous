@@ -36,7 +36,7 @@ Ennous is a [Tauri v2](https://v2.tauri.app/) app (macOS + iOS/iPadOS) with a va
 | `edge-lights/` | Edge Lights (called Northern Lights while it was being built): the options, kinds, palettes and presets (`edge-lights-store.js`), on / off / preview (`edge-lights.js`), the WebGL overlay and its shader (`edge-lights-overlay.js`, `edge-lights-shader.js`, lazily imported), the modal and its presets rail (`edge-lights-presets.js`) (see **Edge Lights**) |
 | `cards/` | Cards — `<<<` … `>>>` markdown chunks shown as one component on Docs, canvases and Courier: the model, the card element, the Doc plugin and the layer that draws cards beside the text, the drags (header and canvas), delivery to named files, the sidebar's notebook index (see **Cards**) |
 | `links/` | Wikilink resolver/popup, citation popup, Zotero link menu, deep-link router |
-| `sync/` | Provider-agnostic sync core + local desk roots + Local Sync mounts + desk backups (`desk-backups.js`; the browser and the Backups field are `sidebar/desk-backup-*.js`) — see README-SYNC.md |
+| `sync/` | Provider-agnostic sync core + local desk roots + iCloud desks + Local Sync mounts + desk backups (`desk-backups.js`; the browser and the Backups field are `sidebar/desk-backup-*.js`) — see README-SYNC.md |
 | `editor/google-docs/` | Google Docs paste/copy converters (pure HTML ↔ Markdown). The OAuth / Drive link integration (`google-docs/`, `commands/google_docs.rs`) was removed before App Store submission; comments it imported stay readable (`editor/plugins/comment-anchors.js`, `ui/comments-panel.js`) |
 | `pdf/`, `zotero*` | PDF.js viewer (+ shelf, bookmarks, covers, folds, paged view, reading crop, find, outline, keys, per-PDF view state, suspend — see **PDF viewer**), Zotero API (`zotero/api.js`) + caches + the shared library browser |
 | `settings/` | Settings: a window on the desktop, a modal in the main window on iOS. `settings-window.js` holds the list of panes (`TAB_GROUPS`) and the bindings; each `settings-tabs-*.js` returns a pane's markup, built from `settings-markup.js` (`group`, `note`) and `ui/controls.js` (`row`, `switchBox`, `slider`, …). `tests/settings.browser.mjs` checks that every control saves its setting |
@@ -55,8 +55,9 @@ Ennous is a [Tauri v2](https://v2.tauri.app/) app (macOS + iOS/iPadOS) with a va
 | `lib.rs` | App setup, managed state (`Mutex<AppSettings>` + managers), plugin registration, tray, window events, `invoke_handler!` list |
 | `wire.rs` | The types the frontend sees: `TreeNode`, `FileEntry`, `FileSummary`. Re-exported from `lib.rs`, so `crate::TreeNode` still resolves |
 | `atomic.rs` | `write_atomic` / `write_atomic_str` — tmp + fsync + rename. **Every long-lived JSON/binary store writes through this**; worst case on crash is always "the previous version" |
-| `commands/` | Tauri command surface, grouped by domain (files, images, settings, snapshots, desks, desk_backups, desk_transfer, local_sync, zotero, window, backup, grammar, spellcheck, pdf_export, multi_window, diagnostics, handwriting) |
+| `commands/` | Tauri command surface, grouped by domain (files, images, settings, snapshots, desks, desk_backups, desk_transfer, icloud, local_sync, zotero, window, backup, grammar, spellcheck, pdf_export, multi_window, diagnostics, handwriting) |
 | `desk_*.rs` | The desk-folder store (including `desk_relocate.rs`, which renames and moves a local desk's folder) — see README-SYNC.md |
+| `icloud.rs` | Desks in Ennous's own iCloud container: whether this build and device can have any, opening the container, following a renamed folder, surfacing conflict versions — see README-SYNC.md, **iCloud desks** |
 | `settings.rs` + `settings/defaults.rs` | `AppSettings` (camelCase serde) + default-value fns |
 | `files.rs`, `images.rs`, `snapshots.rs` | fileId-keyed file CRUD, image storage, version snapshots |
 | `progress.rs`, `progress_diff.rs` | Words added per day, per file and section, read out of version history (see **Progress**) |
@@ -688,11 +689,39 @@ The App Store build runs in the App Sandbox; the direct-download build doesn't. 
 - **Files.** `src-tauri/appstore/` holds what only the App Store build carries: `Entitlements.plist` (a template: sandbox, `files.user-selected.read-write`, `files.bookmarks.app-scope`, `network.client`, and the application and team identifiers the script fills in), `container-migration.plist` and `PrivacyInfo.xcprivacy`. `src-tauri/tauri.appstore.conf.json` bundles the two manifests into `Contents/Resources`; the script writes a second overlay into `src-tauri/target/appstore/` with what is per team (signing identity, entitlements path, `embedded.provisionprofile`, `bundleVersion`) and passes both with `--config`.
 - **Shared with every build.** `bundle.category` (`Productivity`, which becomes `LSApplicationCategoryType`; the App Store requires one) and `src-tauri/Info.plist` (`ITSAppUsesNonExemptEncryption` = NO), which Tauri merges into the macOS bundle and the iOS app alike. The only encryption is HTTPS through the system's TLS: `reqwest` → `native-tls` → Security framework on both Apple targets. A crate that brings its own cipher changes that answer.
 - **Checks before the package is built:** Xcode and the macOS SDK are 26 or later (App Store Connect requires them since 28 April 2026, and the SDK the binary was linked with is read back from its load commands), the signature verifies, the sandbox entitlement and the provisioning profile are in, both manifests are in `Resources`, and the Info.plist has the category and the encryption key. The `.app` is signed by Tauri with the Apple Distribution identity; `productbuild` signs the `.pkg` with the installer identity. Tauri's notarization variables are unset for the build: App Store builds aren't notarized.
+- **iCloud** is in when the provisioning profile grants it (**iCloud builds**).
 - **Not in this build:** the macOS widgets (`macos-widgets` feature, `scripts/macos-build-widgets.sh`). They would need the App Group entitlement and the extension embedded and signed for the App Store as well.
 
 ### Privacy manifest
 
 One `PrivacyInfo.xcprivacy` serves both platforms. It declares no tracking and no collected data, and two required-reason API categories: **FileTimestamp** (`C617.1` files in the container, `3B52.1` files the user picked; the desk store, Local Folders, recovery and progress compare modification times, and Tauri's iOS file picker reads them) and **SystemBootTime** (`35F9.1`; `std::time::Instant`). Code that starts using another category on Apple's list (disk space, user defaults, active keyboards) needs an entry here, or the upload comes back with ITMS-91053. On iOS, `scripts/ios-apply-settings.mjs` copies it into `gen/apple/<app>_iOS/`, which XcodeGen (2.40.1 or later) puts in Copy Bundle Resources; the script checks that it did.
+
+## iCloud builds
+
+Desks can be kept in iCloud only in a build made for it, and a build that wasn't never mentions iCloud (README-SYNC.md, **iCloud desks**). The app is also downloaded by people without a Mac, and a build signed for iCloud without a provisioning profile that grants it doesn't start at all, so it is never the default. Windows and Linux builds, `npm run build:macos` and a plain `npm run ios:init` have none of it.
+
+`src-tauri/icloud/` holds the two files that make the difference, `Entitlements.plist` and `Info.plist`, and the build scripts add both or neither:
+
+| Build | iCloud when |
+|---|---|
+| `npm run build:macos:appstore` | The provisioning profile grants the container. `ENNOUS_ICLOUD=1` fails the build when it doesn't, `ENNOUS_ICLOUD=0` leaves it out either way |
+| `npm run build:macos:icloud` | Always. For the direct download (a Developer ID profile) or your own Mac (a development profile); refuses a profile without the container |
+| `release.yml` | Never, for now: it runs the ordinary build |
+| iOS | `npm run ios:add-icloud` was run after `npm run ios:init`. Before or after `ios:add-widgets` |
+
+`npm run build:macos:widgets` doesn't combine with it.
+
+**Once, in the Apple developer portal** (Certificates, Identifiers & Profiles, as Account Holder or Admin):
+
+1. Identifiers → **+** → iCloud Containers: register `iCloud.io.natelaffan.ennouswriter`. A container can't be deleted or renamed afterwards.
+2. Identifiers → the App ID `io.natelaffan.ennouswriter` → iCloud: tick it, choose **Include CloudKit support**, click Edit and select the container. Ennous doesn't use CloudKit, but the other choice (Compatible with Xcode 5) is the older scheme without named `iCloud.` containers.
+3. Make the app's provisioning profiles again. Changing the App ID makes the ones there are invalid, for every platform.
+
+**Two things that are easy to lose an afternoon to.** The system reads `NSUbiquitousContainers` again only when `CFBundleVersion` goes up, so a change to `icloud/Info.plist` needs a higher build number to show. And the Ennous folder appears in iCloud Drive only once there is a file in it.
+
+**Not verified here.** This was written without a Mac: the Rust type-checks for macOS and iOS and its logic is tested on Linux, and the scripts ran against stand-ins for Apple's tools. Signing, a real container, conflict versions and two devices sharing a desk still have to be tried on hardware, with a desk that is backed up.
+
+The container's name is written in four places (both plists, `icloud.rs`, `sync/icloud.js`) and follows the bundle ID; `tests/icloud-build.test.mjs` holds them together, and checks that no ordinary build config carries any of it.
 
 ## Platform gotchas (lessons learned)
 

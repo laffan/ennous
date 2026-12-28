@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Merged into the app's Info.plist by the builds that have iCloud, and by
+  no others (README-TECHNICAL.md, "iCloud builds"). It does two things:
+
+  - Shows Ennous's container as a folder called Ennous in iCloud Drive.
+    The system reads this when the app is first opened and again only when
+    CFBundleVersion goes up.
+  - Marks the build. Without it the app says nothing about iCloud anywhere
+    (src-tauri/src/icloud.rs).
+-->
+<plist version="1.0">
+<dict>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.io.natelaffan.ennouswriter</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Ennous</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
+</dict>
+</plist>
