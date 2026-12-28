@@ -5,8 +5,9 @@
  * the Rust side redirects all storage through `roots.json`, arms a
  * filesystem watcher on each root, and reconciles the tree disk-wins
  * when the folder changes underneath us. This module wraps the commands,
- * keeps `state.deskRoots` (deskId → path) cached for UI badges, and owns
- * the `desk-changed` watcher listener.
+ * keeps `state.deskRoots` (deskId → path) cached for UI badges, and
+ * reconciles a desk with its folder. When that runs (boot, the watcher,
+ * the foreground) is desk-roots-lifecycle.js's.
  *
  * iOS differs in exactly two ways, both handled here: folders are picked
  * through the icloud-folder plugin (which mints a security-scoped
@@ -18,6 +19,7 @@
 import { isIOSTauri } from "../command-palette-helpers.js";
 import { logActivity } from "../activity-log.js";
 import { errorText, showNotice } from "../ui/dialog.js";
+import { isICloudPath } from "./icloud.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -104,13 +106,6 @@ export async function setIosFolderWatch(path, on) {
   catch (_) { /* best effort */ }
 }
 
-/** Same folder? Darwin exposes one place as both `/private/var/…` and
- *  `/var/…`, and a trailing slash is noise. */
-function samePath(a, b) {
-  const norm = (p) => String(p || "").replace(/^\/private(?=\/)/, "").replace(/\/+$/, "");
-  return !!a && !!b && norm(a) === norm(b);
-}
-
 /** Last path segment of a picked folder — a local desk's name. Handles
  *  both separators and tolerates a trailing slash. */
 export function folderName(path) {
@@ -121,7 +116,7 @@ export function folderName(path) {
 /** Point a desk's name at its folder. Local desks are named by the
  *  folder they live in, so this is the only writer of a local desk's
  *  name — hence `force`, which steps past renameDesk's local guard. */
-async function adoptFolderName(state, deskId, path) {
+export async function adoptFolderName(state, deskId, path) {
   try {
     await state.renameDesk(deskId, folderName(path), { force: true });
   } catch (e) {
@@ -160,7 +155,7 @@ export function isLocalDesk(state, deskId) {
  *  The load is also where a desk's registration is repaired against the
  *  id its folder carries, so re-read the roots afterwards — that's what
  *  notices a re-key and re-arms the watchers. */
-async function reloadTree(state) {
+export async function reloadTree(state) {
   try {
     state.fileTree = await invoke("get_file_tree");
     state.emit("files-changed");
@@ -192,18 +187,17 @@ export async function moveDeskToFolder(state, deskId, { path, bookmark }) {
   await setIosFolderWatch(path, true);
 }
 
-/** Move a local desk's folder back into app data. */
+/** Move a local desk's folder back into app data. Throws Rust's refusal. */
 export async function makeDeskInternal(state, deskId) {
-  if (!IS_TAURI) return false;
-  await setIosFolderWatch(state.deskRoots?.[deskId], false);
+  const root = state.deskRoots?.[deskId];
+  await setIosFolderWatch(root, false);
   try {
     await invoke("desk_make_internal", { deskId });
   } catch (e) {
-    void showNotice("Couldn't make the desk internal", errorText(e));
-    return false;
+    await setIosFolderWatch(root, true);
+    throw e;
   }
   await refreshDeskRoots(state);
-  return true;
 }
 
 /** Open a picked folder (`pickFolder`'s `{ path, bookmark }`) **as** a
@@ -422,6 +416,12 @@ export async function reconcileDesk(state, deskId) {
     report = await invoke("desk_reconcile", { deskId });
   } catch (e) {
     console.warn("desk_reconcile failed:", e);
+    // An iCloud desk's folder isn't where it was: another device may have
+    // renamed the desk.
+    if (isICloudPath(state.deskRoots?.[deskId])) {
+      const { followMovedICloudDesks } = await import("./desk-roots-lifecycle.js");
+      if (await followMovedICloudDesks(state)) return;
+    }
     // "no tree for desk" / "index.json hasn't downloaded yet" on iOS
     // means the folder's own sidecars aren't on the device — nothing
     // else ever asks iCloud for them, so the desk would stay stuck.
@@ -492,209 +492,4 @@ export async function reconcileDesk(state, deskId) {
   } catch (_) {}
   const { reloadOpenSurfaces } = await import("./desk-reload.js");
   await reloadOpenSurfaces(state, deskId);
-}
-
-/** iOS boot: resolve every bookmarked root, which re-acquires
- *  security-scoped access (so plain Rust std::fs works on the folder for
- *  the rest of the run) and can surface a different container path than
- *  the one stored — repoint roots.json when it does. */
-async function resolveBookmarkedRoots() {
-  let entries = {};
-  try {
-    entries = await invoke("desk_list_root_entries") || {};
-  } catch (e) {
-    console.warn("desk_list_root_entries failed:", e);
-    return;
-  }
-  for (const [deskId, entry] of Object.entries(entries)) {
-    if (!entry?.bookmark) continue;
-    try {
-      const res = await plugin("resolve_bookmark", { bookmark: entry.bookmark });
-      if (res?.stale) console.warn("desk root bookmark is stale:", deskId);
-      if (res?.path && res.path !== entry.path) {
-        await invoke("desk_update_root_path", { deskId, path: res.path });
-      }
-    } catch (e) {
-      console.warn(`couldn't re-open local desk folder for ${deskId}:`, e);
-    }
-  }
-}
-
-/** Re-grant this process access to every local desk folder, and cache the
- *  roots map. **Must run before anything reads the file tree.**
- *
- *  On iOS a folder outside the app container is only reachable through a
- *  security-scoped bookmark; until `resolve_bookmark` has run, plain
- *  `std::fs` calls against that folder fail. `load_forest` skips a desk
- *  whose `.ennous/tree.json` it can't read, so a boot that got ahead of
- *  this saw a forest with every local desk missing — and the boot repair
- *  downstream took that at face value: it pruned the desk registry,
- *  folded loose nodes into whichever desk was left, and saved the short
- *  forest back. Idempotent and cheap on desktop (no bookmarks to
- *  resolve), so callers don't have to branch on platform. */
-export async function acquireLocalDeskAccess(state) {
-  if (!IS_TAURI) return;
-  if (isIOSTauri()) await resolveBookmarkedRoots();
-  await refreshDeskRoots(state);
-}
-
-/** Reconcile every local desk — the iOS baseline in place of the
- *  desktop filesystem watcher, run at boot and on each return to
- *  foreground. */
-async function reconcileAllLocalDesks(state) {
-  for (const deskId of Object.keys(state.deskRoots || {})) {
-    // A registration with no desk in the tree is a folder that is gone
-    // (deleted, or moved outside Ennous) — reconciling it can only fail
-    // with "no tree for desk". iOS still tries: there a failed reconcile
-    // is what asks iCloud for the desk's undelivered sidecars.
-    if (!isIOSTauri() && !(state.fileTree || []).some((n) => n.type === "desk" && n.id === deskId)) {
-      noteStaleRoot(deskId, state.deskRoots[deskId]);
-      continue;
-    }
-    await reconcileDesk(state, deskId).catch((e) => console.warn("desk reconcile failed:", e));
-  }
-}
-
-const _staleRootsNoted = new Set();
-
-/** Once per launch, say which registered folder isn't a desk any more —
- *  the "desk watcher failed … Not a directory" lines in a dev console. */
-function noteStaleRoot(deskId, path) {
-  if (_staleRootsNoted.has(deskId)) return;
-  _staleRootsNoted.add(deskId);
-  logActivity("desks", "warn", "A registered local desk folder isn't there — skipped", { deskId, path });
-}
-
-/** iOS live updates: an NSMetadataQuery per local desk root makes
- *  iCloud-synced changes land while the app is frontmost, instead of
- *  waiting for the next foreground reconcile. Non-iCloud provider
- *  folders emit nothing — the foreground reconcile stays the fallback
- *  for those. Errors are quietly ignored for the same reason. */
-async function armIOSLiveUpdates(state) {
-  const timers = new Map();
-  try {
-    const { addPluginListener } = await import("@tauri-apps/api/core");
-    await addPluginListener("icloud-folder", "watch-changed", (payload) => {
-      const path = payload?.path;
-      if (!path) return;
-      // Match on a normalised path, and reconcile *everything* when the
-      // path matches nothing. The event carries the string the watch was
-      // armed with, which is not necessarily the string roots.json holds
-      // now: iOS hands back `/private/var/…` and `/var/…` for the same
-      // place (one is a symlink to the other), and a bookmark re-resolved
-      // at boot can repoint a root under a watch armed before it. A
-      // strict `===` silently dropped the event, and dropping it is worse
-      // than reconciling one desk too many.
-      const deskId = Object.keys(state.deskRoots || {})
-        .find((id) => samePath(state.deskRoots[id], path));
-      if (!deskId) {
-        reconcileAllLocalDesks(state).catch(() => {});
-        return;
-      }
-      clearTimeout(timers.get(deskId));
-      timers.set(deskId, setTimeout(() => {
-        timers.delete(deskId);
-        reconcileDesk(state, deskId).catch(() => {});
-      }, 400));
-    });
-  } catch (e) {
-    // Without the listener there are no live updates at all on iPad —
-    // only the foreground reconcile — so this is worth more than a
-    // console line. (It went unnoticed for a while as exactly that: the
-    // plugin's `registerListener` command wasn't in its permission set,
-    // so every launch logged "not allowed" and quietly fell back.)
-    console.warn("desk live-update listener failed:", e);
-    logActivity("desks", "error", "iCloud live updates unavailable — falling back to foreground reconcile", { error: String(e) });
-    try {
-      const { appendSyncLog } = await import("./sync-feedback.js");
-      appendSyncLog("[!] Live iCloud updates unavailable — desks refresh when the app returns to the foreground");
-    } catch (_) {}
-    return;
-  }
-  for (const path of Object.values(state.deskRoots || {})) {
-    try {
-      await plugin("start_watch", { path });
-    } catch (_) { /* non-iCloud folder or older plugin — fallback covers it */ }
-  }
-}
-
-/** How often iOS re-checks the desk it's showing. Short enough that a
- *  change made on the other machine turns up while you're still looking
- *  for it; long enough to be invisible next to the reads it gates. */
-const ACTIVE_DESK_POLL_MS = 20_000;
-
-/** iOS safety net: re-check the *active* desk on a timer.
- *
- *  iOS has no filesystem events, so the reconcile has always depended on
- *  two signals — the NSMetadataQuery watch and `visibilitychange`. Both
- *  have a hole, and the hole is the same scenario: two machines side by
- *  side. The watch only covers iCloud (a Dropbox or Syncthing folder
- *  emits nothing) and only fires when the metadata daemon feels like it;
- *  `visibilitychange` needs the app to be *backgrounded*, which is
- *  exactly what doesn't happen when you look over at the other device
- *  and then look back. Between them, "I had to restart the app to see
- *  the Mac's file".
- *
- *  Only the desk on screen, and only while the window is visible — the
- *  other desks keep the foreground pass. The reload hooks it triggers
- *  are `stat`-gated (`sync/file-freshness.js`), so a tick that finds
- *  nothing costs a directory walk and a handful of stats. */
-function startActiveDeskPoll(state) {
-  setInterval(() => {
-    if (document.visibilityState !== "visible") return;
-    const deskId = state.getActiveDesk?.()?.id;
-    if (!deskId || !state.deskRoots?.[deskId]) return;
-    reconcileDesk(state, deskId).catch(() => {});
-  }, ACTIVE_DESK_POLL_MS);
-}
-
-/** Boot wiring: load the roots cache and subscribe to change signals —
- *  the per-root filesystem watcher on desktop (bursts coalesce behind a
- *  short debounce per desk), foreground reconcile on iOS. */
-export async function installDeskRootsLifecycle(state) {
-  if (!IS_TAURI) return;
-  const { pullAllDeskMeta } = await import("./desk-meta.js");
-  if (isIOSTauri()) {
-    // main.js already ran this before `state.init()` so the boot tree
-    // load could see the local desks; repeating it is a cheap no-op and
-    // keeps this entry point self-sufficient.
-    await acquireLocalDeskAccess(state);
-    // Nudge every local desk's identity sidecars onto the device.
-    // Detached on purpose: a coordinated read blocks until iCloud
-    // delivers, and boot must not wait on the network. The watcher and
-    // the foreground pass below are what act on the result.
-    for (const path of Object.values(state.deskRoots || {})) void materialiseDeskSidecars(path);
-    await pullAllDeskMeta(state);
-    await reconcileAllLocalDesks(state);
-    await armIOSLiveUpdates(state);
-    let last = 0;
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible") return;
-      const now = Date.now();
-      if (now - last < 2000) return; // fold rapid app-switch bounces
-      last = now;
-      reconcileAllLocalDesks(state).catch(() => {});
-    });
-    startActiveDeskPoll(state);
-    return;
-  }
-  await refreshDeskRoots(state);
-  await pullAllDeskMeta(state);
-  // Boot reconcile: the watcher below only covers the running session,
-  // so files that landed (or vanished) while Ennous was closed would
-  // otherwise stay invisible until some unrelated folder event fired.
-  // Safe now that removals sit out a grace window — a folder the
-  // provider hasn't fully delivered can't shed files on first sight.
-  await reconcileAllLocalDesks(state);
-  const { listen } = await import("@tauri-apps/api/event");
-  const timers = new Map();
-  await listen("desk-changed", (event) => {
-    const deskId = event.payload?.id;
-    if (!deskId) return;
-    clearTimeout(timers.get(deskId));
-    timers.set(deskId, setTimeout(() => {
-      timers.delete(deskId);
-      reconcileDesk(state, deskId).catch((e) => console.warn("desk reconcile failed:", e));
-    }, 400));
-  });
 }

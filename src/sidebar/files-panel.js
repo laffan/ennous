@@ -570,6 +570,8 @@ function dispatchRowAction(action, nodeId, opts) {
     handlePermanentDelete(nodeId, storedState, refresh);
   } else if (action === "set-active-desk" || action === "rename-desk" || action === "archive-desk") {
     handleDeskAction(action, nodeId, storedState);
+  } else if (action === "move-desk-icloud") {
+    import("../sync/desk-storage.js").then((m) => m.moveDeskToICloud(storedState, nodeId));
   } else if (action === "make-desk-local") {
     import("../sync/desk-roots.js").then((m) => m.makeDeskLocal(storedState, nodeId).then(refresh));
   } else if (action === "make-desk-internal") {

@@ -11,6 +11,7 @@
  * create a circular dependency).
  */
 import { findNode, isCardsHome } from "../state/tree-helpers.js";
+import { deskPlace } from "../sync/icloud.js";
 import { errorText, showChoiceModal, showConfirmModal, showDeleteConfirmModal, showNotice, showPromptModal } from "../ui/dialog.js";
 
 /** Desk row-menu actions (all-desks view): set-active / rename / delete.
@@ -23,7 +24,7 @@ export function handleDeskAction(action, deskId, state) {
     // `state.renameDesk` routes there and reads the name back off what
     // landed on disk. Say so in the prompt: it is the user's own folder,
     // and a rename they didn't expect is not a small surprise.
-    const isLocal = !!state.deskRoots?.[deskId];
+    const isLocal = deskPlace(state, deskId) === "folder";
     showPromptModal({
       title: isLocal ? "Rename desk and its folder" : "Rename desk",
       label: "Name",

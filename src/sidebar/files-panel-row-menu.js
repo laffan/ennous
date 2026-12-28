@@ -17,6 +17,7 @@ import { NEW_WINDOW_SVG, typeIcons } from "./files-panel-shared.js";
 import { escAttr } from "../ui/controls.js";
 import { ICON_PLUS, iconButton } from "../ui/icons.js";
 import { openPopover } from "../ui/popover.js";
+import { canRenameDesk, deskPlace, icloudReady } from "../sync/icloud.js";
 
 export const ROW_COLORS = [
   { key: "red",    rgba: "rgba(255, 82, 82, 0.13)",   swatch: "#ef5350" },
@@ -357,24 +358,25 @@ export function openRowMenu(anchorBtn, nodeId, state, flagOnly, dispatchRowActio
     // Local-desk actions need runtime state (the roots map), so they
     // join here rather than in the static entry builder.
     if (node.type === "desk" && typeof window !== "undefined" && window.__TAURI_INTERNALS__) {
-      const isLocal = !!state.deskRoots?.[nodeId];
-      // Desktop-only actions: there is no Finder to reveal into on iOS,
-      // and renaming a local desk renames its folder — which writes to
-      // that folder's *parent*, outside the security scope iOS grants.
+      const place = deskPlace(state, nodeId);
+      // Desktop-only: there is no Finder to reveal into on iOS.
       const isDesktop = !/iPad|iPhone|iPod/.test(navigator.userAgent || "")
         && !(/Mac/i.test(navigator.platform || "") && (navigator.maxTouchPoints || 0) > 0);
       // Renaming a local desk means renaming its folder; on iPad, where
-      // that can't be done from in here, Move Local Folder is the way to
-      // put the desk somewhere with the right name.
-      if (isLocal && !isDesktop) entries = entries.filter((e) => e.action !== "rename-desk");
+      // that can't be done to a picked folder from in here (it writes to
+      // the folder's *parent*, outside the security scope iOS grants),
+      // Move Local Folder is the way to put the desk somewhere with the
+      // right name.
+      if (!canRenameDesk(state, nodeId)) entries = entries.filter((e) => e.action !== "rename-desk");
       const insertAt = entries.findIndex((e) => e.action === "archive-desk");
-      const extra = isLocal
-        ? [
-            ...(isDesktop ? [{ action: "reveal-desk-folder", label: "Reveal Folder" }] : []),
-            { action: "move-desk-folder", label: "Move Local Folder…" },
-            { action: "make-desk-internal", label: "Make Internal…" },
-          ]
-        : [{ action: "make-desk-local", label: "Make Local…" }];
+      const extra = [
+        ...(place !== "icloud" && icloudReady() ? [{ action: "move-desk-icloud", label: "Move to iCloud…" }] : []),
+        ...(place === "app" ? [{ action: "make-desk-local", label: "Make Local…" }] : [
+          ...(isDesktop ? [{ action: "reveal-desk-folder", label: "Reveal Folder" }] : []),
+          { action: "move-desk-folder", label: place === "icloud" ? "Move to a Folder…" : "Move Local Folder…" },
+          { action: "make-desk-internal", label: "Make Internal…" },
+        ]),
+      ];
       entries.splice(insertAt < 0 ? entries.length : insertAt, 0, ...extra);
     }
   }

@@ -1,5 +1,7 @@
 /**
- * Sync > iCloud sub-tab — debug panel for the iOS iCloud-folder bridge.
+ * Sync > Folder access sub-tab — debug panel for the iOS folder bridge
+ * (`tauri-plugin-icloud-folder`). Shown on iOS with the Debug tab only;
+ * nothing to do with iCloud desks (sync/icloud.js).
  *
  * This is the (restyled) home of what began as the standalone
  * icloud-demo harness. It exercises the `tauri-plugin-icloud-folder`
@@ -67,7 +69,7 @@ function filePath() {
 
 export function renderICloudSubTab() {
   const fact = (label, value, id) => `<div class="settings-fact"><span>${label}</span><span${id ? ` id="${id}"` : ""}>${value}</span></div>`;
-  return group("iCloud folder bridge (debug)", [
+  return group("Folder bridge (debug)", [
     note(`Exercises the iOS folder-bookmark plugin directly, independent of the Local Folder sidebar flow. iOS only: every action reports "iOS-only" on desktop. The hard test: Pick, type and Save, force-quit the app, relaunch, Reconnect, then Read.`),
     `<div class="settings-facts">${fact("Status", "…", "icloud-dbg-status")}${fact("Saved bookmark", dbg.bookmark ? "yes" : "no")}</div>`,
     actions(button("Pick folder…", { id: "icloud-dbg-pick" }), button("Reconnect", { id: "icloud-dbg-resolve" }),

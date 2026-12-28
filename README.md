@@ -2,8 +2,8 @@
 
 A distraction-free writing app for macOS and iPad. It is a Markdown editor
 that lives in the menu bar, with notebooks (canvas-based notes), Zotero and
-PDF support, and sync through any folder provider you already use (iCloud
-Drive, Dropbox, and so on). Most actions go through the command palette
+PDF support, and sync through iCloud or any folder provider you already use
+(Dropbox, Syncthing, and so on). Most actions go through the command palette
 (`⌘P`).
 
 All interface work must follow the visual rules in [style-guide/README.md](style-guide/README.md).

@@ -11,6 +11,7 @@ pub mod apple_objc;
 pub mod grammar;
 pub mod handwriting;
 pub mod handwriting_ink;
+pub mod icloud;
 pub mod images;
 pub mod local_sync;
 pub mod multi_window;

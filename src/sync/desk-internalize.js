@@ -17,6 +17,9 @@
 
 import { logActivity } from "../activity-log.js";
 import { errorText, showNotice } from "../ui/dialog.js";
+import { settle } from "./desk-relocate.js";
+import { askHowToInternalize } from "./desk-storage-ask.js";
+import { deskPlace } from "./icloud.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
@@ -28,59 +31,24 @@ async function invoke(cmd, args) {
 /** Ask which kind of conversion, then run it. */
 export async function convertLocalDeskToInternal(state, deskId) {
   if (!IS_TAURI || !state.deskRoots?.[deskId]) return;
-  const desk = (state.fileTree || []).find((n) => n.type === "desk" && n.id === deskId);
-  const name = desk?.name || "this desk";
-  const { showChoiceModal } = await import("../ui/dialog.js");
-  showChoiceModal({
-    title: `Make “${name}” internal`,
-    message: "An internal desk lives inside Ennous, not in a folder on disk.",
-    options: [
-      {
-        id: "copy",
-        label: "Copy into Ennous",
-        facts: [{ name: "The folder", value: "Stays as it is" }, { name: "Other devices", value: "Keep using it" }],
-      },
-      {
-        id: "move",
-        label: "Move into Ennous",
-        facts: [
-          { name: "The folder", value: "No longer a desk", danger: true },
-          { name: "Other devices", value: "Lose the desk", danger: true },
-        ],
-        confirm: {
-          title: `Move “${name}” into Ennous?`,
-          message: "The folder stops being a desk, on this device and every other. This can't be undone.",
-        },
-      },
-    ],
-    onPick: (choice) => {
-      void (choice === "copy" ? copyIntoEnnous(state, deskId, name) : moveIntoEnnous(state, deskId));
-    },
-  });
-}
-
-/** Everything unsaved goes to disk before the folder is read. */
-async function flushOpenSurfaces(state) {
+  const how = await askHowToInternalize(nameOf(state, deskId), deskPlace(state, deskId));
+  if (!how) return;
   try {
-    if (state.dirty) await state.saveCurrentFile();
-    if (state.currentNotebookFileId) {
-      const { saveNotebook } = await import("../notebook/notebook-bridge.js");
-      await saveNotebook();
-    }
+    await (how === "copy" ? copyIntoEnnous : moveIntoEnnous)(state, deskId);
   } catch (e) {
-    logActivity("desks", "warn", "Flush before making a desk internal failed", { error: String(e) });
+    void showNotice(how === "copy" ? "Couldn't copy the desk into Ennous" : "Couldn't make the desk internal", errorText(e));
   }
 }
 
-async function copyIntoEnnous(state, deskId, name) {
-  await flushOpenSurfaces(state);
-  let newId;
-  try {
-    newId = await invoke("desk_copy_internal", { deskId, newName: name });
-  } catch (e) {
-    void showNotice("Couldn't copy the desk into Ennous", errorText(e));
-    return;
-  }
+const nameOf = (state, deskId) =>
+  (state.fileTree || []).find((n) => n.type === "desk" && n.id === deskId)?.name || "this desk";
+
+/** A new internal desk from a copy of a local one, which is then closed on
+ *  this device. Resolves to the new desk's id; throws while there is none. */
+export async function copyIntoEnnous(state, deskId) {
+  const name = nameOf(state, deskId);
+  await settle(state, "desk-internalize");
+  const newId = await invoke("desk_copy_internal", { deskId, newName: name });
   // The copy is on disk; bring it into this window's tree and registry,
   // where it lands at the end — put it where the local desk was.
   state.fileTree = await invoke("get_file_tree");
@@ -105,14 +73,15 @@ async function copyIntoEnnous(state, deskId, name) {
   state.emit("files-changed");
   logActivity("desks", "info", `Copied local desk "${name}" into an internal desk`, { from: deskId, to: newId });
   const { showImportToast } = await import("../editor/import-toast.js");
-  showImportToast(`“${name}” is now an internal desk — the folder on disk was left as it was`, "info");
+  showImportToast(`“${name}” is now an internal desk — the original was left as it was`, "info");
+  return newId;
 }
 
-async function moveIntoEnnous(state, deskId) {
-  await flushOpenSurfaces(state);
+/** A local desk's files into app data, the desk keeping its identity. */
+export async function moveIntoEnnous(state, deskId) {
+  await settle(state, "desk-internalize");
   const { makeDeskInternal } = await import("./desk-roots.js");
-  if (await makeDeskInternal(state, deskId)) {
-    state.emit("desks-changed");
-    state.emit("files-changed");
-  }
+  await makeDeskInternal(state, deskId);
+  state.emit("desks-changed");
+  state.emit("files-changed");
 }

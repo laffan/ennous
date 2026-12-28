@@ -629,7 +629,7 @@ async function init() {
 
   // Local desk roots: load the deskId → folder map for UI badges and
   // subscribe to the per-root filesystem watcher (disk-wins reconcile).
-  import("./sync/desk-roots.js")
+  import("./sync/desk-roots-lifecycle.js")
     .then((m) => m.installDeskRootsLifecycle(state))
     .catch((e) => console.warn("desk roots lifecycle failed:", e));
   // Boot is done: every listener above is installed. Work that arrived

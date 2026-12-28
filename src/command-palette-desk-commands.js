@@ -17,6 +17,8 @@ import { toggleClock, getClock } from "./clock/clock-store.js";
 import { hasCardsToSend, sendSurfaceCardsToInbox } from "./cards/card-inbox.js";
 import { hasSelectedCards, copySelectedCards } from "./cards/card-copy.js";
 import { currentProjectNode } from "./progress/progress-data.js";
+import { openSettingsWindow } from "./settings/settings-ui.js";
+import { canRenameDesk, deskPlace, icloudReady } from "./sync/icloud.js";
 
 // Stopwatch — a round face with a crown and a single hand.
 const timerIcon = `<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 3 H14 M12 3 V6 M12 13.5 V9.5 M17.8 7.7 L19.3 6.2"/></svg>`;
@@ -107,6 +109,15 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         const m = await import("./sidebar/copy-from-desks-modal.js");
         m.openCopyFromDesksModal(s);
       } },
+    // Where each desk is kept, and what is in iCloud but not open here.
+    { id: "desk-storage", section: "Desks", label: "Where Desks Are Kept", icon: icons.desk, shortcutKey: null, ctx: "shared",
+      keywords: `sync settings storage location folder dropbox syncthing devices${icloudReady() ? " icloud open" : ""}`,
+      hiddenIf: () => !desktop && !ipad,
+      action: (s) => openSettingsWindow(s, { tab: "sync", subTab: "desks" }) },
+    { id: "desk-move-icloud", section: "Desks", label: "Move Desk to iCloud…", icon: icons.desk, shortcutKey: null, ctx: "shared",
+      keywords: "sync devices ipad mac cloud store",
+      hiddenIf: (s) => !icloudReady() || !s.getActiveDesk?.() || deskPlace(s, s.getActiveDesk().id) === "icloud",
+      action: async (s) => (await import("./sync/desk-storage.js")).moveDeskToICloud(s, s.getActiveDesk().id) },
     // Local desks: move the active desk's folder out of app data / back
     // in, or reveal it.
     { id: "desk-make-local", section: "Desks", label: "Make Desk Local…", icon: icons.desk, shortcutKey: null, ctx: "shared",
@@ -125,12 +136,12 @@ export function buildDeskCommands({ state, icons, typeIcons, desktop, ipad, ente
         if (desk) await (await import("./sync/desk-internalize.js")).convertLocalDeskToInternal(s, desk.id);
       } },
     // A local desk is named by its folder, so renaming one renames the
-    // folder. Desktop only: renaming a folder writes to its parent
-    // directory, which iOS's security scope over the folder itself does
-    // not cover — Move Local Folder is the iPad's answer.
+    // folder. Not a picked one on iOS: renaming a folder writes to its
+    // parent directory, which iOS's security scope over the folder itself
+    // does not cover — Move Local Folder is the iPad's answer.
     { id: "desk-rename-local", section: "Desks", label: "Rename Desk and Folder…", icon: icons.desk, shortcutKey: null, ctx: "shared",
       keywords: "rename local desk folder typo name",
-      hiddenIf: (s) => !desktop || !s.deskRoots?.[s.getActiveDesk?.()?.id],
+      hiddenIf: (s) => (!desktop && !ipad) || !s.deskRoots?.[s.getActiveDesk?.()?.id] || !canRenameDesk(s, s.getActiveDesk().id),
       action: async (s) => {
         const desk = s.getActiveDesk?.();
         if (!desk) return;

@@ -6,8 +6,9 @@
  * Under the name and the icon it asks:
  *
  *   - **Where the desk's files are stored.** *App* is Ennous's own data
- *     folder. *Folder* is one the user picks (in iCloud Drive, Dropbox, on
- *     a USB stick, anywhere), and it *becomes* the desk: Ennous writes its
+ *     folder. *iCloud*, offered only where there is one (sync/icloud.js),
+ *     is a folder there named for the desk. *Folder* is one the user picks
+ *     (in Dropbox, on a USB stick, anywhere), and it *becomes* the desk: Ennous writes its
  *     sidecars into it and takes in whatever files are there. Such a desk
  *     has its folder's name, so picking one fills the name in and locks
  *     it. A folder another device already keeps a desk in is joined, not
@@ -39,6 +40,8 @@ import { importDesks, peekImport, pickImportFolder, pickImportZip, reportImport 
 import { setDeskBackupTarget } from "../sync/desk-backups.js";
 import { folderName, moveDeskToFolder, openFolderAsDesk, peekDeskFolder, pickFolder } from "../sync/desk-roots.js";
 import { offerArchiveTidy } from "../sync/desk-adopt-settle.js";
+import { keepInICloud } from "../sync/desk-storage.js";
+import { icloudReady } from "../sync/icloud.js";
 
 const IS_TAURI = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
@@ -71,7 +74,7 @@ export function startNewDeskFlow(state, { importing = false } = {}) {
 
 /** Make the desk `choices` describe. Throws only while there is no desk;
  *  later trouble is in the `notices` it resolves with, for `settle`. */
-async function makeDesk(state, { name, icon, folder, source, backup }) {
+async function makeDesk(state, { name, icon, icloud, folder, source, backup }) {
   const made = { ids: [], notices: [], imported: null, untidy: false };
   const attempt = async (title, detail, work) => {
     try { await work(); }
@@ -100,6 +103,13 @@ async function makeDesk(state, { name, icon, folder, source, backup }) {
         (why) => `${why}\n\nIt is stored in the app. "Make Desk Local…" in the command palette moves it to a folder.`,
         () => moveDeskToFolder(state, id, folder));
     } else await state.renameDesk(id, name);
+  }
+  if (icloud) {
+    for (const each of made.ids) {
+      await attempt("The desk was made, but not in iCloud",
+        (why) => `${why}\n\nIt is stored in the app. Settings → Sync → Desks moves it to iCloud.`,
+        () => keepInICloud(state, each));
+    }
   }
   if (icon) await setDeskIcon(state, id, icon);
   if (backup) {
@@ -180,6 +190,7 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
       + (IS_TAURI ? `<div class="ui-section new-desk-place"><p class="ui-label">${WHERE}</p>${
         segmented({ label: WHERE, value: it.place, options: [
           ["app", "App", "Ennous manages your desk files. (Default, no syncing)"],
+          ...(icloudReady() ? [["icloud", "iCloud", "The desk opens on every device signed in to your iCloud account."]] : []),
           ["folder", "Folder", "You select a folder to store the desk in.", PICKER],
         ] })}</div>${
         row({ label: "Import", for: "new-desk-import", control: switchBox("new-desk-import", importing), help: "Start with copies of the files in a folder or a desk backup." })}<div class="new-desk-from">${
@@ -190,6 +201,7 @@ function openNewDeskDialog(state, { importing, onCreate, onClose }) {
     onConfirm: (name) => onCreate({
       name,
       icon: isCustomIcon(it.icon) && !iconButton.disabled ? it.icon : null,
+      icloud: it.place === "icloud",
       folder: inFolder() ? it.folder : null,
       source: source(),
       backup: backup?.value() || null,

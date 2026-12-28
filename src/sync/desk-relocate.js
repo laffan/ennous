@@ -18,17 +18,19 @@
  * a relocation that lost a file (`desk_relocate.rs`). This module owns
  * the picker, the watch handoff, the desk's name, and telling the user.
  *
- * **Rename is desktop-only.** Renaming a folder writes to its *parent*
- * directory, and iOS grants a security scope for the picked folder, not
- * for what contains it. Move works on both, because the picker hands
- * back a scope for the folder it returns.
+ * **On iOS a picked folder can't be renamed.** Renaming a folder writes
+ * to its *parent* directory, and iOS grants a security scope for the
+ * picked folder, not for what contains it. An iCloud desk's can: both are
+ * in Ennous's own container (`icloud.js#canRenameDesk`). Move works for
+ * all of them, because the picker hands back a scope for the folder it
+ * returns.
  */
 
-import { isIOSTauri } from "../command-palette-helpers.js";
 import { logActivity } from "../activity-log.js";
 import {
   pickFolder, folderName, refreshDeskRoots, setIosFolderWatch,
 } from "./desk-roots.js";
+import { canRenameDesk } from "./icloud.js";
 import { errorText, showNotice } from "../ui/dialog.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
@@ -39,7 +41,7 @@ async function invoke(cmd, args) {
 }
 
 /** Write out everything unsaved before the folder moves under it. */
-async function settle(state, reason) {
+export async function settle(state, reason) {
   try {
     const { flushEverythingNow } = await import("../state/background-flush.js");
     await flushEverythingNow(state, reason);
@@ -58,21 +60,24 @@ export async function renameLocalDeskFolder(state, deskId, newName) {
   if (!IS_TAURI) return null;
   const root = state.deskRoots?.[deskId];
   if (!root) throw new Error("This desk doesn't live in a folder on disk.");
-  if (isIOSTauri()) {
+  if (!canRenameDesk(state, deskId)) {
     throw new Error(
       "On iPad the folder can't be renamed from inside Ennous — use Move Local Folder to put the desk somewhere new, or rename it in the Files app.",
     );
   }
   await settle(state, "desk-folder-rename");
+  await setIosFolderWatch(root, false);
   let newPath;
   try {
     newPath = await invoke("desk_rename_local_root", { deskId, newName });
   } catch (e) {
+    await setIosFolderWatch(root, true);
     logActivity("desks", "error", "Renaming a local desk folder failed",
       { deskId, from: root, to: newName, error: String(e) });
     throw new Error(String(e?.message || e));
   }
   await refreshDeskRoots(state);
+  await setIosFolderWatch(newPath, true);
   // The folder names the desk, and the folder is what just changed —
   // read the name back off the path Rust reports rather than the one we
   // asked for, so a name it had to clean up doesn't leave the two
@@ -94,14 +99,25 @@ export async function renameLocalDeskFolder(state, deskId, newName) {
  */
 export async function moveLocalDeskFolder(state, deskId) {
   if (!IS_TAURI) return null;
-  const oldPath = state.deskRoots?.[deskId];
-  if (!oldPath) {
+  if (!state.deskRoots?.[deskId]) {
     void showNotice("Nothing to move", "This desk doesn't live in a folder on disk.");
     return null;
   }
   const picked = await pickFolder("Choose an empty folder to move this desk into");
   if (!picked) return null;
+  try {
+    return await relocateDeskFolder(state, deskId, picked);
+  } catch (e) {
+    void showNotice("Couldn't move the desk's folder", `${errorText(e)}\n\nThe desk is still in its old folder.`);
+    return null;
+  }
+}
 
+/** Move a local desk's files into `picked`, `{ path, bookmark }`, which has
+ *  to be empty or not exist yet. Resolves to the new path; throws Rust's
+ *  refusal, the desk still being where it was. */
+export async function relocateDeskFolder(state, deskId, picked) {
+  const oldPath = state.deskRoots?.[deskId];
   await settle(state, "desk-folder-move");
   await setIosFolderWatch(oldPath, false);
   let newPath;
@@ -115,8 +131,7 @@ export async function moveLocalDeskFolder(state, deskId) {
     await setIosFolderWatch(oldPath, true);
     logActivity("desks", "error", "Moving a local desk folder failed",
       { deskId, from: oldPath, to: picked.path, error: String(e) });
-    void showNotice("Couldn't move the desk's folder", `${errorText(e)}\n\nThe desk is still in its old folder.`);
-    return null;
+    throw e;
   }
   await refreshDeskRoots(state);
   await setIosFolderWatch(newPath, true);

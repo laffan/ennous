@@ -14,7 +14,7 @@
  */
 
 import { escHtml, DRAG_HANDLE_SVG, deskRatchetGlyph, deskRatchetBadge } from "./files-panel-shared.js";
-import { isDesktopTauri } from "../command-palette-helpers.js";
+import { canRenameDesk, deskPlace } from "../sync/icloud.js";
 import { chevronSvg } from "../ui/chevron.js";
 import { customIconSvg, deskIconName, deskShowsName } from "../ui/custom-icons.js";
 import { deskLayout, commitDeskLayout, addDeskSection, renameDeskSection, deleteDeskSection } from "../state/desk-sections.js";
@@ -224,6 +224,8 @@ function buildPopoverBody(state) {
 /** A map pin — a circle drawn down to a point at the bottom — in outline. */
 const LOCAL_PIN_PATH = `<path d="M8 14.75C8 14.75 3.75 10.4 3.75 6.75a4.25 4.25 0 0 1 8.5 0c0 3.65-4.25 8-4.25 8Z" />`;
 
+const CLOUD_PATH = `<path d="M4.6 12.5a2.85 2.85 0 0 1-.35-5.68 3.9 3.9 0 0 1 7.5 1.03 2.35 2.35 0 0 1-.3 4.65Z" />`;
+
 function deskRowHtml(d, activeId, canArchive, isLocal = false, iconSlot = false, pinSlot = false) {
   const isActive = d.id === activeId;
   const mark = isActive ? CHECK : "";
@@ -232,20 +234,22 @@ function deskRowHtml(d, activeId, canArchive, isLocal = false, iconSlot = false,
   const rowIcon = iconSlot ? deskIconName(_state, d.id) : null;
   const ratchetGlyph = rowIcon ? "" : deskRatchetGlyph(_state, d.id);
   // Local desks (operating from a user-picked folder) wear a small
-  // outlined map pin before the name. Only here: the dropdown is the one
-  // place a desk's kind is shown.
+  // outlined map pin before the name, ones in iCloud a cloud. Only here:
+  // the dropdown is the one place a desk's kind is shown.
+  const inICloud = deskPlace(_state, d.id) === "icloud";
   const localGlyph = isLocal
-    ? `<svg viewBox="0 0 16 16" class="desk-switcher-local-glyph" data-tooltip="Local desk" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${LOCAL_PIN_PATH}</svg>`
+    ? `<svg viewBox="0 0 16 16" class="desk-switcher-local-glyph" data-tooltip="${inICloud ? "In iCloud" : "Local desk"}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${inICloud ? CLOUD_PATH : LOCAL_PIN_PATH}</svg>`
     : "";
   const pinHtml = pinSlot ? `<span class="desk-switcher-row-pin">${localGlyph}</span>` : "";
   // A local desk is named by its folder, so renaming one renames the
-  // folder too — which is something iOS won't let Ennous do from in here
-  // (it grants a scope for the folder, not for its parent). The pencil
-  // is dropped there rather than shown about to fail; Move Local Folder
-  // is the way to put the desk somewhere with the right name.
-  const pencilBtn = (isLocal && !isDesktopTauri())
+  // folder too — which is something iOS won't let Ennous do to a picked
+  // folder from in here (it grants a scope for the folder, not for its
+  // parent). The pencil is dropped there rather than shown about to fail;
+  // Move Local Folder is the way to put the desk somewhere with the right
+  // name.
+  const pencilBtn = (isLocal && !canRenameDesk(_state, d.id))
     ? ""
-    : `<button class="desk-switcher-action" type="button" data-action="rename" data-tooltip="${isLocal ? "Rename (renames the folder too)" : "Rename"}">${PENCIL}</button>`;
+    : `<button class="desk-switcher-action" type="button" data-action="rename" data-tooltip="${isLocal && !inICloud ? "Rename (renames the folder too)" : "Rename"}">${PENCIL}</button>`;
   const archiveBtn = canArchive
     ? `<button class="desk-switcher-action" type="button" data-action="archive" data-tooltip="Archive">${ARCHIVE_BOX}</button>`
     : "";

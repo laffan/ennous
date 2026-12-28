@@ -113,14 +113,15 @@ async function lists() {
   await page.click('#flag-reset-btn');
   assert.deepEqual((await saved(page, 'customFlags')).map((f) => f.name), ['REWRITE', 'RESEARCH']);
 
-  // Sync: the three sections; a snapshot's name is text.
-  await tab(page, 'sync'); await page.waitForSelector('[data-snapshot]');
+  // Sync: its sections (Desks is icloud-desks.browser.mjs's); a snapshot's
+  // name is text.
+  await tab(page, 'sync'); await page.click('#sync-subtabs [data-value=recovery]'); await page.waitForSelector('[data-snapshot]');
   assert.match(await page.textContent('[data-snapshot]'), /Essays <b> · 3 files · 5 KB/);
   await page.click('[data-recovery-action=restore]'); await page.waitForTimeout(80);
   assert.deepEqual(await page.evaluate(() => { const a = window.calls.find(c => c[0] === 'desk_recovery_restore')[1]; return [a.deskId, a.file]; }), ['a', '1.zip']);
   await page.click('[data-recovery-action=delete]'); await page.click('.ui-modal .primary.danger'); await page.waitForTimeout(80);
   assert.equal(await page.locator('[data-snapshot]').count(), 0);
-  for (const id of ['icloud', 'log', 'recovery']) {
+  for (const id of ['desks', 'log', 'recovery']) {
     await page.click(`#sync-subtabs [data-value=${id}]`); await page.waitForTimeout(50);
     assert.equal(await page.getAttribute(`#sync-subtabs [data-value=${id}]`, 'aria-pressed'), 'true');
   }

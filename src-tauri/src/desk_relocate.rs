@@ -242,6 +242,7 @@ impl DeskStore {
         if target.starts_with(&old) {
             return Err("the destination is inside the folder being moved".into());
         }
+        crate::icloud::check_downloaded(&old, Some(target))?;
         if target.exists() {
             if !target.is_dir() {
                 return Err("the destination exists and isn't a folder".into());

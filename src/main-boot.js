@@ -71,15 +71,19 @@ export async function bootAppState(IS_TAURI) {
   // with the local desks missing — and then repaired, re-registered and
   // saved that short forest as if the desks were gone. This has to happen
   // first; the rest of the desk-roots lifecycle can stay where it is.
-  if (IS_TAURI && isIOS()) {
-    await phase("re-open local desk folders (iOS bookmarks)", async () => {
+  // A desk in iCloud is the same on a Mac: its container has to be opened
+  // in every launch (sync/icloud.js).
+  if (IS_TAURI && (isIOS() || /Mac/.test(navigator.platform || ""))) {
+    await phase("re-open local desk folders", async () => {
       try {
-        const m = await import("./sync/desk-roots.js");
+        const m = await import("./sync/desk-roots-lifecycle.js");
         await m.acquireLocalDeskAccess(state);
       } catch (e) {
         logActivity("desks", "error", "Could not re-open local desk folders before boot", { error: String(e) });
       }
     });
+  }
+  if (IS_TAURI && isIOS()) {
     // Desk backup folders the same way, for the Rust backup scheduler —
     // nothing at boot reads them, so this doesn't hold the launch up.
     void import("./sync/desk-backups.js")

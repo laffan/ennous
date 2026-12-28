@@ -205,6 +205,7 @@ impl DeskStore {
         if !root.is_dir() {
             return Err(format!("the folder for desk {} can't be reached", desk_id).into());
         }
+        crate::icloud::check_downloaded(&root, None)?;
         let (buf, files) = build_desk_zip(&root, new_name, desk_id, true, now_secs())?;
         let new_id = self.restore_desk_bytes(buf)?;
         crate::desk_recovery::rename_restored_desk(&self.desks_dir.join(&new_id), new_name)?;

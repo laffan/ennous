@@ -12,7 +12,9 @@
 //! Versions modal.
 //!
 //! iCloud's ambiguous `Name 2.md` pattern is deliberately not matched:
-//! it collides with names users actually pick. Binary images are skipped
+//! it collides with names users actually pick. For an iCloud desk the
+//! losing side is asked for and written out as such a sibling first
+//! (`icloud::surface_conflicts`). Binary images are skipped
 //! implicitly (their content doesn't read as text), which is fine — an
 //! image conflict sibling simply shows up as a separate image.
 
@@ -67,6 +69,7 @@ impl DeskStore {
     /// a new file. Returns how many conflicts were resolved.
     pub fn adopt_conflicted_copies(&self, desk_id: &str, index: &HashMap<String, String>) -> usize {
         let root = self.desk_dir(desk_id);
+        crate::icloud::surface_conflicts(&root, index.values());
         let rel_to_id: HashMap<&str, &str> = index
             .iter()
             .map(|(id, rel)| (rel.as_str(), id.as_str()))

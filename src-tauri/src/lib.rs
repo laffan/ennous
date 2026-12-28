@@ -46,6 +46,7 @@ mod multi_window;
 mod pdfs;
 mod progress;
 mod progress_diff;
+mod icloud;
 mod scoped_access;
 mod secrets;
 mod settings;
@@ -153,10 +154,10 @@ pub fn run() {
     // Mac App Store build: re-open the folders the user picked in earlier
     // launches (local desks, Local Folders, backup folders) before the
     // desk store, a watcher or the backup scheduler touches them. A no-op
-    // outside the App Sandbox (scoped_access.rs).
-    startup_trace::record("re-open picked folders (sandbox)", || {
-        scoped_access::restore_all();
-    });
+    // outside the App Sandbox (scoped_access.rs). The iCloud container the
+    // same way, when a desk is kept in it (icloud.rs).
+    startup_trace::record("re-open picked folders (sandbox)", || scoped_access::restore_all());
+    startup_trace::record("open iCloud container", || icloud::open_for_launch(&data_dir));
 
     let mut settings = startup_trace::record("load settings", || {
         AppSettings::load(&data_dir).unwrap_or_default()
@@ -233,14 +234,11 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        // iOS-only Apple Pencil bridge. No-op on every other platform —
-        // the plugin's iOS registration is gated behind
-        // `cfg(target_os = "ios")` inside the crate, so registering it
-        // unconditionally here is safe and keeps the macOS build clean.
+        // iOS-only Apple Pencil bridge. No-op on every other platform:
+        // its iOS registration is behind `cfg(target_os = "ios")` inside
+        // the crate, so registering it unconditionally here is safe.
         .plugin(tauri_plugin_pencil::init())
-        // iOS-only folder-bookmark bridge (proof-of-concept for Local
-        // Folder on iOS). Same cfg-gating as pencil: a no-op shell on
-        // every non-iOS target, so registering it here is safe.
+        // iOS-only folder-bookmark bridge, gated the same way.
         .plugin(tauri_plugin_icloud_folder::init())
         // iOS-only: lets an already-open window take incoming URL opens
         // (e.g. zotero-helper's "Send to Ennous") instead of iPadOS
@@ -290,9 +288,8 @@ pub fn run() {
                     }
                 }
                 // Arm watchers on every local desk root so external
-                // edits reach the UI while the app runs. Bookmarked
-                // (iOS) roots get no watcher — the JS layer re-resolves
-                // the bookmark and reconciles on foreground instead.
+                // edits reach the UI while the app runs. On iOS there are
+                // none: the JS layer reconciles on foreground instead.
                 //
                 // Settle the registrations *first*. A watcher is keyed by
                 // desk id and that key rides into every `desk-changed`
@@ -309,7 +306,7 @@ pub fn run() {
                     for (desk_id, entry) in
                         desk_roots::load_entries(&crate::get_data_dir().join("desks"))
                     {
-                        if entry.bookmark().is_some() {
+                        if !entry.is_watched() {
                             continue;
                         }
                         let _ = app_state.desk_watch_manager.watch_path(
@@ -557,6 +554,10 @@ pub fn run() {
             commands::desks::desk_update_root_path,
             commands::desks::desk_meta_get,
             commands::desks::desk_meta_set,
+            commands::icloud::icloud_status,
+            commands::icloud::icloud_desk_folder,
+            commands::icloud::icloud_desks_waiting,
+            commands::icloud::icloud_follow_moved_desks,
             commands::desks::desk_make_local,
             commands::desks::desk_make_internal,
             commands::desks::desk_copy_internal,

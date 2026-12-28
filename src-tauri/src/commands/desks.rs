@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
 
+use crate::desk_roots::RootEntry;
 use crate::desk_scan::ScanReport;
 use crate::desk_store::DeskStore;
 use crate::AppState;
@@ -78,7 +79,7 @@ pub fn desk_make_local(
     bookmark: Option<String>,
 ) -> Result<(), String> {
     let target = PathBuf::from(&target_path);
-    let watch = bookmark.is_none();
+    let watch = RootEntry::new(target_path, bookmark.clone()).is_watched();
     store()
         .make_desk_local(&desk_id, &target, bookmark)
         .map_err(|e| e.to_string())?;
@@ -119,11 +120,11 @@ pub async fn desk_copy_internal(desk_id: String, new_name: String) -> Result<Str
 /// Rename a local desk's folder in place — same parent, new name —
 /// and repoint the root at it. Returns the new path.
 ///
-/// Desktop only, and the frontend gates it there: renaming a folder
-/// writes to its parent directory, which iOS's security-scoped access
-/// to the folder itself doesn't grant. `desk_move_local_root` is the
-/// answer on that platform, since the picker hands back a scope for the
-/// folder it returns.
+/// On iOS only for a desk in Ennous's iCloud container, and the frontend
+/// gates it (`canRenameDesk`): renaming a folder writes to its parent
+/// directory, which the security-scoped access to a picked folder
+/// doesn't grant. `desk_move_local_root` is the answer for those, since
+/// the picker hands back a scope for the folder it returns.
 #[tauri::command]
 pub fn desk_rename_local_root(
     app: AppHandle,
@@ -188,12 +189,12 @@ pub fn desk_move_local_root(
 
 /// Re-arm one desk's watcher on whatever path its root now names —
 /// after a relocation that succeeded *or* one that rolled back, since
-/// either way the folder is somewhere and has to stay watched. A
-/// bookmarked (iOS) root never gets one.
-fn rearm_after_relocate(app: &AppHandle, state: &State<AppState>, desk_id: &str) {
+/// either way the folder is somewhere and has to stay watched. Nothing is
+/// watched on iOS.
+pub(crate) fn rearm_after_relocate(app: &AppHandle, state: &State<AppState>, desk_id: &str) {
     let entries = crate::desk_roots::load_entries(&crate::get_data_dir().join("desks"));
     let Some(entry) = entries.get(desk_id) else { return };
-    if entry.bookmark().is_some() {
+    if !entry.is_watched() {
         return;
     }
     if let Err(e) = state.desk_watch_manager.watch_path(
@@ -232,7 +233,7 @@ pub fn desk_open_folder_as_desk(
     bookmark: Option<String>,
 ) -> Result<crate::desk_roots::OpenOutcome, String> {
     let s = store();
-    let watch = bookmark.is_none();
+    let watch = RootEntry::new(path.clone(), bookmark.clone()).is_watched();
     let outcome = s
         .open_folder_as_desk_detailed(Path::new(&path), bookmark)
         .map_err(|e| e.to_string())?;
@@ -290,8 +291,7 @@ pub fn desk_rearm_watchers(app: AppHandle, state: State<AppState>) -> Result<(),
         }
     }
     for (desk_id, entry) in entries {
-        // Bookmarked (iOS) roots never get a notify watcher.
-        if entry.bookmark().is_some() || watched.contains(&desk_id) {
+        if !entry.is_watched() || watched.contains(&desk_id) {
             continue;
         }
         if let Err(e) = state.desk_watch_manager.watch_path(

@@ -27,7 +27,9 @@
 //! security-scoped bookmark, so a root entry optionally carries one
 //! (`{ "path": …, "bookmark": … }`); desktop entries stay bare strings.
 //! Bookmarked roots get no filesystem watcher — iOS has none — and are
-//! instead reconciled on app foreground.
+//! instead reconciled on app foreground. A root in Ennous's own iCloud
+//! container (`icloud.rs`) is a bare path on both: the app may always
+//! read it, once the container is open.
 
 use crate::atomic::write_atomic_str;
 use crate::desk_store::DeskStore;
@@ -64,6 +66,12 @@ impl RootEntry {
             RootEntry::Path(_) => None,
             RootEntry::Bookmarked { bookmark, .. } => Some(bookmark),
         }
+    }
+    /// Whether `notify` watches this folder. Never on iOS, which has no
+    /// filesystem events: the frontend looks for itself there, for picked
+    /// folders and for iCloud desks (which need no bookmark) alike.
+    pub fn is_watched(&self) -> bool {
+        !cfg!(target_os = "ios") && self.bookmark().is_none()
     }
     pub fn new(path: String, bookmark: Option<String>) -> Self {
         match bookmark {
@@ -223,6 +231,7 @@ impl DeskStore {
         let Some(root) = roots.get(desk_id).map(|e| PathBuf::from(e.path())) else {
             return Err("desk is not local".into());
         };
+        crate::icloud::check_downloaded(&root, None)?;
         let dst = self.desks_dir.join(desk_id);
         if dst.exists() && !dir_is_effectively_empty(&dst)? {
             return Err("internal desk folder unexpectedly occupied".into());

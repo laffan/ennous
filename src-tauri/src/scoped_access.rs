@@ -84,9 +84,10 @@ fn lock() -> std::sync::MutexGuard<'static, ()> {
 
 /// Keep a bookmark for `path` so the next launch can reach it. Call it
 /// when a user-picked folder is saved. Does nothing outside the sandbox,
+/// for the app's own iCloud container (opened every launch, icloud.rs),
 /// or when the path already has one.
 pub fn remember(path: &Path) {
-    if !is_sandboxed() {
+    if !is_sandboxed() || crate::icloud::is_container_path(path) {
         return;
     }
     let key = path.to_string_lossy().into_owned();
