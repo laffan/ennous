@@ -28,7 +28,7 @@ export function openCampfireModal(state) {
     width: 420,
     light: true,
     onCancel: () => cancelCampfirePreview(state),
-    body: `${available ? "" : `<p class="ui-help" style="margin-bottom:8px">Campfire Cursor needs a Block, Underline or Thick Line cursor. Choose one in Styles → Cursor; these options are kept until then.</p>`}
+    body: `${available ? "" : `<p class="ui-help" style="margin-bottom:8px">Campfire Cursor needs a Block, Underline or Thick Line cursor. Choose one in Styles → Caret; these options are kept until then.</p>`}
       <div style="--ui-form-label:112px">${SLIDERS.map((s) => row({
         label: s.label, className: "is-form", for: `cf-${s.key}`,
         control: slider({ id: `cf-${s.key}`, min: LIMITS[s.key][0], max: LIMITS[s.key][1], step: s.step, value: draft[s.key], text: s.show(draft[s.key]), attrs: { "data-key": s.key } }),

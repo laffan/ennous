@@ -72,7 +72,7 @@ function watch(state) {
   state.on("style-changed", check);
 }
 
-const UNAVAILABLE = "Campfire Cursor needs a Block, Underline or Thick Line cursor (Styles → Cursor)";
+const UNAVAILABLE = "Campfire Cursor needs a Block, Underline or Thick Line cursor (Styles → Caret)";
 
 /** Draw `options` without committing to them (the modal's preview). */
 export function previewCampfire(state, options) {

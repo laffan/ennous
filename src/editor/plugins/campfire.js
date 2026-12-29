@@ -34,6 +34,8 @@ const views = new Set();
 let lit = false;
 let opts = null;
 let active = null;
+/** The surface whose fire just lost its plugin. */
+let left = null;
 
 try {
   for (const name of ["--cf-x", "--cf-y", "--cf-lh", "--cf-vis", "--cf-band-top", "--cf-band-bottom"]) {
@@ -81,7 +83,12 @@ class CampfireView {
   constructor(view) {
     this.view = view;
     views.add(this);
-    if (lit) this.measure();
+    if (!lit) return;
+    // Another doc in the same surface comes with a plugin of its own, and
+    // focus that never left says nothing: the fire is still here.
+    if (!active && left === view) active = this;
+    left = null;
+    this.measure();
   }
 
   update(u) {
@@ -197,7 +204,7 @@ class CampfireView {
   destroy() {
     this.clear();
     views.delete(this);
-    if (active === this) active = null;
+    if (active === this) { active = null; left = this.view; }
   }
 }
 
