@@ -260,6 +260,16 @@ pub fn check_downloaded(from: &Path, to: Option<&Path>) -> Result<(), String> {
     Err(format!("{files} on this device yet. Ennous has asked for the download: try again when it's done."))
 }
 
+/// Are this file's bytes on this device? No for one that isn't there.
+pub fn is_here(file: &Path) -> bool {
+    std::fs::metadata(file).is_ok_and(|m| !apple::is_dataless(&m))
+}
+
+/// Ask iCloud for a file. It arrives when it arrives.
+pub fn start_download(file: &Path) {
+    apple::start_download(file)
+}
+
 /// Beside `original`, the name the conflict pass knows as its other half
 /// (`desk_conflicts::original_for_conflict`), not in use yet.
 fn conflict_sibling(original: &Path) -> PathBuf {

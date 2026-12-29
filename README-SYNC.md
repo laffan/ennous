@@ -114,6 +114,12 @@ Pairing has a third pass too: **bytes this process itself wrote under an id** (`
 
 A two-install soak test (`desk_soak_tests.rs`) drives adopt / edit / add / rename / conflict / delete through two data dirs sharing one desk folder.
 
+## Items from Ennous Jot (`handoff.rs`, JS `sync/handoff.js`)
+
+[Ennous Jot](https://github.com/laffan/ennous-jot) sends docs and notebooks to desks. For an iCloud desk it writes into the desk's `Inbox/` itself, and nothing here is involved: the reconcile takes the file in like any other. A desk inside Ennous or in a picked folder is out of its reach, so Ennous lists those for it in a mailbox in the iCloud container (`Handoff/`, outside `Documents/`), and Jot leaves items there addressed to one desk on one device. `handoff_look` does both halves, listing and filing, when Ennous comes to the front, when the desks change and every 20 s on screen; then the desks that got something are reconciled. [HANDOFF.md](HANDOFF.md) has the format and its rules, and is the same file in both repositories: change it in both.
+
+Jot makes the mailbox. Until there is one Ennous writes nothing and `handoff_look` returns at once, so for everyone without Jot this does not exist. On a Mac there is a second one in the data folder, `handoff/`, for builds without iCloud.
+
 ## iCloud desks (`icloud.rs`, JS `sync/icloud.js`, `sync/desk-storage.js`)
 
 Two different things are called iCloud here. A folder the user picked inside iCloud Drive is an ordinary local desk: a security-scoped bookmark, the picker, nothing in this section. An **iCloud desk** is in Ennous's *own* container, which needs no picker and no bookmark, which every device on the account finds by itself, and which only a build signed for it can open.
@@ -208,6 +214,7 @@ Relatedly, a column's teardown now **flushes** before destroying its editor (`li
 - **`notebook-sync.js`** — `.ennousnote` zip pack/unpack, the sole wire format for notebook envelopes.
 - **`desk-meta.js`** — portable desk meta, below.
 - **`desk-roots.js`** — local desk roots: registering, moving in and out, and `reconcileDesk`. **`desk-roots-lifecycle.js`** — when that happens: folder and iCloud access before the boot read, watcher subscription, foreground and timer passes.
+- **`handoff.js`** — looking in the mailbox Ennous Jot leaves items in (**Items from Ennous Jot**).
 - **`icloud.js`**, **`desk-storage.js`**, **`desk-storage-ask.js`** — what iCloud can do here, changing where a desk is kept, and the questions asked first (**iCloud desks**).
 
 The external-store hooks on `AppState` (`syncFileToExternal`, `syncCreateNode`, …) are the choke points every mutation path already reports through — the desk-folder write-through attaches there, and features like YOU ARE HERE detection piggyback on them.

@@ -37,6 +37,7 @@ mod desk_tree_ops;
 mod desk_write;
 mod files;
 mod ennousnote;
+mod handoff;
 mod images;
 #[cfg(target_os = "ios")]
 mod ios_scene;
@@ -317,12 +318,10 @@ pub fn run() {
                         );
                     }
                 });
-                // Rolling recovery snapshots for local desks: a
-                // background thread zips any local desk with pending
-                // edits every 30 minutes (see desk_recovery.rs).
+                // Rolling recovery snapshots: a thread zips any local desk
+                // with pending edits every 30 minutes (desk_recovery.rs).
                 desk_recovery::start_scheduler(crate::get_data_dir());
-                // Hourly desk backups into the folders users chose, for
-                // internal and local desks alike (see desk_backup.rs).
+                // Hourly backups of every desk, where chosen (desk_backup.rs).
                 desk_backup::start_scheduler(crate::get_data_dir());
             }
 
@@ -558,6 +557,7 @@ pub fn run() {
             commands::icloud::icloud_desk_folder,
             commands::icloud::icloud_desks_waiting,
             commands::icloud::icloud_follow_moved_desks,
+            commands::handoff::handoff_look,
             commands::desks::desk_make_local,
             commands::desks::desk_make_internal,
             commands::desks::desk_copy_internal,

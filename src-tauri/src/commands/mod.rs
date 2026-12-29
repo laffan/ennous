@@ -9,6 +9,7 @@ pub mod files;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod apple_objc;
 pub mod grammar;
+pub mod handoff;
 pub mod handwriting;
 pub mod handwriting_ink;
 pub mod icloud;

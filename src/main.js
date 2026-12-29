@@ -631,6 +631,8 @@ async function init() {
   // subscribe to the per-root filesystem watcher (disk-wins reconcile).
   import("./sync/desk-roots-lifecycle.js")
     .then((m) => m.installDeskRootsLifecycle(state))
+    // Items from Ennous Jot, once the desks they are for can be read.
+    .then(() => import("./sync/handoff.js")).then((m) => m.installHandoff(state))
     .catch((e) => console.warn("desk roots lifecycle failed:", e));
   // Boot is done: every listener above is installed. Work that arrived
   // during launch (a widget tap that opened the app) waits for this.
