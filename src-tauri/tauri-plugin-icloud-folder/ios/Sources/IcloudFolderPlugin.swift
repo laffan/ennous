@@ -32,6 +32,10 @@ class IcloudFolderPlugin: Plugin, UIDocumentPickerDelegate {
   // and resolve it from the delegate callback.
   private var pendingPick: Invoke?
 
+  // The same for exportFile(). The picker covers the screen, so only one
+  // of the two is ever waiting.
+  private var pendingExport: Invoke?
+
   // Folders we currently hold security-scoped access to, keyed by path,
   // so stopAccess() can balance the matching startAccessing call.
   private var accessing: [String: URL] = [:]
@@ -62,6 +66,11 @@ class IcloudFolderPlugin: Plugin, UIDocumentPickerDelegate {
   func documentPicker(
     _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
   ) {
+    if let invoke = pendingExport {
+      pendingExport = nil
+      invoke.resolve(["path": urls.first?.path ?? ""])
+      return
+    }
     guard let invoke = pendingPick else { return }
     pendingPick = nil
     guard let url = urls.first else {
@@ -90,8 +99,37 @@ class IcloudFolderPlugin: Plugin, UIDocumentPickerDelegate {
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    if let invoke = pendingExport {
+      pendingExport = nil
+      invoke.resolve([:])
+      return
+    }
     pendingPick?.reject("cancelled")
     pendingPick = nil
+  }
+
+  // MARK: - Hand a finished file to the user
+
+  /// Move the file at `path` to where the user picks in Files. iOS has no
+  /// "choose a path, then write to it": the picker only takes a file that
+  /// already exists. The dialog plugin's save fakes it with an empty
+  /// placeholder, which is all that lands. Resolves `{ path }`, or `{}`
+  /// when called off. Called from Rust only (`export_file`).
+  @objc public func exportFile(_ invoke: Invoke) throws {
+    struct Args: Decodable { let path: String }
+    let args = try invoke.parseArgs(Args.self)
+    DispatchQueue.main.async {
+      guard let host = self.manager.viewController else {
+        invoke.reject("There is no window to show the Files picker in")
+        return
+      }
+      self.pendingExport = invoke
+      let picker = UIDocumentPickerViewController(
+        forExporting: [URL(fileURLWithPath: args.path)], asCopy: false)
+      picker.delegate = self
+      picker.modalPresentationStyle = .fullScreen
+      host.present(picker, animated: true, completion: nil)
+    }
   }
 
   // MARK: - Resolve a persisted bookmark (the cross-launch proof)

@@ -4,11 +4,14 @@
  * for a destination, and zips the entire data directory into a single
  * archive (versions / snapshot history excluded by the Rust side).
  *
- * iOS uses the system share sheet rather than a save dialog; on macOS
- * / Linux the standard save dialog applies.
+ * The desktop asks where first. On iOS the zip is built first and then
+ * the Files picker asks, all on the Rust side: the save dialog there
+ * can't be written to, and the share sheet would need the whole zip in
+ * the web view's memory.
  */
 
 import { openDialog } from "./ui/dialog.js";
+import { isIOS } from "./settings/settings-ui.js";
 
 const IS_TAURI = typeof window !== "undefined" && window.__TAURI_INTERNALS__;
 
@@ -38,7 +41,7 @@ export async function openBackupAppDataModal(_state) {
         <div class="ui-progress"><i></i></div>
         <p class="ui-help" aria-live="polite">Preparing…</p>
       </div>`,
-    buttons: [{ id: "go", label: "Choose location…", kind: "primary", run }],
+    buttons: [{ id: "go", label: isIOS() ? "Back up…" : "Choose location…", kind: "primary", run }],
   });
   const stateEl = dialog.el.querySelector(".backup-state");
   const bar = stateEl.querySelector(".ui-progress");
@@ -47,12 +50,16 @@ export async function openBackupAppDataModal(_state) {
   async function run() {
     stateEl.hidden = true;
     if (!IS_TAURI) throw new Error("Backups require the desktop or iOS app.");
-    const { save } = await import("@tauri-apps/plugin-dialog");
-    const dest = await save({
-      defaultPath: `ennous-backup-${timestampSlug()}.zip`,
-      filters: [{ name: "Zip archive", extensions: ["zip"] }],
-    });
-    if (!dest) return false; // user cancelled
+    const fileName = `ennous-backup-${timestampSlug()}.zip`;
+    let destination = null;
+    if (!isIOS()) {
+      const { save } = await import("@tauri-apps/plugin-dialog");
+      destination = await save({
+        defaultPath: fileName,
+        filters: [{ name: "Zip archive", extensions: ["zip"] }],
+      });
+      if (!destination) return false; // user cancelled
+    }
 
     bar.style.setProperty("--p", "0%");
     bar.hidden = stateEl.hidden = false;
@@ -63,12 +70,16 @@ export async function openBackupAppDataModal(_state) {
       bar.style.setProperty("--p", `${p.total > 0 ? Math.min(100, Math.round((p.processed / p.total) * 100)) : 0}%`);
       status.textContent = p.currentFile
         ? `Packing ${p.currentFile} (${p.processed}/${p.total})`
-        : `Packed ${p.processed}/${p.total}`;
+        : destination ? `Packed ${p.processed}/${p.total}` : "Choose where to save it…";
     });
     try {
       const { invoke } = await import("@tauri-apps/api/core");
-      const result = await invoke("backup_app_data", { destination: dest });
-      status.textContent = `Saved ${result.fileCount ?? result.file_count ?? 0} files (${fmt(result.bytes || 0)}) to ${result.path}`;
+      const result = await invoke("backup_app_data", { fileName, destination });
+      if (!result) { stateEl.hidden = true; return false; } // cancelled in Files
+      // On iOS the path is the system's own, and says nothing to a reader.
+      const where = destination ? `to ${result.path}` : `as ${result.path.split("/").pop() || fileName}`;
+      const left = result.skipped ? ` ${result.skipped} couldn't be read and ${result.skipped === 1 ? "was" : "were"} left out.` : "";
+      status.textContent = `Saved ${result.file_count} files (${fmt(result.bytes || 0)}) ${where}.${left}`;
       bar.hidden = true;
       dialog.button("go").hidden = true;
       dialog.el.querySelector("[data-cancel]").textContent = "Close";

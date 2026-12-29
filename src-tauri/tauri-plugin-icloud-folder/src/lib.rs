@@ -455,6 +455,31 @@ async fn copy_entry<R: Runtime>(app: AppHandle<R>, path: String) -> Result<PathR
     }
 }
 
+/// Let the user move `path`, a finished file of ours, to where they pick
+/// in the Files picker. Returns where it went, or `None` when they called
+/// it off, which leaves the file. For Rust only: as a command it would
+/// let the page move any file the app can reach.
+#[cfg(target_os = "ios")]
+pub fn export_file<R: Runtime>(
+    app: &AppHandle<R>,
+    path: &std::path::Path,
+) -> Result<Option<String>, String> {
+    #[derive(Deserialize)]
+    struct Exported {
+        #[serde(default)]
+        path: Option<String>,
+    }
+    let plugin = app.state::<IcloudFolder<R>>();
+    let handle = plugin.0.as_ref().ok_or("plugin not initialised")?;
+    handle
+        .run_mobile_plugin::<Exported>(
+            "exportFile",
+            PathArgs { path: path.to_string_lossy().into_owned() },
+        )
+        .map(|r| r.path)
+        .map_err(|e| e.to_string())
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("icloud-folder")
         .invoke_handler(tauri::generate_handler![
