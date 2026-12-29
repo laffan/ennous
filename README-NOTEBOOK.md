@@ -241,6 +241,8 @@ Everything upstream of `turn()` — drag deltas, coast velocity, the release sam
 
 The area is `visible`, `all`, or `selection`, offered first and chosen when there is one. A selection is `collectRasterShapes`' (a drag area brings its contents), drawn through `renderStrokesTo` so ink that only crosses it stays out. As `.ennousnote` it is a notebook of its own: the arrows between the shapes and the layers they are on come along; bookmarks, splits and the proof don't, and `parentId` goes from a shape whose drag area wasn't selected.
 
+The canvas holds only the pictures near the screen (`image-budget.ts`), so `export-images.ts` fetches the rest for a selection or everything, one at a time, copied at the size they will be drawn.
+
 #### Exporting a proof
 
 Notebook export re-renders **every** stroke through `DrawingLayer.renderAllStrokesTo` rather than blitting the engine's done canvas. The done canvas only backs the world rect `[origin, origin + worldSize]` (~2048 px square, re-anchored to follow the camera), so an all-content export of anything taller than a screen came out carrying the ink from wherever the camera happened to be and nothing else — on a proof, which is tens of thousands of world px tall, that reads as "the PDF has no annotations at all". Per-stroke rendering costs O(all ink) instead of one `drawImage`, which is the right trade once per export.

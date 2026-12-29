@@ -107,6 +107,30 @@ const pdf = await save((bytes) => ({ text: new TextDecoder('latin1').decode(byte
 assert.deepEqual(pdf.text, ['(One) Tj']);
 assert.equal(await page.evaluate(() => window.__nb.selectedIds.size), 1, 'still selected');
 
+// The canvas lets go of pictures far from the screen; an export has them.
+await page.evaluate((layerId) => {
+  const dot = Object.assign(document.createElement('canvas'), { width: 40, height: 40 });
+  const ctx = dot.getContext('2d');
+  ctx.fillStyle = '#ff0000';
+  ctx.fillRect(0, 0, 40, 40);
+  const dataUrl = dot.toDataURL();
+  const nb = window.__nb;
+  nb.shapes = Array.from({ length: 14 }, (_, i) => ({ id: `pic${i}`, type: 'image', position: { x: 0, y: i * 3000 }, width: 100, height: 100, dataUrl, layerId }));
+  nb.selectedIds = new Set(nb.shapes.map((s) => s.id));
+  nb.notify('shapes');
+  nb.notify('selectedIds');
+}, layerId);
+await open();
+const pictures = await save(async (bytes) => {
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, 0);
+  const k = bitmap.height / (13 * 3000 + 100 + 80);
+  return { red: Array.from({ length: 14 }, (_, i) => { const [r, g] = ctx.getImageData(Math.round(90 * k), Math.round((90 + i * 3000) * k), 1, 1).data; return r > 200 && g < 60; }) };
+});
+assert.deepEqual(pictures.red, Array(14).fill(true));
+
 assert.deepEqual(page.errors, []);
 console.log('notebook-export: ok');
 await closeApp();

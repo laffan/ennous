@@ -27,6 +27,7 @@
 import type { NotesCanvas } from "./notes-canvas";
 import { renderForExport } from "./renderer-export";
 import { collectRasterShapes, rasterBounds } from "./selection-raster";
+import { exportImages } from "./export-images";
 import { getShapeBounds } from "./utils";
 import type { Bounds, Shape } from "./types";
 import { composeVectorTextPdf } from "./notebook-pdf";
@@ -93,7 +94,7 @@ export async function exportNotebook(
     // Render the canvas WITHOUT text glyphs (decorations like blockquote
     // rules, link underlines, and highlight backgrounds stay), then
     // overlay vector text in the PDF stream.
-    const built = buildExportRaster(canvas, opts, /* omitTextGlyphs */ true);
+    const built = await buildExportRaster(canvas, opts, /* omitTextGlyphs */ true);
     const jpeg = await canvasToBytes(built.canvas, "image/jpeg", 0.92);
     return composeVectorTextPdf(jpeg, {
       cssW: built.cssW,
@@ -107,7 +108,7 @@ export async function exportNotebook(
       layers: canvas.state.layers,
     });
   }
-  const raster = rasterizeNotebook(canvas, opts);
+  const { canvas: raster } = await buildExportRaster(canvas, opts, false);
   if (opts.format === "png") {
     return canvasToBytes(raster, "image/png");
   }
@@ -116,10 +117,6 @@ export async function exportNotebook(
 }
 
 // ───────────────────── raster pipeline ─────────────────────
-
-function rasterizeNotebook(canvas: NotesCanvas, opts: ExportOptions): HTMLCanvasElement {
-  return buildExportRaster(canvas, opts, false).canvas;
-}
 
 interface ExportRaster {
   canvas: HTMLCanvasElement;
@@ -135,7 +132,7 @@ interface ExportRaster {
  * underlines, highlight backgrounds) — used by the PDF path so vector
  * text can be overlaid without doubling-up.
  */
-function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGlyphs: boolean): ExportRaster {
+async function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGlyphs: boolean): Promise<ExportRaster> {
   const state = canvas.state;
   const viewport = canvas.container.getBoundingClientRect();
   const picked = pickedShapes(canvas, opts.scope);
@@ -173,10 +170,15 @@ function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGly
 
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
+  const held = canvas.getImageCache();
+  const imageCache = opts.scope === "visible"
+    ? held // the screen's are in
+    : await exportImages(picked ?? state.shapes, held, state.theme.variant === "dark", scale);
+
   renderForExport(ctx, cssW, cssH, {
     shapes: picked ?? state.shapes,
     camera,
-    imageCache: canvas.getImageCache(),
+    imageCache,
     theme: state.theme,
     backgroundPattern: state.backgroundPattern,
     gridSpacing: state.gridSpacing,
