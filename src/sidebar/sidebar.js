@@ -357,8 +357,8 @@ export function createSidebar(state) {
       return;
     }
     if (state.currentNotebookFileId) {
-      const { openNotebookExportModal } = await import("./notebook-export-modal.js");
-      await openNotebookExportModal(state);
+      const { exportOpenNotebook } = await import("./notebook-export.js");
+      await exportOpenNotebook(state);
       return;
     }
     const { openDocExportModal } = await import("./doc-export-modal.js");

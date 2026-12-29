@@ -22,3 +22,12 @@
   .doc-export-options { overflow: visible; padding: 0; }
   .doc-export-preview { height: 320px; margin-top: 16px; }
 }
+
+/* A notebook's (sidebar/notebook-export-modal.js): short names, so three
+   areas fit beside them, and in a window as narrow as a phone, under them. */
+.notebook-export { --ui-form-label: 56px; }
+@media (max-width: 460px) {
+  .notebook-export .ui-row.is-form:has(.ui-segmented) { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+  .notebook-export .ui-segmented { display: flex; width: 100%; }
+  .notebook-export .ui-segmented > button { padding: 0 4px; }
+}

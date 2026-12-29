@@ -7,6 +7,8 @@
  * hands them to `exportNotebook()`.
  *
  * Scope options:
+ *   - "selection": the selected shapes alone (a drag area brings what is
+ *                in it), with the same margin as "all"
  *   - "visible": the current viewport at its current camera
  *   - "all":     fit the bbox of every on-canvas shape, with a user
  *                margin added on each side
@@ -24,17 +26,18 @@
 
 import type { NotesCanvas } from "./notes-canvas";
 import { renderForExport } from "./renderer-export";
+import { collectRasterShapes, rasterBounds } from "./selection-raster";
 import { getShapeBounds } from "./utils";
-import type { Bounds } from "./types";
+import type { Bounds, Shape } from "./types";
 import { composeVectorTextPdf } from "./notebook-pdf";
 
-export type ExportScope = "visible" | "all";
+export type ExportScope = "selection" | "visible" | "all";
 export type ExportFormat = "ennousnote" | "png" | "jpg" | "pdf";
 export type ExportScale = 1 | 2 | 3;
 
 export interface ExportOptions {
   scope: ExportScope;
-  /** All-content margin (CSS px at 1x). Ignored when scope === "visible". */
+  /** Margin round the content (CSS px at 1x). Ignored when scope === "visible". */
   margin: number;
   format: ExportFormat;
   scale: ExportScale;
@@ -62,6 +65,16 @@ export function mimeForFormat(fmt: ExportFormat): string {
   }
 }
 
+/** Whether there is a selection to export. */
+export function hasExportSelection(canvas: NotesCanvas): boolean {
+  return collectRasterShapes(canvas.state).length > 0;
+}
+
+/** What a scope covers: null for all of the notebook. */
+function pickedShapes(canvas: NotesCanvas, scope: ExportScope): Shape[] | null {
+  return scope === "selection" ? collectRasterShapes(canvas.state) : null;
+}
+
 /** Produce the export payload for the given NotesCanvas and options.
  *  Returns bytes in a Uint8Array — caller writes to disk (Tauri) or
  *  triggers a browser download.
@@ -73,7 +86,7 @@ export async function exportNotebook(
   opts: ExportOptions,
 ): Promise<Uint8Array> {
   if (opts.format === "ennousnote") {
-    return await encodeEnnousnote(canvas);
+    return await encodeEnnousnote(canvas, pickedShapes(canvas, opts.scope));
   }
 
   if (opts.format === "pdf") {
@@ -90,7 +103,7 @@ export async function exportNotebook(
       camera: built.camera,
       theme: canvas.state.theme,
       fontFamily: canvas.state.fontFamily,
-      shapes: canvas.state.shapes,
+      shapes: pickedShapes(canvas, opts.scope) ?? canvas.state.shapes,
       layers: canvas.state.layers,
     });
   }
@@ -125,6 +138,7 @@ interface ExportRaster {
 function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGlyphs: boolean): ExportRaster {
   const state = canvas.state;
   const viewport = canvas.container.getBoundingClientRect();
+  const picked = pickedShapes(canvas, opts.scope);
 
   let camera;
   let cssW: number;
@@ -135,7 +149,9 @@ function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGly
     cssH = Math.max(1, Math.round(viewport.height));
     camera = state.camera;
   } else {
-    const bounds = computeContentBounds(state.shapes as never[], state.fontFamily);
+    const bounds = picked
+      ? rasterBounds(picked, state.fontFamily)
+      : computeContentBounds(state.shapes as never[], state.fontFamily);
     const m = Math.max(0, opts.margin | 0);
     if (!bounds) {
       cssW = Math.max(1, m * 2 || 64);
@@ -158,7 +174,7 @@ function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGly
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
   renderForExport(ctx, cssW, cssH, {
-    shapes: state.shapes,
+    shapes: picked ?? state.shapes,
     camera,
     imageCache: canvas.getImageCache(),
     theme: state.theme,
@@ -189,7 +205,8 @@ function buildExportRaster(canvas: NotesCanvas, opts: ExportOptions, omitTextGly
     ctx.save();
     ctx.translate(camera.x, camera.y);
     ctx.scale(camera.zoom, camera.zoom);
-    dl.renderAllStrokesTo(ctx);
+    if (picked) dl.renderStrokesTo(ctx, picked.filter((s) => s.type === "draw").map((s) => s.id));
+    else dl.renderAllStrokesTo(ctx);
     ctx.restore();
   }
 
@@ -234,7 +251,28 @@ function computeContentBounds(shapes: { pocketed?: boolean }[], fontFamily: stri
 
 // ───────────────────── encoders ─────────────────────
 
-async function encodeEnnousnote(canvas: NotesCanvas): Promise<Uint8Array> {
+/** The selection as a notebook of its own: the shapes, the arrows between
+ *  them and the layers they are on, opening where they are. What belongs
+ *  to the whole notebook (bookmarks, splits, the proof) stays with it. */
+function selectionContent(canvas: NotesCanvas, picked: Shape[]) {
+  const { state } = canvas;
+  const ids = new Set(picked.map((s) => s.id));
+  const layerIds = new Set(picked.map((s) => s.layerId));
+  const layers = state.layers.filter((l) => layerIds.has(l.id));
+  const bounds = rasterBounds(picked, state.fontFamily);
+  return {
+    // Out of a drag area that wasn't selected with them.
+    shapes: picked.map((s) => (s.parentId && !ids.has(s.parentId) ? { ...s, parentId: undefined } : s)),
+    layers: layers.length ? layers : state.layers.slice(0, 1),
+    flowEdges: state.flowchart.serialize().filter((e) => ids.has(e.from) && ids.has(e.to)),
+    bookmarks: undefined,
+    splits: undefined,
+    proof: undefined,
+    camera: bounds ? { x: 80 - bounds.minX, y: 80 - bounds.minY, zoom: 1 } : state.camera,
+  };
+}
+
+async function encodeEnnousnote(canvas: NotesCanvas, picked: Shape[] | null): Promise<Uint8Array> {
   // Route through the shared notebook-sync zip writer
   // (sync/notebook-sync.js) so the on-disk .ennousnote wire format is a
   // single thing — a zip with data.json + an images/ folder. Image
@@ -263,6 +301,7 @@ async function encodeEnnousnote(canvas: NotesCanvas): Promise<Uint8Array> {
     },
     splits: canvas.state.splits,
     proof: canvas.state.proof ?? undefined,
+    ...(picked && selectionContent(canvas, picked)),
   });
   const { packNotebook } = await import("../sync/notebook-sync.js");
   return await packNotebook(envelope);

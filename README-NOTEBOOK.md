@@ -235,6 +235,12 @@ The two plinths are the parts you press rather than turn, and both `stopPropagat
 
 Everything upstream of `turn()` — drag deltas, coast velocity, the release samples — is in *face* px, so `GAIN`, `DIRECTION` and the zoom conversion are applied in exactly one place. The drum turns in both modes even when the camera can't move: what the wheel is doing is a separate question from what the document is doing, and a face that stops at the end of the zoom range (or the end of the document) reads as a jam. The release throw differences two samples of the running `facePos` total, which means the press must seed the sample buffer with the current `facePos` and not with zero: seeding zero made a short flick read as "the wheel travelled its whole lifetime's distance just now", signed by wherever in the document the reader happened to be, so catching a coast and nudging it could fling it off the other way.
 
+#### Exporting
+
+`sidebar/notebook-export-modal.js` asks and `notebook-export.ts` does it. The modal is handed its canvas, a name and (where there are desks) a `saveToDesk`; `sidebar/notebook-export.js` is what finds those for the open notebook. Ennous Jot carries the modal and the exporter as they are, so nothing in them may reach for the tree or a desk.
+
+The area is `visible`, `all`, or `selection`, offered first and chosen when there is one. A selection is `collectRasterShapes`' (a drag area brings its contents), drawn through `renderStrokesTo` so ink that only crosses it stays out. As `.ennousnote` it is a notebook of its own: the arrows between the shapes and the layers they are on come along; bookmarks, splits and the proof don't, and `parentId` goes from a shape whose drag area wasn't selected.
+
 #### Exporting a proof
 
 Notebook export re-renders **every** stroke through `DrawingLayer.renderAllStrokesTo` rather than blitting the engine's done canvas. The done canvas only backs the world rect `[origin, origin + worldSize]` (~2048 px square, re-anchored to follow the camera), so an all-content export of anything taller than a screen came out carrying the ink from wherever the camera happened to be and nothing else — on a proof, which is tens of thousands of world px tall, that reads as "the PDF has no annotations at all". Per-stroke rendering costs O(all ink) instead of one `drawImage`, which is the right trade once per export.

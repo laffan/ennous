@@ -107,7 +107,7 @@ async function headings(page) {
 async function notebook() {
   const page = await open({ settings: { lastFileId: null, lastNotebookId: 'board' } });
   await page.waitForFunction(async () => (await import('/src/notebook/notebook-bridge.js')).getCanvasInstance());
-  await run(page, '/src/sidebar/notebook-export-modal.js', 'openNotebookExportModal');
+  await run(page, '/src/sidebar/notebook-export.js', 'exportOpenNotebook');
   await page.waitForSelector('.ui-modal');
   assert.ok(await page.locator('#export-margin').isHidden());
   await page.getByText('Everything').click();
